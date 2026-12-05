@@ -1,0 +1,557 @@
+// SPDX-FileCopyrightText: 2019-2026 Bartlomiej Uliasz
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package io.github.buliasz.liturgiahorarum.shared
+
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import io.github.buliasz.liturgiahorarum.db.AppDatabase
+import com.russhwolf.settings.Settings
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class FakeSettings : Settings {
+    private val map = mutableMapOf<String, Any>()
+
+    override val keys: Set<String> get() = map.keys
+    override val size: Int get() = map.size
+    override fun clear() = map.clear()
+    override fun remove(key: String) { map.remove(key) }
+    override fun hasKey(key: String): Boolean = map.containsKey(key)
+
+    override fun putInt(key: String, value: Int) { map[key] = value }
+    override fun getInt(key: String, defaultValue: Int): Int = map[key] as? Int ?: defaultValue
+    override fun getIntOrNull(key: String): Int? = map[key] as? Int
+
+    override fun putLong(key: String, value: Long) { map[key] = value }
+    override fun getLong(key: String, defaultValue: Long): Long = map[key] as? Long ?: defaultValue
+    override fun getLongOrNull(key: String): Long? = map[key] as? Long
+
+    override fun putString(key: String, value: String) { map[key] = value }
+    override fun getString(key: String, defaultValue: String): String = map[key] as? String ?: defaultValue
+    override fun getStringOrNull(key: String): String? = map[key] as? String
+
+    override fun putFloat(key: String, value: Float) { map[key] = value }
+    override fun getFloat(key: String, defaultValue: Float): Float = map[key] as? Float ?: defaultValue
+    override fun getFloatOrNull(key: String): Float? = map[key] as? Float
+
+    override fun putDouble(key: String, value: Double) { map[key] = value }
+    override fun getDouble(key: String, defaultValue: Double): Double = map[key] as? Double ?: defaultValue
+    override fun getDoubleOrNull(key: String): Double? = map[key] as? Double
+
+    override fun putBoolean(key: String, value: Boolean) { map[key] = value }
+    override fun getBoolean(key: String, defaultValue: Boolean): Boolean = map[key] as? Boolean ?: defaultValue
+    override fun getBooleanOrNull(key: String): Boolean? = map[key] as? Boolean
+}
+
+class LiturgyServiceTest {
+
+    private fun createTestDatabase(): Pair<AppDatabase, SqlDriver> {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        AppDatabase.Schema.create(driver)
+        insertMinimalPackage(driver)
+        return Pair(AppDatabase(driver), driver)
+    }
+
+    /** The smallest content package the engine needs besides the office tables. */
+    private fun insertMinimalPackage(driver: SqlDriver) {
+        listOf(
+            "INSERT INTO PlaceGroup VALUES ('diocese', 'all', 'Wszystkie diecezje', 0)",
+            "INSERT INTO PlaceGroup VALUES ('diocese', 'archidiecezja-bialostocka', 'Archidiecezja białostocka', 1)",
+            "INSERT INTO PlaceGroup VALUES ('diocese', 'archidiecezja-krakowska', 'Archidiecezja krakowska', 2)",
+            "INSERT INTO PlaceGroup VALUES ('congregation', 'all', 'Wszystkie zgromadzenia', 0)",
+            "INSERT INTO PlaceGroup VALUES ('congregation', 'none', 'Bez zgromadzeń', 1)",
+            "INSERT INTO PlaceGroup VALUES ('congregation', 'felicjanki', 'Felicjanki', 2)",
+            "INSERT INTO PlaceTag VALUES ('diocese', 'all', 'general', 0, 'W Polsce')",
+            "INSERT INTO PlaceTag VALUES ('diocese', 'archidiecezja-bialostocka', 'general', 0, 'W archidiecezji białostockiej')",
+            "INSERT INTO PlaceTag VALUES ('diocese', 'archidiecezja-bialostocka', 'general', 1, 'W Polsce')",
+            "INSERT INTO PlaceTag VALUES ('diocese', 'archidiecezja-krakowska', 'general', 0, 'W archidiecezji krakowskiej')",
+            "INSERT INTO PlaceTag VALUES ('diocese', 'archidiecezja-krakowska', 'general', 1, 'W Polsce')",
+            "INSERT INTO PlaceTag VALUES ('congregation', 'felicjanki', 'general', 0, 'W zakonach franciszkańskich')",
+            "INSERT INTO FixedPsalm VALUES ('invitatory', 1, 'Psalm 95', 'A call to praise God', 'Exhort one another', 'Heb 3:13', '[ANT]\n<div>Oh come, let’s sing to Yahweh.<br/></div>\n[ANT]')",
+        ).forEach { driver.execute(null, it, 0) }
+    }
+
+    @Test
+    fun testAllDiocesesShowsCommonTextsWhenFeastsAreRegionalOnly() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+
+        // Regional feast row in suffixed table
+        driver.execute(
+            null,
+            """
+            INSERT INTO OfficeOfReadings_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('05-19', 'W archidiecezji białostockiej', 'Św. Jerzego', 'feast')
+            """.trimIndent(),
+            0
+        )
+
+        val service = LiturgyService(database, settings)
+        val feasts = service.getAvailableFeastsFromSuffixedTables("OfficeOfReadings", LocalDate(2025, 5, 19))
+        assertEquals(2, feasts.size, "Should contain ordinary text (tekst zwykły) and regional feast")
+        assertTrue(feasts.any { it.feastName == null }, "Should contain ordinary text (feastName == null)")
+        assertTrue(feasts.any { it.feastName == "Św. Jerzego" }, "Should contain regional feast")
+
+        val result = service.generateOfficeOfReadings(LocalDate(2025, 5, 19), "19 maja 2025", selectedFeast = feasts.last())
+        assertTrue(result is LiturgyResult.Success, "Expected Success when generating office for regional feast")
+    }
+
+    @Test
+    fun testAllDiocesesHidesCommonTextsWhenUniversalFeastExists() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+
+        // Universal feast row in suffixed table
+        driver.execute(
+            null,
+            """
+            INSERT INTO OfficeOfReadings_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('05-03', 'W Polsce', 'NMP Królowej Polski', 'solemnity')
+            """.trimIndent(),
+            0
+        )
+
+        val service = LiturgyService(database, settings)
+        val result = service.generateOfficeOfReadings(LocalDate(2025, 5, 3), "3 maja 2025")
+
+        if (result is LiturgyResult.SelectionRequired) {
+            assertTrue(result.feasts.none { it.feastName == null }, "Should not contain ordinary text for universal Solemnity")
+        } else {
+            assertTrue(result is LiturgyResult.Success)
+        }
+    }
+
+    @Test
+    fun testSpecificDioceseHidesCommonTextsForItsRegionalFeast() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = "archidiecezja-bialostocka"
+        settings.congregation = PlaceGroupIds.NONE
+
+        // Regional feast row in suffixed table
+        driver.execute(
+            null,
+            """
+            INSERT INTO OfficeOfReadings_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('05-19', 'W archidiecezji białostockiej', 'Św. Jerzego', 'feast')
+            """.trimIndent(),
+            0
+        )
+
+        val service = LiturgyService(database, settings)
+        val result = service.generateOfficeOfReadings(LocalDate(2025, 5, 19), "19 maja 2025")
+
+        assertTrue(result is LiturgyResult.Success, "Expected Success for specific diocese when its feast is celebrated")
+    }
+
+    @Test
+    fun testAllCongregationsShowsCommonTextsWhenFeastsAreCongregationOnly() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.ALL
+
+        // Congregation feast row in suffixed table
+        driver.execute(
+            null,
+            """
+            INSERT INTO OfficeOfReadings_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('10-04', 'W zakonach franciszkańskich', 'Św. Franciszka z Asyżu', 'solemnity')
+            """.trimIndent(),
+            0
+        )
+
+        val service = LiturgyService(database, settings)
+        val feasts = service.getAvailableFeastsFromSuffixedTables("OfficeOfReadings", LocalDate(2025, 10, 4))
+        assertEquals(2, feasts.size, "Should contain ordinary text and congregation feast")
+        assertTrue(feasts.any { it.feastName == null }, "Should contain ordinary text (feastName == null)")
+        assertTrue(feasts.any { it.feastName == "Św. Franciszka z Asyżu" }, "Should contain congregation feast")
+
+        val result = service.generateOfficeOfReadings(LocalDate(2025, 10, 4), "4 października 2025", selectedFeast = feasts.last())
+        assertTrue(result is LiturgyResult.Success, "Expected Success when generating office for congregation feast")
+    }
+
+    @Test
+    fun testSpecificCongregationHidesCommonTextsForItsFeast() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = "felicjanki"
+
+        // Congregation feast row in suffixed table
+        driver.execute(
+            null,
+            """
+            INSERT INTO OfficeOfReadings_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('10-04', 'W zakonach franciszkańskich', 'Św. Franciszka z Asyżu', 'solemnity')
+            """.trimIndent(),
+            0
+        )
+
+        val service = LiturgyService(database, settings)
+        val result = service.generateOfficeOfReadings(LocalDate(2025, 10, 4), "4 października 2025")
+
+        assertTrue(result is LiturgyResult.Success, "Expected Success for specific congregation when its feast is celebrated")
+    }
+
+    @Test
+    fun testCalculateLiturgicalPeriodWeek() {
+        // Ash Wednesday 2020
+        assertEquals("ash-wednesday", calculateLiturgicalPeriodWeek(LocalDate(2020, 2, 26)))
+
+        // Easter Sunday 2020
+        assertEquals("easter-day", calculateLiturgicalPeriodWeek(LocalDate(2020, 4, 12)))
+
+        // Holy Thursday 2020 (daytime vs evening)
+        assertEquals("holy-week", calculateLiturgicalPeriodWeek(LocalDate(2020, 4, 9), isEvening = false))
+        assertEquals("paschal-triduum", calculateLiturgicalPeriodWeek(LocalDate(2020, 4, 9), isEvening = true))
+
+        // Saturday Evening 1st Vespers (2020-01-25)
+        assertEquals("ordinary-week-2", calculateLiturgicalPeriodWeek(LocalDate(2020, 1, 25), isEvening = false))
+        assertEquals("ordinary-sunday-3", calculateLiturgicalPeriodWeek(LocalDate(2020, 1, 25), isEvening = true))
+
+        // Christmas 2020
+        assertEquals("christmas-octave", calculateLiturgicalPeriodWeek(LocalDate(2020, 12, 25)))
+
+        // Pentecost 2020
+        assertEquals("pentecost", calculateLiturgicalPeriodWeek(LocalDate(2020, 5, 31)))
+    }
+
+    @Test
+    fun testCalculatePsalmsWeek() {
+        // Ash Wednesday 2020: IV tydzień psałterza
+        assertEquals("4", calculatePsalmsWeek(LocalDate(2020, 2, 26)))
+
+        // Easter Sunday 2020: psalter_week = 0 -> ""
+        assertEquals("", calculatePsalmsWeek(LocalDate(2020, 4, 12)))
+
+        // 3rd Sunday in Ordinary Time 2020-01-26: III tydzień psałterza
+        assertEquals("3", calculatePsalmsWeek(LocalDate(2020, 1, 26)))
+
+        // Saturday 2020-01-25 daytime vs evening
+        assertEquals("2", calculatePsalmsWeek(LocalDate(2020, 1, 25), isEvening = false))
+        assertEquals("3", calculatePsalmsWeek(LocalDate(2020, 1, 25), isEvening = true))
+    }
+
+    @Test
+    fun testHymnVariantsRenderDropdownSelector() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+
+        driver.execute(
+            null,
+            """
+            INSERT INTO MorningPrayer_Feasts (date, feast_name, feast_type, hymn)
+            VALUES ('05-19', 'Święto Testowe', 'feast', '<div>1. Pierwszy wariant hymnu</div> | <div>2. Drugi wariant hymnu</div>')
+            """.trimIndent(),
+            0
+        )
+
+        val service = LiturgyService(database, settings)
+        val result = service.generateMorningPrayer(LocalDate(2025, 5, 19), "19 maja 2025")
+
+        assertTrue(result is LiturgyResult.Success, "Expected Success")
+        val html = result.html
+        assertTrue(html.contains("<select id=\"selectHymn\""), "Should contain hymn dropdown selector")
+        assertTrue(html.contains("Pierwszy wariant hymnu"), "Should contain first hymn title")
+        assertTrue(html.contains("Drugi wariant hymnu"), "Should contain second hymn title")
+        assertTrue(html.contains("id=\"hymn_0\""), "Should contain container for hymn variant 0")
+        assertTrue(html.contains("id=\"hymn_1\""), "Should contain container for hymn variant 1")
+    }
+
+    @Test
+    fun testInvitatoryAlternativeAntiphonsRenderDropdownSelector() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+
+        driver.execute(
+            null,
+            """
+            INSERT INTO Invitatory_Feasts (date, feast_name, feast_type, antiphon, psalm)
+            VALUES ('05-19', 'Święto Testowe', 'feast', 'Chrystus zmartwychwstał, alleluja | Uwielbiajmy Chrystusa Pana, alleluja', '<div>Psalm [ANT] tekst</div>')
+            """.trimIndent(),
+            0
+        )
+
+        val service = LiturgyService(database, settings)
+        val result = service.generateInvitatory(LocalDate(2025, 5, 19), "19 maja 2025")
+
+        assertTrue(result is LiturgyResult.Success, "Expected Success")
+        val html = result.html
+        assertTrue(html.contains("<select id=\"selectInvitatory\""), "Should contain invitatory antiphon dropdown selector")
+        assertTrue(html.contains("Chrystus zmartwychwstał"), "Should contain first antiphon title")
+        assertTrue(html.contains("Uwielbiajmy Chrystusa"), "Should contain second antiphon title")
+        assertTrue(html.contains("id=\"invitatory_0\""), "Should contain container for invitatory variant 0")
+        assertTrue(html.contains("id=\"invitatory_1\""), "Should contain container for invitatory variant 1")
+    }
+
+    @Test
+    fun testEveningSolemnityDoesNotSuppressCurrentDayMemorial() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+
+        driver.execute(
+            null,
+            """
+            INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type)
+            VALUES ('11-18', 'W Polsce', 'BŁ. KAROLINY KÓZKÓWNY, DZIEWICY I MĘCZENNICY', 'obligatory-memorial')
+            """.trimIndent(),
+            0
+        )
+        driver.execute(
+            null,
+            """
+            INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type)
+            VALUES ('11-18', 'W Polsce', 'BŁ. KAROLINY KÓZKÓWNY, DZIEWICY I MĘCZENNICY', 'obligatory-memorial')
+            """.trimIndent(),
+            0
+        )
+        driver.execute(
+            null,
+            """
+            INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type)
+            VALUES ('11-18', 'W Polsce', 'BŁ. SALOMEI, ZAKONNICY', 'obligatory-memorial')
+            """.trimIndent(),
+            0
+        )
+        driver.execute(
+            null,
+            """
+            INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type)
+            VALUES ('11-18', 'W Polsce', 'Uroczystość lokalna', 'solemnity')
+            """.trimIndent(),
+            0
+        )
+
+        val options = LiturgyService(database, settings)
+            .getAvailableFeastsFromSuffixedTables("EveningPrayer", LocalDate(2026, 11, 18))
+            .mapNotNull { it.feastName }
+
+        assertTrue("BŁ. KAROLINY KÓZKÓWNY, DZIEWICY I MĘCZENNICY" in options)
+        assertTrue("Uroczystość lokalna" in options)
+        assertTrue("BŁ. SALOMEI, ZAKONNICY" !in options)
+    }
+
+    @Test
+    fun testEmptyDatabaseReturnsErrorInsteadOfNulls() {
+        val (database, _) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        val service = LiturgyService(database, settings)
+
+        val date = LocalDate(2026, 10, 14)
+
+        val invitatory = service.generateInvitatory(date)
+        assertTrue(invitatory is LiturgyResult.Error, "Invitatory should return Error for empty db")
+        val language = SharedText.uiLanguage
+        try {
+            SharedText.uiLanguage = "pl"
+            assertEquals("Brak danych dla daty Środa, 14 października 2026", (service.generateInvitatory(date) as LiturgyResult.Error).message)
+            SharedText.uiLanguage = "en"
+            assertEquals("No texts for Wednesday, 14 October 2026", (service.generateInvitatory(date) as LiturgyResult.Error).message)
+        } finally {
+            SharedText.uiLanguage = language
+        }
+
+        val or = service.generateOfficeOfReadings(date)
+        assertTrue(or is LiturgyResult.Error, "OfficeOfReadings should return Error for empty db")
+
+        val mp = service.generateMorningPrayer(date)
+        assertTrue(mp is LiturgyResult.Error, "MorningPrayer should return Error for empty db")
+
+        val ep = service.generateEveningPrayer(date)
+        assertTrue(ep is LiturgyResult.Error, "EveningPrayer should return Error for empty db")
+
+        val np = service.generateNightPrayer(date)
+        assertTrue(np is LiturgyResult.Error, "NightPrayer should return Error for empty db")
+
+        val terce = service.generateMinorOffice(date, officeName = "Terce")
+        assertTrue(terce is LiturgyResult.Error, "Terce should return Error for empty db")
+    }
+
+    @Test
+    fun testFormatDisplay() {
+        val wednesday = LocalDate(2026, 10, 14)
+        assertEquals("Środa, 14 października 2026", wednesday.formatDisplay("pl"))
+
+        val sunday = LocalDate(2026, 1, 4)
+        assertEquals("Niedziela, 4 stycznia 2026", sunday.formatDisplay("pl"))
+        assertEquals("Sunday, 4 January 2026", sunday.formatDisplay("en"))
+    }
+
+    @Test
+    fun testAppFontSettingsAndCss() {
+        val settings = SharedSettings(FakeSettings())
+        assertEquals(0, settings.appFont)
+        assertEquals(AppFont.SYSTEM, settings.currentAppFont)
+        assertEquals(5, settings.fontList.size)
+
+        settings.appFont = 1
+        assertEquals(AppFont.SERIF, settings.currentAppFont)
+        assertTrue(settings.currentAppFont.fontFamilyCss.contains("Georgia"))
+
+        settings.appFont = 3
+        assertEquals(AppFont.ROUNDED, settings.currentAppFont)
+        assertTrue(settings.currentAppFont.fontFamilyCss.contains("ui-rounded"))
+
+        val (database, driver) = createTestDatabase()
+        driver.execute(
+            null,
+            """
+            INSERT INTO Invitatory_Feasts (date, feast_name, feast_type, antiphon, psalm)
+            VALUES ('10-14', 'Test', 'obligatory-memorial', 'Antyfona', 'Psalm')
+            """.trimIndent(),
+            0
+        )
+        val service = LiturgyService(database, settings)
+        val res = service.generateInvitatory(LocalDate(2026, 10, 14), "14 października 2026")
+        assertTrue(res is LiturgyResult.Success)
+        assertTrue(res.html.contains(settings.currentAppFont.fontFamilyCss))
+    }
+
+    @Test
+    fun testTextZoomSettingsAndStepping() {
+        val settings = SharedSettings(FakeSettings())
+        assertEquals(SharedSettings.TEXT_ZOOM_DEFAULT, settings.textZoom)
+        assertEquals(100, settings.textZoom)
+        val step = SharedSettings.TEXT_ZOOM_STEP_PCT
+        val min = settings.minTextZoom
+        val max = settings.maxTextZoom
+        assertTrue(settings.canZoomIn)
+        assertTrue(settings.canZoomOut)
+
+        // Zoom in step by step
+        val zoomed = settings.zoomIn()
+        assertEquals(100 + step, zoomed)
+        assertEquals(100 + step, settings.textZoom)
+
+        // Zoom out step
+        val zoomedOut = settings.zoomOut()
+        assertEquals(100, zoomedOut)
+        assertEquals(100, settings.textZoom)
+
+        // Clamp at maximum
+        settings.textZoom = max
+        assertEquals(false, settings.canZoomIn)
+        assertEquals(max, settings.zoomIn())
+
+        // Clamp at minimum
+        settings.textZoom = min
+        assertEquals(false, settings.canZoomOut)
+        assertEquals(min, settings.zoomOut())
+    }
+
+    @Test
+    fun testResolveOfficeFeastDaytimeAndEvening() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+
+        // Setup 2 daytime feasts for 05-19
+        driver.execute(
+            null,
+            """
+            INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('05-19', 'W archidiecezji białostockiej', 'Św. Jerzego', 'feast')
+            """.trimIndent(),
+            0
+        )
+        // Setup EveningPrayer for 05-19 with:
+        // 1. Św. Jerzego (from today)
+        // 2. Św. Bernarda (Uroczystość from tomorrow 05-20)
+        driver.execute(
+            null,
+            """
+            INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('05-19', 'W archidiecezji białostockiej', 'Św. Jerzego', 'feast')
+            """.trimIndent(),
+            0
+        )
+        driver.execute(
+            null,
+            """
+            INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('05-19', 'W archidiecezji krakowskiej', 'Św. Bernarda', 'solemnity')
+            """.trimIndent(),
+            0
+        )
+        // Setup MorningPrayer for 05-20 (tomorrow) with Św. Bernarda (Uroczystość) and Bł. Jana (Wspomnienie)
+        driver.execute(
+            null,
+            """
+            INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('05-20', 'W archidiecezji krakowskiej', 'Św. Bernarda', 'solemnity')
+            """.trimIndent(),
+            0
+        )
+        driver.execute(
+            null,
+            """
+            INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) 
+            VALUES ('05-20', 'W Polsce', 'Bł. Jana', 'optional-memorial')
+            """.trimIndent(),
+            0
+        )
+
+        val service = LiturgyService(database, settings)
+        val today = LocalDate(2025, 5, 19)
+        val tomorrow = LocalDate(2025, 5, 20)
+
+        assertEquals(
+            listOf("Św. Bernarda"),
+            service.getEveningExtraFeasts(today).map { it.feastName }
+        )
+        assertTrue(service.getEveningExtraFeasts(LocalDate(2025, 5, 21)).isEmpty())
+
+        // 1. Daytime without saved selection: returns Direct with default feast (first feast)
+        val res1 = service.resolveOfficeFeast("MorningPrayer", today)
+        assertTrue(res1 is FeastResolution.Direct)
+        val todayFeasts = service.getDaytimeFeasts(today)
+        assertEquals(todayFeasts.first().id, res1.feast?.id)
+
+        // 2. Daytime with selected feast: returns Direct
+        val jersyFeast = todayFeasts.first { it.feastName == "Św. Jerzego" }
+        settings.setSelectedFeastId(today, jersyFeast.id)
+        val res2 = service.resolveOfficeFeast("MorningPrayer", today)
+        assertTrue(res2 is FeastResolution.Direct)
+        assertEquals("Św. Jerzego", res2.feast?.feastName)
+
+        // 3. Evening when today is selected (Św. Jerzego) and tomorrow is not explicitly selected:
+        // Tonight belongs to today's selected feast (Św. Jerzego)
+        val res3 = service.resolveOfficeFeast("EveningPrayer", today)
+        assertTrue(res3 is FeastResolution.Direct)
+        assertEquals("Św. Jerzego", res3.feast?.feastName)
+
+        // 4. Evening when tomorrow's solemnity is selected (Św. Bernarda):
+        // Automatically selects Św. Bernarda!
+        val tomorrowFeasts = service.getDaytimeFeasts(tomorrow)
+        val bernardFeast = tomorrowFeasts.first { it.feastName == "Św. Bernarda" }
+        settings.setSelectedFeastId(tomorrow, bernardFeast.id)
+        val res4 = service.resolveOfficeFeast("EveningPrayer", today)
+        assertTrue(res4 is FeastResolution.Direct)
+        assertEquals("Św. Bernarda", res4.feast?.feastName)
+
+        // 5. Evening when tomorrow's memorial is selected (Bł. Jana - not solemnity):
+        // Tonight belongs to today -> resolves to today's chosen feast (Św. Jerzego)!
+        val janFeast = tomorrowFeasts.first { it.feastName == "Bł. Jana" }
+        settings.setSelectedFeastId(tomorrow, janFeast.id)
+        val res5 = service.resolveOfficeFeast("EveningPrayer", today)
+        assertTrue(res5 is FeastResolution.Direct)
+        assertEquals("Św. Jerzego", res5.feast?.feastName)
+
+        // 6. Date transition: tomorrow's selection becomes today's selection when date is tomorrow
+        assertEquals(janFeast.id, settings.getSelectedFeastId(tomorrow))
+        val res6 = service.resolveOfficeFeast("MorningPrayer", tomorrow)
+        assertTrue(res6 is FeastResolution.Direct)
+        assertEquals("Bł. Jana", res6.feast?.feastName)
+    }
+}

@@ -1,0 +1,105 @@
+<resources>
+    <!--
+    The base theme ensures nothing is shown until the first activity.
+    All activities and fragments must set a them in onCreate or in AndroidManifext or they wil crash
+    because of no title.
+
+    Using Theme.Holo.NoActionBar suppresses the ActionBar initially so Icon doesn't show until new
+    theme is set.-->
+
+    <style name="AppThemeInitial" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:fitsSystemWindows">true</item>
+    </style>
+
+    <!-- Base application theme. -->
+    <style name="AppThemeDay" parent="Theme.AppCompat.Light.DarkActionBar">
+        <item name="android:windowBackground">@color/brightBackgroundColor</item>
+        <item name="colorPrimary">@color/brightPrimaryColor</item>
+        <item name="colorPrimaryDark">@color/brightPrimaryDarkColor</item>
+        <item name="colorAccent">@color/brightPrimaryAccentColor</item>
+        <item name="colorButtonNormal">@color/brightPrimaryColor</item>
+        <item name="colorBackgroundFloating">@color/aqua</item>
+        <item name="colorControlActivated">@color/brightPrimaryHighlightColor</item>
+        <item name="colorControlHighlight">@color/brightPrimaryAccentColor</item>
+        <item name="colorControlNormal">@color/brightPrimaryTextColor</item>
+        <item name="colorError">@color/red</item>
+        <item name="colorSwitchThumbNormal">@color/yellow</item>
+        <item name="android:textColorPrimary">@color/brightPrimaryTextColor</item>
+        <item name="android:textColorSecondary">@color/brightPrimaryTextColor</item>
+        <item name="android:calendarTextColor">@color/brightPrimaryTextColor</item>
+        <item name="android:textColor">@color/brightPrimaryTextColor</item>
+        <item name="android:colorBackground">@color/brightBackgroundColor</item>
+        <item name="android:popupBackground">@color/brightBackgroundColor</item>
+        <item name="appButtonStyle">@style/AppButtonStyleDay</item>
+    </style>
+
+    <style name="AppThemeNight" parent="Theme.AppCompat.Light.DarkActionBar">
+        <item name="android:windowBackground">@color/darkBackgroundColor</item>
+        <item name="colorPrimary">@color/darkPrimaryColor</item>
+        <item name="colorPrimaryDark">@color/darkPrimaryDarkColor</item>
+        <item name="colorAccent">@color/darkPrimaryAccentColor</item>
+        <item name="colorButtonNormal">@color/darkPrimaryColor</item>
+        <item name="colorBackgroundFloating">@color/aqua</item>
+        <item name="colorControlActivated">@color/darkPrimaryHighlightColor</item>
+        <item name="colorControlHighlight">@color/darkPrimaryAccentColor</item>
+        <item name="colorControlNormal">@color/darkPrimaryTextColor</item>
+        <item name="colorError">@color/red</item>
+        <item name="colorSwitchThumbNormal">@color/yellow</item>
+        <item name="android:textColorPrimary">@color/darkPrimaryTextColor</item>
+        <item name="android:textColorSecondary">@color/darkPrimaryTextColor</item>
+        <item name="android:calendarTextColor">@color/darkPrimaryTextColor</item>
+        <item name="android:textColor">@color/darkPrimaryTextColor</item>
+        <item name="android:colorBackground">@color/darkBackgroundColor</item>
+        <item name="android:popupBackground">@color/darkBackgroundColor</item>
+        <item name="appButtonStyle">@style/AppButtonStyleNight</item>
+    </style>
+
+    <style name="AppButtonStyleBase" parent="Widget.AppCompat.Button">
+        <item name="android:textAllCaps">true</item>
+        <item name="android:minHeight">32dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:minWidth">250dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:layout_marginLeft">4dp</item>
+        <item name="android:layout_marginRight">4dp</item>
+    </style>
+
+    <style name="AppButtonStyleDay" parent="AppButtonStyleBase">
+        <item name="android:background">@drawable/button_background_day</item>
+    </style>
+
+    <style name="AppButtonStyleNight" parent="AppButtonStyleBase">
+        <item name="android:background">@drawable/button_background_night</item>
+    </style>
+
+    <style name="AppButtonStyle" parent="AppButtonStyleBase">
+    </style>
+
+    <style name="FontOverlay_0">
+    </style>
+
+    <style name="FontOverlay_1">
+        <item name="android:fontFamily">serif</item>
+        <item name="fontFamily">serif</item>
+    </style>
+
+    <style name="FontOverlay_2">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
+    </style>
+
+    <style name="FontOverlay_3">
+        <item name="android:fontFamily">casual</item>
+        <item name="fontFamily">casual</item>
+    </style>
+
+    <style name="FontOverlay_4">
+        <item name="android:fontFamily">monospace</item>
+        <item name="fontFamily">monospace</item>
+    </style>
+
+</resources>

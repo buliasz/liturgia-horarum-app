@@ -1,0 +1,20 @@
+*.iml
+.gradle
+.idea
+/local.properties
+.DS_Store
+build/
+/captures
+/app/src/main/assets/databases/*.db
+/app/release
+.kotlin/
+*.xcuserdatad
+xcuserdata/
+DerivedData/
+.build_state.json
+
+# Machine-local tools and data (never committed)
+/local/
+*.pepk
+/iosApp/iosApp/lh_base_u.*
+/app/src/main/assets/databases/lh_base_u.version

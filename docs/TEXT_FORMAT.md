@@ -1,0 +1,210 @@
+# Text source format (Markdown + YAML)
+
+A text package is a directory (a repository) of text files. The compiler (`ContentCompiler` in the
+`shared` module) turns it into the `content.db` database that the app reads. The app can install a
+package compiled in advance (`package.zip` in the Releases of a repository) or compile the sources of a
+repository on the device. A Polish version of this document: [FORMAT_TEKSTOW.md](FORMAT_TEKSTOW.md).
+How to start a text repository of your own: [TEXT_REPOSITORY.md](TEXT_REPOSITORY.md).
+
+## Directory layout
+
+```
+manifest.yaml                      package information (id, name, language, schema version)
+labels.yaml                        labels: names of seasons, ranks and hours, rubrics
+rules.yaml                         calendar rules (for example "replaces the weekday")
+places/dioceses.yaml               dioceses offered in the settings (id, name)
+places/congregations.yaml          religious congregations offered in the settings (id, name)
+places/areas.yaml                  places of celebrations (country, diocese, town, church, order) and their dioceses/congregations
+sources.yaml                       sources of the texts (id, title, author, licence, link, notes)
+ordinary/texts/<key>.md            fixed texts (Our Father, Te Deum, gospel canticles…)
+ordinary/psalms/<role>/<name>.md   fixed psalms (invitatory: invitatory psalms, complementary: complementary psalmody)
+psalter/week-<n>/day-<d>.md        four-week psalter
+seasons/<season-week>/…md          liturgical seasons
+sanctorale/<MM>/<MM-DD>-<name>.md  celebrations of a fixed date, one file per celebration
+```
+
+The names of the files in `psalter/`, `seasons/` and `sanctorale/` only keep them in order: what a file is
+about is said by its header (front matter). Other files (for example `README.md`, `LICENSE`) are ignored.
+
+## manifest.yaml
+
+```yaml
+package.id: my-texts                 # short, unique id of the package
+package.name: Liturgy of the Hours — my texts
+package.language: en                 # language of the texts (ISO 639-1)
+schema.version: "1"                  # version of this format the package is written for
+package.require-sources: "true"      # optional: every text file must name its source
+last-sunday-of-october.feria-place: <area id>   # optional, see "Places of celebrations"
+```
+
+## Office file
+
+```markdown
+---
+date: "12-08"
+order: 1
+place:
+  - in-my-country
+  - in-the-franciscan-orders
+name: THE IMMACULATE CONCEPTION OF THE BLESSED VIRGIN MARY
+rank:
+  - solemnity
+  - solemnity
+source: my-translation
+---
+
+# invitatory
+
+## antiphon
+Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worship her Son, Christ the Lord.
+
+## psalm
+@psalm Psalm 95
+
+# morning-prayer
+
+## hymn
+…
+```
+
+(The texts in the examples of this document are made up for the example.)
+
+- **Header** (between the `---` lines):
+  - `sanctorale`: `date` (MM-DD), `order`, `place`, `name`, `suffix`, `rank`.
+    `order` sets the order of the celebrations of the day: the app offers them in this order and by
+    default chooses the first one that applies. A file without `order` goes last;
+  - `seasons`: `season-week`, `psalter-week`, `weekday`;
+  - `psalter`: `psalter-week`, `weekday`;
+  - any text file: `source` (see "Sources of the texts").
+
+  A list (`- …`) writes several variants of one celebration; the lists of places, suffixes and ranks
+  correspond to it item by item. `place` gives ids of areas from `places/areas.yaml`; an empty item (`""`)
+  stands for the variant of the general calendar. A celebration without `place` applies to everyone.
+  Ranks: `solemnity`, `feast`, `obligatory-memorial`, `optional-memorial`, `additional-memorial`.
+- **`# hour`**: `invitatory`, `office-of-readings`, `morning-prayer`, `terce`, `sext`, `none`,
+  `evening-prayer`, `night-prayer`. An hour without fields still says that the celebration has this hour.
+- **`## field`**: the name of a database field, for example `hymn`, `prayer`, `psalm_1.opening_antiphon`,
+  `big_reading_2.text` (the columns of the tables in `shared/src/commonMain/sqldelight`, with `.` in place
+  of `__`). A missing field means the text of the season or of the psalter (inheritance).
+- `@psalm <name>` inserts the text of the fixed psalm of that name.
+- The label `text.missing` in `labels.yaml` (optional) is the text shown in place of a missing hymn,
+  reading, responsory, intercessions, prayer or antiphon of the gospel canticle. Without it the missing
+  parts are left out.
+- The psalter may give the psalms and the hymn of the Daytime Prayer (`terce`, `sext`, `none`: `hymn`,
+  `psalm_1.psalm_name`…); the psalms and the hymn of the season (`seasons`) take precedence.
+
+## Marks in the text
+
+| Mark | Meaning |
+|---|---|
+| `{text}` | red text (rubric, `*`, `†`, `R.`) |
+| `**text**` | bold |
+| `//text//` | italics |
+| `\` | line break inside a line |
+| a line with only `\|` | separates variants to choose from (for example two hymns) |
+
+Other HTML marks are kept as they are.
+
+The layout depends on the field:
+
+- **psalms and canticles** (`…psalm_text`): one verse per line, two spaces at the start = indent,
+  an empty line = end of a strophe;
+- **hymn**: one line per line, an empty line = end of a stanza;
+- **readings** (`big_reading_N.text`): paragraphs separated by an empty line;
+- **other fields**: the text as it is.
+
+A field that these rules cannot write faithfully is put by the converter in a
+` ```surowy … ``` ` block ("raw"). Inside the block only the marks of the table work, and the lines are
+exactly as in the database.
+
+## Places of celebrations
+
+A celebration may concern the whole Church, a country, a diocese, a town, a church or an order. The app
+shows it according to the diocese and the congregation chosen in the settings, therefore **every area says
+which dioceses or congregations it belongs to**:
+
+```yaml
+# places/dioceses.yaml — the list offered in the settings
+- id: diocese-of-example
+  name: Diocese of Example
+
+# places/areas.yaml
+- id: in-example-town                # the id used in `place` of a celebration
+  name: In Example Town              # the text shown with the celebration
+  local-in: [diocese-of-example]     # a local celebration in these dioceses (offered as an option)
+- id: in-the-diocese-of-example
+  name: In the Diocese of Example
+  dioceses: [diocese-of-example]     # a celebration of the whole diocese (replaces the weekday and lower celebrations)
+- id: in-the-franciscan-orders
+  name: In the Franciscan orders
+  congregations: [friars-minor-conventual, …]
+```
+
+- `dioceses`: a celebration of the calendar of whole dioceses; `local-in`: a local celebration (a town, a
+  church) in these dioceses, offered as an option; `congregations`: congregations and orders.
+  An area may have several dioceses and congregations at once (for example "In the archdiocese of X and in
+  the Franciscan orders"), and a different scope in different dioceses (`dioceses` in one, `local-in` in
+  another).
+- The group `all` is the choice "all dioceses" (`dioceses: [all]`: a general celebration,
+  `local-in: [all]`: local in every diocese); among the congregations there are also `all` and `none`
+  ("no congregation").
+- Whoever chose another diocese does not see the celebrations of areas outside it.
+
+**Adding a celebration of a town:** add an area to `places/areas.yaml` with its diocese in `local-in` (or
+use an existing one) and give its `id` in `place` of the celebration file. The validation reports an area
+without a diocese, an unknown diocese and an unknown place id.
+
+An area id is also given in `manifest.yaml`, in the key `last-sunday-of-october.feria-place`: the place where
+the last Sunday of October is an ordinary Sunday (and not the anniversary of the dedication of a church).
+
+## Calendar rules (rules.yaml)
+
+```yaml
+- name: THE IMMACULATE CONCEPTION OF THE BLESSED VIRGIN MARY   # the celebration (name, and optionally
+  date: "12-08"                                                 # date, place, suffix, rank) the rule is for
+  rule: not-impeded
+- name: "17 December"
+  rule: replaces-feria
+```
+
+| Rule | Meaning | `arg` |
+|---|---|---|
+| `replaces-feria` | a named weekday (for example 17–24 December) replaces the plain weekday | — |
+| `adds-feria-option` | an obligatory memorial that also offers the weekday in the place given | place |
+| `not-impeded` | a celebration that privileged days do not impede | — |
+| `active-if-sunday` | the celebration applies only when the date given falls on a Sunday | `MM-DD` |
+| `last-sunday-of-october` | a celebration kept on the last Sunday of October | — |
+| `saturday-memorial` | the optional memorial of Our Lady on Saturday (Saturday daytime only) | — |
+| `compline-as-saturday` | Night Prayer takes the Saturday texts | — |
+| `minor-hours-sunday-psalms` | a solemnity whose minor hours take the Sunday psalmody | — |
+| `terce-psalm-3` | the third complementary psalm of Terce is replaced by the psalm given | psalm name |
+| `skip-in-years` | the celebration is not offered in the years given | years, comma-separated |
+| `replaces-default-option-in-years` | in the years given the celebration is the default instead of the weekday | years |
+
+## Sources of the texts
+
+A text file may name its sources in the header: `source: <id>` or a list of ids from `sources.yaml`.
+When `manifest.yaml` contains `package.require-sources: "true"`, every text file must have `source`, and
+the validation rejects unknown ids. So the origin of every text can be checked.
+
+```yaml
+# sources.yaml
+- id: world-english-bible          # the id used in `source:` (descriptive, no abbreviations)
+  title: World English Bible       # required
+  license: Public domain           # required
+  url: https://…                   # optional; also author, notes
+```
+
+## Tools
+
+- `content-tool validate <dir>` checks a source directory; `content-tool build <dir> <package.zip>`
+  compiles a package (see the [README](../README.md)). Errors come with the file name and the line
+  number, for example `psalter/week-1/day-2.md:6: unknown hour 'lauds'`.
+- The compiler also checks the consistency:
+  - every place of a celebration and of a rule (`place`) must be an area id from `places/areas.yaml`;
+  - every area must belong to at least one diocese or congregation of the group lists;
+  - two celebrations of the same day with the same name, suffix and rank, a common place and identical
+    texts of an hour are a duplicate.
+
+  The same errors are reported by `content-tool validate` (the CI of the text repositories) and by the
+  import of a source package in the app.

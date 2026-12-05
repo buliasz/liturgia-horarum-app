@@ -1,0 +1,168 @@
+# Format źródłowy tekstów (Markdown + YAML)
+
+Pakiet tekstów to katalog (repozytorium) z plikami tekstowymi. Kompilator (`ContentCompiler` w module `shared`)
+zamienia go w bazę `content.db`, z której korzysta aplikacja. Format jest bezstratny: dzisiejsza baza
+po konwersji do plików i ponownej kompilacji daje identyczne oficja. Wersja angielska tego opisu (z tabelą
+reguł kalendarza): [TEXT_FORMAT.md](TEXT_FORMAT.md); jak założyć własne repozytorium tekstów:
+[TEXT_REPOSITORY.md](TEXT_REPOSITORY.md).
+
+## Struktura katalogów
+
+```
+manifest.yaml                      informacje o pakiecie (id, nazwa, język, wersja schematu)
+labels.yaml                        etykiety: nazwy okresów, rang, godzin, rubryki
+rules.yaml                         reguły kalendarza (np. „zastępuje dzień powszedni”)
+places/dioceses.yaml               diecezje do wyboru w ustawieniach (id, nazwa)
+places/congregations.yaml          zgromadzenia zakonne do wyboru w ustawieniach (id, nazwa)
+places/areas.yaml                  miejsca obchodów (kraj, diecezja, miejscowość, kościół, zakon) i ich diecezje/zgromadzenia
+sources.yaml                       źródła tekstów (id, tytuł, autor, licencja, link, uwagi)
+ordinary/texts/<klucz>.md          części stałe (Ojcze nasz, Te Deum, kantyki ewangeliczne…)
+ordinary/psalms/<rola>/<nazwa>.md  psalmy stałe (invitatory: psalmy wezwania, complementary: psalmodia uzupełniająca)
+psalter/week-<n>/day-<d>.md        czterotygodniowy psałterz
+seasons/<okres-tydzień>/…md        okresy liturgiczne
+sanctorale/<MM>/<MM-DD>-<nazwa>.md obchody o stałej dacie — jeden plik na obchód
+```
+
+Nazwy plików w `psalter/`, `seasons/` i `sanctorale/` służą tylko porządkowi — o tym, czego dotyczy plik,
+decyduje jego nagłówek (front matter). Pozostałe pliki (np. `README.md`, `LICENSE`) są pomijane.
+
+## Plik oficjum
+
+```markdown
+---
+date: "12-08"
+order: 1
+place:
+  - w-polsce
+  - w-zakonach-franciszkanskich
+name: NIEPOKALANE POCZĘCIE NAJŚWIĘTSZEJ MARYI PANNY
+rank:
+  - solemnity
+  - solemnity
+---
+
+# invitatory
+
+## antiphon
+Świętujmy Niepokalane Poczęcie Maryi Panny, {/} oddajmy pokłon Jej Synowi, Chrystusowi Panu.
+
+## psalm
+@psalm Psalm 95
+
+# morning-prayer
+
+## hymn
+…
+```
+
+(Teksty w przykładach są ułożone na potrzeby przykładu.)
+
+- **Nagłówek** (między liniami `---`):
+  - `sanctorale`: `date` (MM-DD), `order`, `place`, `name`, `suffix`, `rank`.
+    `order` ustala kolejność obchodów tego dnia: w tej kolejności aplikacja pokazuje je do wyboru,
+    a domyślnie wybiera pierwszy, który obowiązuje. Plik bez `order` trafia na koniec;
+  - `seasons`: `season-week`, `psalter-week`, `weekday`;
+  - `psalter`: `psalter-week`, `weekday`.
+
+  Lista (`- …`) zapisuje kilka wariantów jednego obchodu. Odpowiada jej kolejno lista miejsc, dopisków i rang.
+  `place` podaje identyfikatory obszarów z `places/areas.yaml`; pusty element (`""`) oznacza wariant
+  z kalendarza ogólnego. Obchód bez `place` obowiązuje wszystkich.
+- **`# godzina`**: `invitatory`, `office-of-readings`, `morning-prayer`, `terce`, `sext`, `none`,
+  `evening-prayer`, `night-prayer`. Godzina bez pól nadal oznacza, że obchód ma tę godzinę.
+- **`## pole`**: nazwa pola bazy, np. `hymn`, `prayer`, `psalm_1.opening_antiphon`, `big_reading_2.text`.
+  Brak pola = tekst z okresu lub psałterza (dziedziczenie).
+- `@psalm <nazwa>` wstawia tekst psalmu stałego o tej nazwie.
+- Etykieta `text.missing` w `labels.yaml` (opcjonalna) to tekst pokazywany zamiast brakującego hymnu,
+  czytania, responsorium, prośb, modlitwy lub antyfony do pieśni ewangelicznej. Bez niej brakujące
+  części są pomijane.
+- Psałterz może podać psalmy i hymn Modlitwy w ciągu dnia (`terce`, `sext`, `none`: `hymn`,
+  `psalm_1.psalm_name`…); psalmy i hymn z okresu (`seasons`) mają pierwszeństwo.
+
+## Znaczniki w tekście
+
+| Zapis | Znaczenie |
+|---|---|
+| `{tekst}` | tekst czerwony (rubryka, `*`, `†`, `R.`) |
+| `**tekst**` | pogrubienie |
+| `//tekst//` | kursywa |
+| `\` | złamanie wiersza wewnątrz linii |
+| linia z samym `\|` | oddziela warianty do wyboru (np. dwa hymny) |
+
+Inne znaczniki HTML zostają bez zmian.
+
+Układ zależy od pola:
+
+- **psalmy i pieśni** (`…psalm_text`): jeden wers w linii, dwie spacje na początku = wcięcie,
+  pusta linia = koniec strofy;
+- **hymn**: jedna linia w linii, pusta linia = koniec zwrotki;
+- **czytania** (`big_reading_N.text`): akapity oddzielone pustą linią;
+- **pozostałe pola**: tekst jak jest.
+
+Pole, którego nie da się wiernie zapisać tymi regułami, konwerter umieszcza w bloku
+` ```surowy … ``` `. Wewnątrz bloku działają tylko znaczniki z tabeli, a układ linii jest dokładnie taki jak w bazie.
+
+## Miejsca obchodów
+
+Obchód może dotyczyć całego Kościoła, kraju, diecezji, miejscowości, kościoła albo zakonu. Aplikacja pokazuje
+go według diecezji i zgromadzenia wybranych w ustawieniach, dlatego **każdy obszar mówi, do których diecezji
+lub zgromadzeń należy**:
+
+```yaml
+# places/dioceses.yaml — lista do wyboru w ustawieniach
+- id: diecezja-pelplinska
+  name: Diecezja pelplińska
+
+# places/areas.yaml
+- id: w-brusach                    # identyfikator używany w `place` obchodu
+  name: W Brusach                  # tekst pokazywany przy obchodzie
+  local-in: [diecezja-pelplinska]  # obchód lokalny w tych diecezjach (do wyboru)
+- id: w-diecezji-pelplinskiej
+  name: W diecezji pelplińskiej
+  dioceses: [diecezja-pelplinska]  # obchód całej diecezji (zastępuje dzień powszedni i niższe obchody)
+- id: w-zakonach-franciszkanskich
+  name: W zakonach franciszkańskich
+  congregations: [franciszkanie-konwentualni, …]
+```
+
+- `dioceses` — obchód z kalendarza całych diecezji; `local-in` — obchód lokalny (miejscowość, kościół)
+  leżący w tych diecezjach, pokazywany do wyboru; `congregations` — zgromadzenia i zakony.
+  Obszar może mieć kilka diecezji i zgromadzeń naraz (np. „W archidiecezji krakowskiej i w zakonach
+  franciszkańskich”), a w różnych diecezjach różny zasięg (`dioceses` w jednej, `local-in` w innej).
+- Grupa `all` to wybór „wszystkie diecezje” (`dioceses: [all]` — obchód ogólny, `local-in: [all]` —
+  lokalny w każdej diecezji); w zgromadzeniach są też `all` i `none` („bez zgromadzenia”).
+- Kto wybrał inną diecezję, nie widzi obchodów obszarów spoza niej.
+
+**Dodanie obchodu dla miejscowości:** dopisz obszar w `places/areas.yaml` z diecezją w `local-in`
+(albo użyj istniejącego) i podaj jego `id` w `place` pliku obchodu. Walidacja zgłosi obszar bez diecezji,
+nieznaną diecezję i nieznany identyfikator miejsca.
+
+Identyfikator obszaru podaje się też w `manifest.yaml` w kluczu `last-sunday-of-october.feria-place`:
+miejsce, w którym ostatnia niedziela października jest zwykłą niedzielą (a nie rocznicą poświęcenia kościoła),
+np. `last-sunday-of-october.feria-place: w-katedrach-w-kaplicach-i-kosciolach` („W katedrach, w kaplicach
+i kościołach niepoświęconych oraz w kościołach, których data poświęcenia jest znana”).
+
+## Źródła tekstów
+
+Plik tekstu może podać swoje źródła w nagłówku: `source: <id>` albo listę identyfikatorów
+z `sources.yaml`. Gdy `manifest.yaml` zawiera `package.require-sources: "true"` (tak jest w repozytorium
+tekstów otwartych), każdy plik tekstu musi mieć `source`, a walidacja odrzuca nieznane identyfikatory.
+Dzięki temu pochodzenie każdego tekstu da się sprawdzić.
+
+```yaml
+# sources.yaml
+- id: world-english-bible          # identyfikator używany w `source:` (opisowy, bez skrótów)
+  title: World English Bible       # wymagane
+  license: Public domain           # wymagane
+  url: https://…                   # opcjonalne; także author, notes
+```
+
+## Narzędzia
+
+- Kompilacja: `ContentCompiler.compile(pliki, driver)`. Błędy są zwracane z nazwą pliku i numerem linii,
+  np. `psalter/week-1/day-2.md:6: unknown hour 'lauds'`.
+- Kompilator sprawdza też spójność:
+  - każde miejsce obchodu i reguły (`place`) musi być identyfikatorem obszaru z `places/areas.yaml`;
+  - każdy obszar musi należeć do co najmniej jednej diecezji lub zgromadzenia z list grup;
+  - dwa obchody tego samego dnia o tej samej nazwie, sufiksie i randze, ze wspólnym miejscem i identycznymi
+    tekstami godziny są duplikatem.
+  Te same błędy zgłasza `content-tool validate` (CI repozytoriów tekstów) i import pakietu źródłowego w aplikacji.

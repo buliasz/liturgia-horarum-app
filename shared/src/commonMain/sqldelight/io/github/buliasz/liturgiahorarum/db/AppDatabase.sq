@@ -1,0 +1,227 @@
+-- SPDX-FileCopyrightText: 2019-2026 Bartlomiej Uliasz
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+-- Display text for language-neutral keys (seasons, ranks, psalter weeks) in the package language
+CREATE TABLE IF NOT EXISTS Label (
+    key TEXT NOT NULL PRIMARY KEY,
+    text TEXT NOT NULL
+);
+
+-- Calendar behaviour attached to celebrations. A rule applies to a _Feasts row when every
+-- non-NULL column (date, feast_place, feast_name, ...) equals the row's value.
+CREATE TABLE IF NOT EXISTS FeastRule (
+    date TEXT,
+    feast_place TEXT,
+    feast_name TEXT,
+    feast_name_suffix TEXT,
+    feast_type TEXT,
+    rule TEXT NOT NULL,
+    arg TEXT
+);
+
+-- Fixed (ordinary) texts of the package: canticles, Te Deum, Marian anthems, ...
+CREATE TABLE IF NOT EXISTS FixedText (
+    key TEXT NOT NULL PRIMARY KEY,
+    title TEXT,
+    text TEXT NOT NULL
+);
+
+-- Psalms used outside the day's psalmody (role: invitatory | complementary)
+CREATE TABLE IF NOT EXISTS FixedPsalm (
+    role TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    verset TEXT NOT NULL,
+    verset_address TEXT NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY (role, position)
+);
+
+-- Dioceses and congregations (kind: diocese | congregation). Special ids: "all", "none".
+CREATE TABLE IF NOT EXISTS PlaceGroup (
+    kind TEXT NOT NULL,
+    id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (kind, id)
+);
+
+-- feast_place values that apply to a group (scope: general = celebrated by the whole group, specific = only some places)
+CREATE TABLE IF NOT EXISTS PlaceTag (
+    kind TEXT NOT NULL,
+    group_id TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    tag TEXT NOT NULL
+);
+
+-- Package-level settings (key/value)
+CREATE TABLE IF NOT EXISTS PackInfo (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT
+);
+
+-- Invitatory
+CREATE TABLE IF NOT EXISTS Invitatory_Feasts (
+    date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, psalm_name TEXT, psalm_summary TEXT, psalm_verset TEXT, psalm_verset_address TEXT, antiphon_source TEXT, psalm_source TEXT, antiphon TEXT, psalm TEXT
+);
+CREATE TABLE IF NOT EXISTS Invitatory_Psalter (
+    psalms_week TEXT, weekday TEXT, antiphon TEXT
+);
+CREATE TABLE IF NOT EXISTS Invitatory_Periodical (
+    liturgical_period_week TEXT, psalms_week TEXT, weekday TEXT, psalm_name TEXT, psalm_summary TEXT, psalm_verset TEXT, psalm_verset_address TEXT, antiphon_source TEXT, psalm_source TEXT, antiphon TEXT, psalm TEXT
+);
+
+-- MorningPrayer
+CREATE TABLE IF NOT EXISTS MorningPrayer_Feasts (
+    date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, responsory_source TEXT, responsory TEXT, canticle_antiphon_source TEXT, opening_canticle_antiphon TEXT, closing_canticle_antiphon TEXT, intercessions_source TEXT, intercessions TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS MorningPrayer_Psalter (
+    psalms_week TEXT, weekday TEXT, hymn TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_address TEXT, reading TEXT, responsory TEXT, opening_canticle_antiphon TEXT, closing_canticle_antiphon TEXT, intercessions TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS MorningPrayer_Periodical (
+    liturgical_period_week TEXT, psalms_week TEXT, weekday TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, responsory_source TEXT, responsory TEXT, canticle_antiphon_source TEXT, opening_canticle_antiphon TEXT, closing_canticle_antiphon TEXT, intercessions_source TEXT, intercessions TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+
+-- EveningPrayer
+CREATE TABLE IF NOT EXISTS EveningPrayer_Feasts (
+    date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, responsory_source TEXT, responsory TEXT, canticle_antiphon_source TEXT, opening_canticle_antiphon TEXT, closing_canticle_antiphon TEXT, intercessions_source TEXT, intercessions TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS EveningPrayer_Psalter (
+    psalms_week TEXT, weekday TEXT, hymn TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_address TEXT, reading TEXT, responsory TEXT, opening_canticle_antiphon TEXT, closing_canticle_antiphon TEXT, intercessions TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS EveningPrayer_Periodical (
+    liturgical_period_week TEXT, psalms_week TEXT, weekday TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, responsory_source TEXT, responsory TEXT, canticle_antiphon_source TEXT, opening_canticle_antiphon TEXT, closing_canticle_antiphon TEXT, intercessions_source TEXT, intercessions TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+
+-- OfficeOfReadings
+CREATE TABLE IF NOT EXISTS OfficeOfReadings_Feasts (
+    date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, verset_source TEXT, verset TEXT, big_reading_1__source TEXT, big_reading_1__title TEXT, big_reading_1__address TEXT, big_reading_1__summary TEXT, big_reading_1__text TEXT, big_reading_1__responsory_address TEXT, big_reading_1__responsory TEXT, big_reading_2__source TEXT, big_reading_2__title TEXT, big_reading_2__address TEXT, big_reading_2__summary TEXT, big_reading_2__text TEXT, big_reading_2__responsory_address TEXT, big_reading_2__responsory TEXT, big_reading_3__source TEXT, big_reading_3__title TEXT, big_reading_3__address TEXT, big_reading_3__summary TEXT, big_reading_3__text TEXT, big_reading_3__responsory_address TEXT, big_reading_3__responsory TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS OfficeOfReadings_Psalter (
+    psalms_week TEXT, weekday TEXT, hymn TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, verset TEXT
+);
+CREATE TABLE IF NOT EXISTS OfficeOfReadings_Periodical (
+    liturgical_period_week TEXT, psalms_week TEXT, weekday TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, verset_source TEXT, verset TEXT, big_reading_1__source TEXT, big_reading_1__title TEXT, big_reading_1__address TEXT, big_reading_1__summary TEXT, big_reading_1__text TEXT, big_reading_1__responsory_address TEXT, big_reading_1__responsory TEXT, big_reading_2__source TEXT, big_reading_2__title TEXT, big_reading_2__address TEXT, big_reading_2__summary TEXT, big_reading_2__text TEXT, big_reading_2__responsory_address TEXT, big_reading_2__responsory TEXT, big_reading_3__source TEXT, big_reading_3__title TEXT, big_reading_3__address TEXT, big_reading_3__summary TEXT, big_reading_3__text TEXT, big_reading_3__responsory_address TEXT, big_reading_3__responsory TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+
+-- NightPrayer
+CREATE TABLE IF NOT EXISTS NightPrayer_Feasts (
+    date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS NightPrayer_Psalter (
+    psalms_week TEXT, weekday TEXT, hymn TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, reading_address TEXT, reading TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS NightPrayer_Periodical (
+    liturgical_period_week TEXT, psalms_week TEXT, weekday TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+
+-- Minor Offices (Terce, Sext, None)
+CREATE TABLE IF NOT EXISTS Terce_Feasts (
+    date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, verset_source TEXT, verset TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS Terce_Psalter (
+    psalms_week TEXT, weekday TEXT, reading_address TEXT, reading TEXT, verset TEXT, prayer TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, hymn TEXT
+);
+CREATE TABLE IF NOT EXISTS Terce_Periodical (
+    liturgical_period_week TEXT, psalms_week TEXT, weekday TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, verset_source TEXT, verset TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+
+CREATE TABLE IF NOT EXISTS Sext_Feasts (
+    date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, verset_source TEXT, verset TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS Sext_Psalter (
+    psalms_week TEXT, weekday TEXT, reading_address TEXT, reading TEXT, verset TEXT, prayer TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, hymn TEXT
+);
+CREATE TABLE IF NOT EXISTS Sext_Periodical (
+    liturgical_period_week TEXT, psalms_week TEXT, weekday TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, verset_source TEXT, verset TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+
+CREATE TABLE IF NOT EXISTS None_Feasts (
+    date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, verset_source TEXT, verset TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+CREATE TABLE IF NOT EXISTS None_Psalter (
+    psalms_week TEXT, weekday TEXT, reading_address TEXT, reading TEXT, verset TEXT, prayer TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, hymn TEXT
+);
+CREATE TABLE IF NOT EXISTS None_Periodical (
+    liturgical_period_week TEXT, psalms_week TEXT, weekday TEXT, hymn_source TEXT, hymn TEXT, antiphons_source TEXT, psalm_1__opening_antiphon TEXT, psalm_1__psalm_name TEXT, psalm_1__summary TEXT, psalm_1__verset TEXT, psalm_1__verset_address TEXT, psalm_1__psalm_text TEXT, psalm_1__closing_antiphon TEXT, psalm_2__opening_antiphon TEXT, psalm_2__psalm_name TEXT, psalm_2__summary TEXT, psalm_2__verset TEXT, psalm_2__verset_address TEXT, psalm_2__psalm_text TEXT, psalm_2__closing_antiphon TEXT, psalm_3__opening_antiphon TEXT, psalm_3__psalm_name TEXT, psalm_3__summary TEXT, psalm_3__verset TEXT, psalm_3__verset_address TEXT, psalm_3__psalm_text TEXT, psalm_3__closing_antiphon TEXT, reading_source TEXT, reading_address TEXT, reading TEXT, verset_source TEXT, verset TEXT, ending_prayer_source TEXT, prayer TEXT
+);
+
+-- Queries for Canonical Suffixed Tables
+-- Whether the package holds any office texts (a package with only labels and places has none).
+hasOfficeTexts: SELECT EXISTS (
+    SELECT 1 FROM Invitatory_Psalter
+    UNION ALL SELECT 1 FROM Invitatory_Periodical
+    UNION ALL SELECT 1 FROM Invitatory_Feasts
+    UNION ALL SELECT 1 FROM MorningPrayer_Psalter
+    UNION ALL SELECT 1 FROM MorningPrayer_Periodical
+    UNION ALL SELECT 1 FROM MorningPrayer_Feasts
+    UNION ALL SELECT 1 FROM EveningPrayer_Psalter
+    UNION ALL SELECT 1 FROM EveningPrayer_Periodical
+    UNION ALL SELECT 1 FROM EveningPrayer_Feasts
+    UNION ALL SELECT 1 FROM OfficeOfReadings_Psalter
+    UNION ALL SELECT 1 FROM OfficeOfReadings_Periodical
+    UNION ALL SELECT 1 FROM OfficeOfReadings_Feasts
+    UNION ALL SELECT 1 FROM NightPrayer_Psalter
+    UNION ALL SELECT 1 FROM NightPrayer_Periodical
+    UNION ALL SELECT 1 FROM NightPrayer_Feasts
+    UNION ALL SELECT 1 FROM Terce_Psalter
+    UNION ALL SELECT 1 FROM Terce_Periodical
+    UNION ALL SELECT 1 FROM Terce_Feasts
+    UNION ALL SELECT 1 FROM Sext_Psalter
+    UNION ALL SELECT 1 FROM Sext_Periodical
+    UNION ALL SELECT 1 FROM Sext_Feasts
+    UNION ALL SELECT 1 FROM None_Psalter
+    UNION ALL SELECT 1 FROM None_Periodical
+    UNION ALL SELECT 1 FROM None_Feasts
+);
+
+getInvitatoryFeasts: SELECT * FROM Invitatory_Feasts WHERE date = :date AND feast_name = :feast_name AND (feast_type = :feast_type OR feast_type LIKE ('%' || :feast_type || '%'));
+getInvitatoryPsalter: SELECT * FROM Invitatory_Psalter WHERE psalms_week = ? AND weekday = ?;
+getInvitatoryPeriodical: SELECT * FROM Invitatory_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
+
+getMorningPrayerFeasts: SELECT * FROM MorningPrayer_Feasts WHERE date = :date AND feast_name = :feast_name AND (feast_type = :feast_type OR feast_type LIKE ('%' || :feast_type || '%'));
+getMorningPrayerPsalter: SELECT * FROM MorningPrayer_Psalter WHERE psalms_week = ? AND weekday = ?;
+getMorningPrayerPeriodical: SELECT * FROM MorningPrayer_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
+
+getEveningPrayerFeasts: SELECT * FROM EveningPrayer_Feasts WHERE date = :date AND feast_name = :feast_name AND (feast_type = :feast_type OR feast_type LIKE ('%' || :feast_type || '%'));
+getEveningPrayerPsalter: SELECT * FROM EveningPrayer_Psalter WHERE psalms_week = ? AND weekday = ?;
+getEveningPrayerPeriodical: SELECT * FROM EveningPrayer_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
+
+getOfficeOfReadingsFeasts: SELECT * FROM OfficeOfReadings_Feasts WHERE date = :date AND feast_name = :feast_name AND (feast_type = :feast_type OR feast_type LIKE ('%' || :feast_type || '%'));
+getOfficeOfReadingsPsalter: SELECT * FROM OfficeOfReadings_Psalter WHERE psalms_week = ? AND weekday = ?;
+getOfficeOfReadingsPeriodical: SELECT * FROM OfficeOfReadings_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
+
+getNightPrayerFeasts: SELECT * FROM NightPrayer_Feasts WHERE date = :date AND feast_name = :feast_name AND (feast_type = :feast_type OR feast_type LIKE ('%' || :feast_type || '%'));
+getNightPrayerPsalter: SELECT * FROM NightPrayer_Psalter WHERE psalms_week = ? AND weekday = ?;
+getNightPrayerPeriodical: SELECT * FROM NightPrayer_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
+
+getTerceFeasts: SELECT * FROM Terce_Feasts WHERE date = :date AND feast_name = :feast_name AND (feast_type = :feast_type OR feast_type LIKE ('%' || :feast_type || '%'));
+getTercePsalter: SELECT * FROM Terce_Psalter WHERE psalms_week = ? AND weekday = ?;
+getTercePeriodical: SELECT * FROM Terce_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
+
+getSextFeasts: SELECT * FROM Sext_Feasts WHERE date = :date AND feast_name = :feast_name AND (feast_type = :feast_type OR feast_type LIKE ('%' || :feast_type || '%'));
+getSextPsalter: SELECT * FROM Sext_Psalter WHERE psalms_week = ? AND weekday = ?;
+getSextPeriodical: SELECT * FROM Sext_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
+
+getNoneFeasts: SELECT * FROM None_Feasts WHERE date = :date AND feast_name = :feast_name AND (feast_type = :feast_type OR feast_type LIKE ('%' || :feast_type || '%'));
+getNonePsalter: SELECT * FROM None_Psalter WHERE psalms_week = ? AND weekday = ?;
+getNonePeriodical: SELECT * FROM None_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
+
+getInvitatoryFeastsByDate: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type FROM Invitatory_Feasts WHERE date = ?;
+getMorningPrayerFeastsByDate: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type FROM MorningPrayer_Feasts WHERE date = ?;
+getEveningPrayerFeastsByDate: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type FROM EveningPrayer_Feasts WHERE date = ?;
+getOfficeOfReadingsFeastsByDate: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type FROM OfficeOfReadings_Feasts WHERE date = ?;
+getNightPrayerFeastsByDate: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type FROM NightPrayer_Feasts WHERE date = ?;
+getTerceFeastsByDate: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type FROM Terce_Feasts WHERE date = ?;
+getSextFeastsByDate: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type FROM Sext_Feasts WHERE date = ?;
+getNoneFeastsByDate: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type FROM None_Feasts WHERE date = ?;
+
+getAllLabels: SELECT key, text FROM Label;
+getAllFeastRules: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type, rule, arg FROM FeastRule;
+getPackInfo: SELECT value FROM PackInfo WHERE key = ?;
+getAllFixedTexts: SELECT key, title, text FROM FixedText;
+getFixedPsalms: SELECT * FROM FixedPsalm WHERE role = ? ORDER BY position;
+getPlaceGroups: SELECT id, name FROM PlaceGroup WHERE kind = ? ORDER BY position;
+getPlaceTags: SELECT group_id, scope, tag FROM PlaceTag WHERE kind = ? ORDER BY group_id, scope, position;

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English name of the app; the other English texts are the defaults in values/ (tools:locale="en"). -->
+<resources>
+    <string name="app_name">Breviary</string>
+</resources>
