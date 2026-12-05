@@ -1,0 +1,148 @@
+// SPDX-FileCopyrightText: 2019-2026 Bartlomiej Uliasz
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package io.github.buliasz.liturgiahorarum.shared
+
+import io.github.buliasz.liturgiahorarum.content.SourceRegistry
+import com.russhwolf.settings.Settings
+
+class SharedSettings(private val settings: Settings) {
+	/** Id of the active [ContentSource]. */
+	var contentSourceId: String
+		get() = settings.getString("contentSourceId", ContentSource.Bundled.id)
+		set(value) = settings.putString("contentSourceId", value)
+
+	/** Added text sources and their installed packages. */
+	val sources: SourceRegistry by lazy { SourceRegistry(settings) }
+
+	/** The welcome screen (the choice of a text source on the first run) was answered. */
+	var welcomeShown: Boolean
+		get() = settings.getBoolean("welcomeShown", false)
+		set(value) = settings.putBoolean("welcomeShown", value)
+
+	/** First run: show the welcome screen. Not shown when a text source was already added or chosen. */
+	val needsWelcome: Boolean
+		get() = !welcomeShown && contentSourceId == ContentSource.Bundled.id && sources.all().isEmpty()
+
+	var isMoreDetailed: Boolean
+		get() = settings.getBoolean("moreDetails", false)
+		set(value) = settings.putBoolean("moreDetails", value)
+
+	var appTheme: Int
+		get() = settings.getInt("appTheme", 0) // 0: System, 1: Day, 2: Night
+		set(value) = settings.putInt("appTheme", value)
+
+	var isSystemNightMode: Boolean = false
+
+	val isNightMode: Boolean
+		get() = when (appTheme) {
+			1 -> false
+			2 -> true
+			else -> isSystemNightMode
+		}
+
+	var diocese: String
+		get() = settings.getString("diocese", PlaceGroupIds.ALL)
+		set(value) = settings.putString("diocese", value)
+
+	var congregation: String
+		get() = settings.getString("congregation", PlaceGroupIds.ALL)
+		set(value) = settings.putString("congregation", value)
+
+	companion object {
+		const val TEXT_ZOOM_DEFAULT = 100
+		const val TEXT_ZOOM_MIN = 80
+		const val TEXT_ZOOM_MAX = 200
+		const val TEXT_ZOOM_STEP_PCT = 5
+	}
+
+	val minTextZoom: Int get() = TEXT_ZOOM_MIN
+	val maxTextZoom: Int get() = TEXT_ZOOM_MAX
+	val canZoomIn: Boolean get() = textZoom < TEXT_ZOOM_MAX
+	val canZoomOut: Boolean get() = textZoom > TEXT_ZOOM_MIN
+
+	var textZoom: Int
+		get() = settings.getInt("textZoom", TEXT_ZOOM_DEFAULT)
+		set(value) {
+			val clampedValue = when {
+				value > TEXT_ZOOM_MAX -> TEXT_ZOOM_MAX
+				value < TEXT_ZOOM_MIN -> TEXT_ZOOM_MIN
+				else -> value
+			}
+			settings.putInt("textZoom", clampedValue)
+		}
+
+	fun zoomIn(): Int {
+		textZoom += textZoom * TEXT_ZOOM_STEP_PCT / 100
+		return textZoom
+	}
+
+	fun zoomOut(): Int {
+		textZoom -= textZoom * TEXT_ZOOM_STEP_PCT / 100
+		return textZoom
+	}
+
+	var appFont: Int
+		get() = settings.getInt("appFont", 0) // 0: System, 1: Serif, 2: Sans-serif, 3: Rounded, 4: Monospace
+		set(value) = settings.putInt("appFont", value)
+
+	val currentAppFont: AppFont
+		get() = AppFont.fromId(appFont)
+
+	val fontList: List<String>
+		get() = AppFont.entries.map { it.displayName }
+
+	var rememberFeastSelection: Boolean
+		get() = settings.getBoolean("remember_feast_selection", true)
+		set(value) = settings.putBoolean("remember_feast_selection", value)
+
+	fun getSelectedFeastId(date: kotlinx.datetime.LocalDate): String? {
+		val key = "feast_selection_${date.year}-${date.monthNumber.toString().padStart(2, '0')}-${date.dayOfMonth.toString().padStart(2, '0')}"
+		val id = settings.getStringOrNull(key)
+		return if (id.isNullOrBlank()) null else id
+	}
+
+	fun setSelectedFeastId(date: kotlinx.datetime.LocalDate, feastId: String?) {
+		val key = "feast_selection_${date.year}-${date.monthNumber.toString().padStart(2, '0')}-${date.dayOfMonth.toString().padStart(2, '0')}"
+		if (feastId.isNullOrBlank()) {
+			settings.remove(key)
+		} else {
+			settings.putString(key, feastId)
+		}
+	}
+}
+
+enum class AppFont(val id: Int, val fontFamilyCss: String, val androidFontFamily: String) {
+	SYSTEM(
+		0,
+		"system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+		"sans-serif"
+	),
+	SERIF(
+		1,
+		"Georgia, Cambria, 'Times New Roman', Times, serif",
+		"serif"
+	),
+	SANS_SERIF(
+		2,
+		"'Helvetica Neue', Helvetica, Arial, Roboto, sans-serif",
+		"sans-serif"
+	),
+	ROUNDED(
+		3,
+		"ui-rounded, 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif",
+		"casual"
+	),
+	MONOSPACE(
+		4,
+		"ui-monospace, Menlo, Monaco, 'Courier New', monospace",
+		"monospace"
+	);
+
+	/** Name for the settings screen, in the interface language. */
+	val displayName: String get() = SharedText.fontName(this)
+
+	companion object {
+		fun fromId(id: Int): AppFont = entries.firstOrNull { it.id == id } ?: SYSTEM
+	}
+}

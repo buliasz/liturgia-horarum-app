@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2019-2026 Bartlomiej Uliasz
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Puts a compiled text package into the app as the bundled package (Android assets; the iOS
+# build copies it from there). Without it the app starts with no texts and the user adds a
+# source in Settings → Text source. Official builds bundle the open texts (--open-texts).
+#
+# Usage:
+#   tools/fetch-bundled-package.sh --open-texts                  # open texts of the official builds
+#   tools/fetch-bundled-package.sh <package.zip>                 # a local package
+#   tools/fetch-bundled-package.sh --source <directory>          # compiled from a text repository
+#   tools/fetch-bundled-package.sh --release <owner/repo> [tag]  # from GitHub Releases (gh CLI)
+#   tools/fetch-bundled-package.sh --remove                      # build without texts
+#
+# --open-texts uses a checkout of the open texts next to this repository
+# (../liturgia-horarum-texts, or $OPEN_TEXTS) and otherwise their latest release on GitHub.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TARGET="$ROOT/app/src/main/assets/databases"
+OPEN_TEXTS_REPO="buliasz/liturgia-horarum-texts"
+OPEN_TEXTS="${OPEN_TEXTS:-$(dirname "$ROOT")/liturgia-horarum-texts}"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+# Compiles a text repository into $TMP/package.zip.
+build_from_source() {
+  [ -f "$1/manifest.yaml" ] || { echo "Not a text repository (no manifest.yaml): $1" >&2; exit 1; }
+  (cd "$ROOT" && ./gradlew -q :content-tool:installDist)
+  local tool="$ROOT/tools/content-tool/build/install/content-tool/bin/content-tool"
+  local version
+  version="$(git -C "$1" describe --tags --always 2>/dev/null || date +%Y.%m.%d)"
+  "$tool" build "$1" "$TMP/package.zip" --version "${version#v}"
+}
+
+download_release() {
+  if [ -n "${2:-}" ]; then
+    gh release download "$2" --repo "$1" --pattern package.zip --dir "$TMP"
+  else
+    gh release download --repo "$1" --pattern package.zip --dir "$TMP"
+  fi
+}
+
+case "${1:-}" in
+  --remove)
+    rm -f "$TARGET/lh_base_u.db" "$TARGET/lh_base_u.version"
+    echo "Removed the bundled package."
+    exit 0
+    ;;
+  --open-texts)
+    if [ -f "$OPEN_TEXTS/manifest.yaml" ]; then
+      echo "Open texts from $OPEN_TEXTS"
+      build_from_source "$OPEN_TEXTS"
+    else
+      echo "Open texts from the latest release of $OPEN_TEXTS_REPO"
+      download_release "$OPEN_TEXTS_REPO"
+    fi
+    ZIP="$TMP/package.zip"
+    ;;
+  --source)
+    build_from_source "${2:?directory required}"
+    ZIP="$TMP/package.zip"
+    ;;
+  --release)
+    download_release "${2:?owner/repo required}" "${3:-}"
+    ZIP="$TMP/package.zip"
+    ;;
+  ""|-h|--help)
+    sed -n '4,16p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  *)
+    ZIP="$1"
+    ;;
+esac
+
+[ -f "$ZIP" ] || { echo "No such file: $ZIP" >&2; exit 1; }
+unzip -l "$ZIP" content.db manifest.json >/dev/null 2>&1 || { echo "Not a compiled text package: $ZIP" >&2; exit 1; }
+
+mkdir -p "$TARGET"
+unzip -p "$ZIP" content.db > "$TARGET/lh_base_u.db"
+# The version token makes installed apps replace their copy when the bundled package changes.
+shasum -a 256 "$TARGET/lh_base_u.db" | cut -d' ' -f1 > "$TARGET/lh_base_u.version"
+echo "Bundled package: $(unzip -p "$ZIP" manifest.json)"

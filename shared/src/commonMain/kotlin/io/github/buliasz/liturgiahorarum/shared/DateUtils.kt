@@ -1,0 +1,278 @@
+// SPDX-FileCopyrightText: 2019-2026 Bartlomiej Uliasz
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package io.github.buliasz.liturgiahorarum.shared
+
+import kotlinx.datetime.*
+
+fun getEasterDate(year: Int): LocalDate {
+    val a = year % 19
+    val b = year / 100
+    val c = year % 100
+    val d = b / 4
+    val e = b % 4
+    val f = (b + 8) / 25
+    val g = (b - f + 1) / 3
+    val h = (19 * a + b - d - g + 15) % 30
+    val i = c / 4
+    val k = c % 4
+    val l = (32 + 2 * e + 2 * i - h - k) % 7
+    val m = (a + 11 * h + 22 * l) / 451
+    val n = (h + l - 7 * m + 114) / 31
+    val p = (h + l - 7 * m + 114) % 31
+    
+    return LocalDate(year, n, p + 1)
+}
+
+fun LocalDate.toDbDateString(): String {
+    return "${this.year}-${this.monthNumber.toString().padStart(2, '0')}-${this.dayOfMonth.toString().padStart(2, '0')}"
+}
+
+// 0 - Sunday, 1 - Monday, ..., 6 - Saturday
+fun LocalDate.weekday(): Int {
+    return if (this.dayOfWeek == DayOfWeek.SUNDAY) 0 else this.dayOfWeek.isoDayNumber
+}
+
+fun LocalDate.minusDays(days: Int): LocalDate {
+    return this.minus(DatePeriod(days = days))
+}
+
+fun LocalDate.plusDays(days: Int): LocalDate {
+    return this.plus(DatePeriod(days = days))
+}
+
+fun intToRoman(number: Int): String {
+    val valArray = intArrayOf(1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1)
+    val sybArray = arrayOf("M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I")
+    var num = number
+    val sb = StringBuilder()
+    for (i in valArray.indices) {
+        while (num >= valArray[i]) {
+            sb.append(sybArray[i])
+            num -= valArray[i]
+        }
+    }
+    return sb.toString()
+}
+
+/**
+ * Language-neutral liturgical day keys.
+ * [liturgicalPeriodWeek] is a season key (e.g. "ordinary-week-3", "advent-sunday-1", "easter-day");
+ * [psalmsWeek] is the psalter week "1".."4" or "" when the psalter is not used.
+ * Display text for the keys comes from the content package (Label table).
+ */
+data class LiturgicalDayInfo(
+    val liturgicalPeriodWeek: String,
+    val psalmsWeek: String
+)
+
+fun calculateLiturgicalDayInfo(date: LocalDate, isEvening: Boolean = false): LiturgicalDayInfo {
+    val prevChristmas = LocalDate(date.year - 1, 12, 25)
+    val prevAdvent = prevChristmas.minusDays(prevChristmas.dayOfWeek.isoDayNumber + 21)
+    val epiphany = LocalDate(date.year, 1, 6)
+    val baptismSunday = epiphany.plusDays(7 - (epiphany.dayOfWeek.isoDayNumber % 7))
+    val easterSunday = getEasterDate(date.year)
+    val lentStart = easterSunday.minusDays(46)
+    val firstLentSunday = lentStart.plusDays(4)
+    val pentecostSunday = easterSunday.plusDays(49)
+    val christmas = LocalDate(date.year, 12, 25)
+    val firstAdventSunday = christmas.minusDays(christmas.dayOfWeek.isoDayNumber + 21)
+
+    val dayToCountWeek = if (date.dayOfWeek == DayOfWeek.SATURDAY && isEvening) {
+        date.plusDays(1)
+    } else {
+        date
+    }
+
+    var weekDesc: String
+    var psalterWeek: Int
+
+    when {
+        dayToCountWeek < baptismSunday -> {
+            val week = (dayToCountWeek.toEpochDays() - prevAdvent.toEpochDays()) / 7 + 1 - 4
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = if (date.monthNumber == 1 && date.dayOfMonth == 1) {
+                "christmas-octave"
+            } else if (dayToCountWeek.dayOfWeek == DayOfWeek.SUNDAY) {
+                "christmas-sunday-2"
+            } else {
+                "christmas-season"
+            }
+        }
+        dayToCountWeek == baptismSunday -> {
+            val week = (dayToCountWeek.toEpochDays() - prevAdvent.toEpochDays()) / 7 + 1 - 4
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = "baptism-of-the-lord"
+        }
+        date < lentStart -> {
+            val week = (dayToCountWeek.toEpochDays() - baptismSunday.toEpochDays()) / 7 + 1
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = if (dayToCountWeek.dayOfWeek == DayOfWeek.SUNDAY) {
+                "ordinary-sunday-$week"
+            } else {
+                "ordinary-week-$week"
+            }
+        }
+        dayToCountWeek < firstLentSunday -> {
+            psalterWeek = 4
+            weekDesc = when (dayToCountWeek.dayOfWeek) {
+                DayOfWeek.WEDNESDAY -> "ash-wednesday"
+                DayOfWeek.THURSDAY -> "ash-thursday"
+                DayOfWeek.FRIDAY -> "ash-friday"
+                DayOfWeek.SATURDAY -> "ash-saturday"
+                else -> "error"
+            }
+        }
+        dayToCountWeek < easterSunday.minusDays(7) -> {
+            val week = (dayToCountWeek.toEpochDays() - firstLentSunday.toEpochDays()) / 7 + 1
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = if (dayToCountWeek.dayOfWeek == DayOfWeek.SUNDAY) {
+                "lent-sunday-$week"
+            } else {
+                "lent-week-$week"
+            }
+        }
+        dayToCountWeek < easterSunday.minusDays(3) || (date == easterSunday.minusDays(3) && !isEvening) -> {
+            val week = (dayToCountWeek.toEpochDays() - firstLentSunday.toEpochDays()) / 7 + 1
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = "holy-week"
+        }
+        dayToCountWeek < easterSunday -> {
+            psalterWeek = 0
+            weekDesc = "paschal-triduum"
+        }
+        dayToCountWeek == easterSunday -> {
+            psalterWeek = 0
+            weekDesc = "easter-day"
+        }
+        dayToCountWeek < easterSunday.plusDays(7) -> {
+            val week = (dayToCountWeek.toEpochDays() - easterSunday.toEpochDays()) / 7 + 1
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = "easter-octave"
+        }
+        dayToCountWeek < pentecostSunday -> {
+            val week = (dayToCountWeek.toEpochDays() - easterSunday.toEpochDays()) / 7 + 1
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = if (dayToCountWeek.dayOfWeek == DayOfWeek.SUNDAY) {
+                "easter-sunday-$week"
+            } else {
+                "easter-week-$week"
+            }
+        }
+        dayToCountWeek == pentecostSunday -> {
+            psalterWeek = 0
+            weekDesc = "pentecost"
+        }
+        dayToCountWeek < firstAdventSunday -> {
+            val daysUntilAdvent = firstAdventSunday.toEpochDays() - dayToCountWeek.toEpochDays()
+            val week = 35 - (daysUntilAdvent + 6) / 7
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = if (dayToCountWeek.dayOfWeek == DayOfWeek.SUNDAY) {
+                "ordinary-sunday-$week"
+            } else {
+                "ordinary-week-$week"
+            }
+        }
+        date < christmas.minusDays(1) || (date == christmas.minusDays(1) && !isEvening) -> {
+            val week = (dayToCountWeek.toEpochDays() - firstAdventSunday.toEpochDays()) / 7 + 1
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = if (dayToCountWeek.dayOfWeek == DayOfWeek.SUNDAY) {
+                "advent-sunday-$week"
+            } else {
+                "advent-week-$week"
+            }
+        }
+        else -> {
+            val week = (dayToCountWeek.toEpochDays() - firstAdventSunday.toEpochDays()) / 7 + 1
+            psalterWeek = ((week - 1) % 4 + 4) % 4 + 1
+            weekDesc = "christmas-octave"
+        }
+    }
+
+    val psalmsWeekDesc = if (psalterWeek == 0) "" else "$psalterWeek"
+    return LiturgicalDayInfo(weekDesc, psalmsWeekDesc)
+}
+
+fun calculateLiturgicalPeriodWeek(date: LocalDate, isEvening: Boolean = false): String {
+    return calculateLiturgicalDayInfo(date, isEvening).liturgicalPeriodWeek
+}
+
+fun calculatePsalmsWeek(date: LocalDate, isEvening: Boolean = false): String {
+    return calculateLiturgicalDayInfo(date, isEvening).psalmsWeek
+}
+
+/** "Środa, 14 października 2026" / "Wednesday, 14 October 2026" */
+fun LocalDate.formatDisplay(language: String? = SharedText.uiLanguage): String {
+    if (!SharedText.isPolish(language)) {
+        val dayNames = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+        val monthNames = listOf(
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        )
+        return "${dayNames[this.weekday()]}, ${this.dayOfMonth} ${monthNames[this.monthNumber - 1]} ${this.year}"
+    }
+    val dayNames = listOf("Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota")
+    val monthNames = listOf(
+        "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
+        "lipca", "sierpnia", "września", "października", "listopada", "grudnia"
+    )
+    val dayName = dayNames[this.weekday()]
+    val monthName = monthNames[this.monthNumber - 1]
+    return "$dayName, ${this.dayOfMonth} $monthName ${this.year}"
+}
+
+/** Predicates over language-neutral season keys produced by [calculateLiturgicalDayInfo]. */
+object SeasonKeys {
+    const val ORDINARY_SUNDAY_3 = "ordinary-sunday-3"
+    const val EASTER_DAY = "easter-day"
+    const val PENTECOST = "pentecost"
+
+    fun isAdvent(key: String): Boolean = key.startsWith("advent-")
+
+    /** Ash Wednesday and the days after it, Lent weeks and Sundays, Holy Week (not the Triduum). */
+    fun isLent(key: String): Boolean = key.startsWith("ash-") || key.startsWith("lent-") || key == "holy-week"
+
+    /** Easter Day, its octave and the weeks and Sundays of Easter (not Pentecost). */
+    fun isEaster(key: String): Boolean = key.startsWith("easter-")
+
+    /** "ordinary-week-5" -> "ordinary-sunday-5"; keys without a numbered week are returned unchanged. */
+    fun sundayOfWeek(key: String): String = key.replace("-week-", "-sunday-")
+}
+
+/** Language-neutral rank keys stored in *_Feasts.feast_type (pipe-separated when a row covers several places). */
+object RankKeys {
+    const val SOLEMNITY = "solemnity"
+    const val FEAST = "feast"
+    const val OBLIGATORY_MEMORIAL = "obligatory-memorial"
+    const val OPTIONAL_MEMORIAL = "optional-memorial"
+    const val ADDITIONAL_MEMORIAL = "additional-memorial"
+}
+
+/** "MM-DD" key used by the *_Feasts tables. */
+fun LocalDate.mmDd(): String = "${monthNumber.toString().padStart(2, '0')}-${dayOfMonth.toString().padStart(2, '0')}"
+
+/** Rule names of the FeastRule table (see AppDatabase.sq). */
+object FeastRules {
+    /** Celebration kept on the last Sunday of October (its rows live under 10-24 / 10-25). */
+    const val LAST_SUNDAY_OF_OCTOBER = "last-sunday-of-october"
+    /** Celebration active only when the date in arg ("MM-DD") falls on a Sunday. */
+    const val ACTIVE_IF_SUNDAY = "active-if-sunday"
+    /** Optional memorial of Our Lady on Saturday: available only on Saturday daytime. */
+    const val SATURDAY_MEMORIAL = "saturday-memorial"
+    /** Celebration that privileged days do not impede. */
+    const val NOT_IMPEDED = "not-impeded"
+    /** Named weekday (e.g. 17-24 December) replacing the plain feria option. */
+    const val REPLACES_FERIA = "replaces-feria"
+    /** Obligatory memorial that adds a feria option for the place given in arg. */
+    const val ADDS_FERIA_OPTION = "adds-feria-option"
+    /** Compline uses the Saturday texts. */
+    const val COMPLINE_AS_SATURDAY = "compline-as-saturday"
+    /** Solemnity whose minor hours take the Sunday psalmody. */
+    const val MINOR_HOURS_SUNDAY_PSALMS = "minor-hours-sunday-psalms"
+    /** Third complementary psalm of Terce replaced by the psalm named in arg. */
+    const val TERCE_PSALM_3 = "terce-psalm-3"
+    /** Celebration not offered in the comma-separated years in arg. */
+    const val SKIP_IN_YEARS = "skip-in-years"
+    /** In the years in arg, the default option on this date is this celebration instead of the feria. */
+    const val REPLACES_DEFAULT_OPTION_IN_YEARS = "replaces-default-option-in-years"
+}
