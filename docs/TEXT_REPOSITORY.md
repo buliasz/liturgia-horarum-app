@@ -61,19 +61,26 @@ $TOOL qr "$($TOOL link owner/repository)" texts-qr.png
 repository. The code travels inside the link and the QR code, and the app keeps it in the secure storage
 of the phone (Android Keystore, iOS Keychain); it is sent only to the GitHub API.
 
-1. Create a technical GitHub account for the access codes (not a personal one), and give it read access to
-   the repository. For a repository of an organization, allow fine-grained personal access tokens in the
-   organization's settings.
-2. For each person (or group) create a *fine-grained personal access token* on that account: resource
-   owner the owner of the repository, **Only select repositories** with this repository, permission
-   **Contents: Read-only**, and an expiration date. Name it after the person.
-3. Make the person's QR code locally and give it only to that person:
+1. Choose the account the codes are made on. A fine-grained token reaches only the repositories of one
+   owner (a user or an organization) that its account can see; it cannot reach the repository of another
+   user, even as a collaborator.
+   - A repository of an **organization** (recommended for institutions): a technical account, member of
+     the organization with read access to the repository. In the organization's settings allow
+     fine-grained personal access tokens (and approve the tokens, if the organization requires it).
+   - A repository of a **personal account**: the owner's own account.
+2. For each person (or group) make a code with the script of this repository:
 
    ```bash
-   $TOOL qr "$($TOOL link owner/repository --token "$TOKEN")" access-qr-name.png
+   tools/access-qr.sh owner/repository "Name of the person" [--days 365]
    ```
 
-4. Never commit tokens or QR codes to a repository.
+   It opens the GitHub page of a new *fine-grained personal access token*, filled in (the name, the
+   owner, the expiration, the permission **Contents: Read-only**). Sign in there to the account of step
+   1, choose **Only select repositories** with this repository and press **Generate token** (GitHub
+   creates tokens only on that page). Paste the token into the script: it checks that the token can read
+   the repository and writes the QR code `access-qr-<name>.png`, without printing or storing the token.
+3. Give the QR code only to that person.
+4. Never commit tokens or QR codes to a repository (`access-qr*.png` is ignored by git here).
 
 A code passed on to others gives them the same access. Because every person has their own token, you can
 revoke one person's access (delete the token) without changing the codes of the others. When a token

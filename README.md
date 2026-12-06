@@ -72,6 +72,9 @@ tools/content-tool/build/install/content-tool/bin/content-tool help
 - `link <owner/repo> [--token T]` — make a source link,
 - `qr <link> <file.png>` — make a QR code of a link.
 
+For a private text repository, `tools/access-qr.sh <owner/repo> <name>` makes one person's access code
+as a QR code (see [docs/TEXT_REPOSITORY.md](docs/TEXT_REPOSITORY.md)).
+
 ## Licence
 
 GPL-3.0-or-later — see [LICENSE](LICENSE). The licence grants no rights to the app icon and name,
