@@ -14,7 +14,8 @@ private const val USAGE = """content-tool — text packages of the Liturgia Hora
   link <owner>/<repository> [--token <token>]
       Prints the link that adds the repository as a text source.
   qr <link> <image.png> [--size <pixels>]
-      Writes the link as a QR code.
+      Writes the link as a QR code; with "-" in place of the link it reads the link from the standard
+      input (so that an access code does not appear in the list of processes).
 """
 
 fun main(args: Array<String>) {
@@ -48,7 +49,9 @@ fun run(args: List<String>): Int {
             0
         }
         "qr" -> {
-            QrCode.write(arg(0, "link"), java.io.File(arg(1, "output .png file")), options["size"]?.toIntOrNull() ?: 600)
+            val link = arg(0, "link").let { if (it == "-") readlnOrNull()?.trim().orEmpty() else it }
+            if (link.isEmpty()) throw UsageException("Missing link.")
+            QrCode.write(link, java.io.File(arg(1, "output .png file")), options["size"]?.toIntOrNull() ?: 600)
             0
         }
         "help", "--help", "-h" -> {
