@@ -59,10 +59,13 @@ final class SourcesModel: ObservableObject {
 
     func refresh() {
         let bundled = String(localized: "Built into the app")
-        var list = [
-            bundledName().map { Row(source: ContentSource.Bundled.shared, title: $0, subtitle: bundled, availableVersion: nil) }
-                ?? Row(source: ContentSource.Bundled.shared, title: bundled, subtitle: "", availableVersion: nil)
-        ]
+        var list: [Row] = []
+        if manager.showsBundled {
+            list.append(
+                bundledName().map { Row(source: ContentSource.Bundled.shared, title: $0, subtitle: bundled, availableVersion: nil) }
+                    ?? Row(source: ContentSource.Bundled.shared, title: bundled, subtitle: "", availableVersion: nil)
+            )
+        }
         list += manager.sources().map(row)
         rows = list
         activeSourceId = manager.activeSource.id

@@ -45,9 +45,10 @@ class SourcesController(
 
     fun refresh(context: Context) {
         val bundled = context.getString(R.string.sources_bundled)
-        val list = mutableListOf(
-            bundledName()?.let { Row(ContentSource.Bundled, it, bundled, null) } ?: Row(ContentSource.Bundled, bundled, "", null)
-        )
+        val list = mutableListOf<Row>()
+        if (manager.showsBundled) {
+            list += bundledName()?.let { Row(ContentSource.Bundled, it, bundled, null) } ?: Row(ContentSource.Bundled, bundled, "", null)
+        }
         manager.sources().forEach { list += row(context, it) }
         rows.value = list
     }

@@ -20,9 +20,24 @@ class SharedSettings(private val settings: Settings) {
 		get() = settings.getBoolean("welcomeShown", false)
 		set(value) = settings.putBoolean("welcomeShown", value)
 
+	/**
+	 * Source id of the repository the bundled package comes from (its `package.repository`): the bundled package is
+	 * registered as installed from it, so that its releases update the texts.
+	 */
+	var bundledOriginId: String?
+		get() = settings.getStringOrNull("bundled.origin")
+		set(value) = if (value != null) settings.putString("bundled.origin", value) else settings.remove("bundled.origin")
+
+	/** Version of the bundled package last registered as installed from [bundledOriginId]. */
+	var bundledAdoptedVersion: String?
+		get() = settings.getStringOrNull("bundled.adoptedVersion")
+		set(value) = if (value != null) settings.putString("bundled.adoptedVersion", value) else settings.remove("bundled.adoptedVersion")
+
 	/** First run: show the welcome screen. Not shown when a text source was already added or chosen. */
 	val needsWelcome: Boolean
-		get() = !welcomeShown && contentSourceId == ContentSource.Bundled.id && sources.all().isEmpty()
+		get() = !welcomeShown &&
+			(contentSourceId == ContentSource.Bundled.id || contentSourceId == bundledOriginId) &&
+			sources.all().all { it.source.id == bundledOriginId }
 
 	var isMoreDetailed: Boolean
 		get() = settings.getBoolean("moreDetails", false)
