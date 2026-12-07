@@ -180,6 +180,23 @@ the last Sunday of October is an ordinary Sunday (and not the anniversary of the
 | `terce-psalm-3` | the third complementary psalm of Terce is replaced by the psalm given | psalm name |
 | `skip-in-years` | the celebration is not offered in the years given | years, comma-separated |
 | `replaces-default-option-in-years` | in the years given the celebration is the default instead of the weekday | years |
+| `easter-offset` | a moveable celebration kept on Easter Sunday plus the days given; the `date` of its file and of the rule is only a key | days (may be negative) |
+
+A moveable celebration (for example Trinity Sunday, 56 days after Easter) is a file under any date that
+serves as its key, with a rule `easter-offset` for that date and name. Its first Evening Prayer, kept the
+evening before, is a second file (with only `evening-prayer` and `night-prayer`) under another key date
+and its own rule with one day less:
+
+```yaml
+- date: "05-31"
+  name: THE MOST HOLY TRINITY
+  rule: easter-offset
+  arg: "56"
+- date: "05-30"
+  name: THE MOST HOLY TRINITY
+  rule: easter-offset
+  arg: "55"
+```
 
 ## Sources of the texts
 

@@ -275,4 +275,10 @@ object FeastRules {
     const val SKIP_IN_YEARS = "skip-in-years"
     /** In the years in arg, the default option on this date is this celebration instead of the feria. */
     const val REPLACES_DEFAULT_OPTION_IN_YEARS = "replaces-default-option-in-years"
+    /**
+     * Moveable celebration kept on Easter Sunday plus the number of days in arg (for example 56 for
+     * Trinity Sunday, 38 for the eve of the Ascension). Its rows live under the date of the rule, which is
+     * only a key: the celebration is not offered on that date unless it falls there.
+     */
+    const val EASTER_OFFSET = "easter-offset"
 }

@@ -11,6 +11,10 @@ private const val USAGE = """content-tool — text packages of the Liturgia Hora
       Compiles the Markdown/YAML sources and lists the problems (exit code 1 when there are any).
   build <sources-dir> <package.zip> [--version <version>]
       Builds a compiled package (manifest.json + content.db) for a GitHub release or a .zip import.
+  coverage <sources-dir> [--from <yyyy-mm-dd>] [--to <yyyy-mm-dd>] [--list all]
+      Checks that every hour of every day (2026-01-01 to 2030-12-31 by default) is complete: no part
+      shown as missing (the label text.missing) and no day without texts (exit code 1 when there are gaps).
+      The gaps are grouped; --list all prints every one of them, one per line.
   link <owner>/<repository> [--token <token>]
       Prints the link that adds the repository as a text source.
   qr <link> <image.png> [--size <pixels>]
@@ -43,6 +47,12 @@ fun run(args: List<String>): Int {
             java.io.File(arg(0, "sources directory")),
             java.io.File(arg(1, "output .zip file")),
             options["version"],
+        )
+        "coverage" -> PackageTool.coverage(
+            java.io.File(arg(0, "sources directory")),
+            kotlinx.datetime.LocalDate.parse(options["from"] ?: "2026-01-01"),
+            kotlinx.datetime.LocalDate.parse(options["to"] ?: "2030-12-31"),
+            listAll = options["list"] == "all",
         )
         "link" -> {
             println(PackageTool.link(arg(0, "repository"), options["token"]))

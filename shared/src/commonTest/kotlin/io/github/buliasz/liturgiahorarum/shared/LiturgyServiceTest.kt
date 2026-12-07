@@ -554,4 +554,31 @@ class LiturgyServiceTest {
         assertTrue(res6 is FeastResolution.Direct)
         assertEquals("Bł. Jana", res6.feast?.feastName)
     }
+
+    @Test
+    fun testEasterOffsetCelebrationIsKeptOnItsDayOfTheYear() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        listOf(
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn) VALUES ('05-31', '', 'Holy Day', 'solemnity', 'Hymn of the day')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn) VALUES ('05-30', '', 'Holy Day', 'solemnity', 'Hymn of the eve')",
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('05-31', 'Holy Day', 'easter-offset', '56')",
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('05-30', 'Holy Day', 'easter-offset', '55')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+
+        // Easter 2027 is 28 March: the celebration is on 23 May, its eve on 22 May.
+        assertEquals(listOf("Holy Day"), service.getDaytimeFeasts(LocalDate(2027, 5, 23)).mapNotNull { it.feastName })
+        assertEquals(listOf("Holy Day"), service.getEveningExtraFeasts(LocalDate(2027, 5, 22)).mapNotNull { it.feastName })
+        // Not on the key dates in a year when it does not fall there.
+        assertTrue(service.getDaytimeFeasts(LocalDate(2027, 5, 31)).none { it.feastName == "Holy Day" })
+        assertTrue(service.getEveningExtraFeasts(LocalDate(2027, 5, 30)).none { it.feastName == "Holy Day" })
+
+        val morning = service.generateMorningPrayer(LocalDate(2027, 5, 23), selectedFeast = service.getDaytimeFeasts(LocalDate(2027, 5, 23)).first())
+        assertTrue(morning is LiturgyResult.Success && morning.html.contains("Hymn of the day"))
+        val evening = service.generateEveningPrayer(LocalDate(2027, 5, 22), selectedFeast = service.getEveningExtraFeasts(LocalDate(2027, 5, 22)).first())
+        assertTrue(evening is LiturgyResult.Success && evening.html.contains("Hymn of the eve"))
+    }
 }
