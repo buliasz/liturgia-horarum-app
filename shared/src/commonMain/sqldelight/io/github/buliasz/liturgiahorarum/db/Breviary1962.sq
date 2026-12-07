@@ -1,0 +1,37 @@
+-- SPDX-FileCopyrightText: 2019-2026 Bartlomiej Uliasz
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
+-- Tables of the Breviarium Romanum 1962 packages (engine rubrics-1962), compiled from the data
+-- files of Divinum Officium (docs/BREVIARY_1962.md). Packages of the Liturgy of the Hours leave
+-- them empty.
+
+-- One section `[name] (condition)` of a data file. A file may hold several sections of one name
+-- with different conditions; they keep the order of the file (ordinal). The body is stored as
+-- written: conditional lines and @-inclusions are resolved by the engine for the day and hour.
+CREATE TABLE IF NOT EXISTS DoSection (
+    lang TEXT NOT NULL,
+    path TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    condition TEXT,
+    body TEXT NOT NULL,
+    PRIMARY KEY (lang, path, ordinal)
+);
+
+-- A table of Tabulae/ (calendars, transfers), stored as written.
+CREATE TABLE IF NOT EXISTS DoTable (
+    path TEXT NOT NULL PRIMARY KEY,
+    body TEXT NOT NULL
+);
+
+getDoSections:
+SELECT name, condition, body FROM DoSection WHERE lang = ? AND path = ? ORDER BY ordinal;
+
+hasDoFile:
+SELECT count(*) > 0 FROM DoSection WHERE lang = ? AND path = ?;
+
+getDoTable:
+SELECT body FROM DoTable WHERE path = ?;
+
+countDoSections:
+SELECT count(*) FROM DoSection;

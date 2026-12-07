@@ -4,11 +4,13 @@
 package io.github.buliasz.liturgiahorarum.tool
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import io.github.buliasz.liturgiahorarum.content.Breviary1962Compiler
 import io.github.buliasz.liturgiahorarum.content.ContentCompilationException
 import io.github.buliasz.liturgiahorarum.content.ContentCompiler
 import io.github.buliasz.liturgiahorarum.db.AppDatabase
 import io.github.buliasz.liturgiahorarum.shared.CONTENT_SCHEMA_VERSION
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
+import io.github.buliasz.liturgiahorarum.shared.PackageEngine
 import io.github.buliasz.liturgiahorarum.shared.SourceLink
 import kotlinx.datetime.LocalDate
 import java.io.File
@@ -17,33 +19,51 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** Validation and building of text packages from the Markdown/YAML source format (docs/FORMAT_TEKSTOW.md). */
+/**
+ * Validation and building of text packages from the Markdown/YAML source format (docs/TEXT_FORMAT.md) or, for
+ * `package.engine: rubrics-1962`, from the data files of Divinum Officium (docs/BREVIARY_1962.md).
+ */
 object PackageTool {
     private val sourceExtensions = setOf("md", "yaml", "yml")
 
-    /** The source files of a text repository: Markdown and YAML, outside hidden directories (.git, .github). */
+    /** The engine named in the repository's manifest.yaml. */
+    fun engine(dir: File): String =
+        File(dir, "manifest.yaml").takeIf { it.isFile }?.let { PackageEngine.fromManifest(it.readText()) }
+            ?: PackageEngine.LITURGY_OF_THE_HOURS
+
+    /**
+     * The source files of a text repository: Markdown and YAML, outside hidden directories (.git, .github), and
+     * for the rubrics-1962 engine the data files of Divinum Officium.
+     */
     fun readSources(dir: File): Map<String, String> {
         require(dir.isDirectory) { "Not a directory: $dir" }
+        val dataFiles = engine(dir) == PackageEngine.RUBRICS_1962
         return dir.walkTopDown()
             .onEnter { it == dir || !it.name.startsWith(".") }
-            .filter { it.isFile && it.extension.lowercase() in sourceExtensions }
-            .associate { it.relativeTo(dir).invariantSeparatorsPath to it.readText() }
+            .filter { it.isFile && it.name != ".DS_Store" }
+            .map { it.relativeTo(dir).invariantSeparatorsPath to it }
+            .filter { (path, file) -> file.extension.lowercase() in sourceExtensions || dataFiles && Breviary1962Compiler.isDataFile(path) }
+            .associate { (path, file) -> path to file.readText() }
+    }
+
+    /** Whether the compiled package has its essential content; prints the problem when not. */
+    private fun hasContent(driver: JdbcSqliteDriver, engine: String): Boolean {
+        val database = AppDatabase(driver)
+        val ok = when (engine) {
+            PackageEngine.RUBRICS_1962 -> database.breviary1962Queries.countDoSections().executeAsOne() > 0
+            else -> database.appDatabaseQueries.getAllLabels().executeAsList().isNotEmpty()
+        }
+        if (!ok) System.err.println(if (engine == PackageEngine.RUBRICS_1962) "divinum-officium: the package has no data files" else "labels.yaml: the package has no labels")
+        return ok
     }
 
     fun validate(dir: File): Int {
         val db = Files.createTempFile("content", ".db").toFile()
         return try {
             compile(dir, db)
-            val labels = JdbcSqliteDriver("jdbc:sqlite:${db.absolutePath}").use { driver ->
-                AppDatabase(driver).appDatabaseQueries.getAllLabels().executeAsList().size
-            }
-            if (labels == 0) {
-                System.err.println("labels.yaml: the package has no labels")
-                1
-            } else {
-                println("OK")
-                0
-            }
+            val ok = JdbcSqliteDriver("jdbc:sqlite:${db.absolutePath}").use { hasContent(it, engine(dir)) }
+            if (ok) println("OK")
+            if (ok) 0 else 1
         } catch (e: ContentCompilationException) {
             report(e)
             1
@@ -69,12 +89,9 @@ object PackageTool {
                         bindString(1, version)
                     }
                 }
+                if (!hasContent(driver, engine(dir))) return 1
                 val queries = AppDatabase(driver).appDatabaseQueries
-                if (queries.getAllLabels().executeAsList().isEmpty()) {
-                    System.err.println("labels.yaml: the package has no labels")
-                    return 1
-                }
-                listOf(PackInfoKeys.PACKAGE_ID, PackInfoKeys.PACKAGE_NAME, PackInfoKeys.PACKAGE_VERSION, PackInfoKeys.LANGUAGE)
+                listOf(PackInfoKeys.PACKAGE_ID, PackInfoKeys.PACKAGE_NAME, PackInfoKeys.PACKAGE_VERSION, PackInfoKeys.LANGUAGE, PackInfoKeys.ENGINE)
                     .associateWith { queries.getPackInfo(it).executeAsOneOrNull()?.value_ }
             }
             val manifest = buildString {
@@ -83,6 +100,7 @@ object PackageTool {
                 append("  \"name\": ${json(info[PackInfoKeys.PACKAGE_NAME])},\n")
                 append("  \"version\": ${json(info[PackInfoKeys.PACKAGE_VERSION])},\n")
                 append("  \"language\": ${json(info[PackInfoKeys.LANGUAGE])},\n")
+                info[PackInfoKeys.ENGINE]?.let { append("  \"engine\": ${json(it)},\n") }
                 append("  \"schemaVersion\": $CONTENT_SCHEMA_VERSION,\n")
                 append("  \"sha256\": \"${sha256(db)}\"\n")
                 append("}\n")
@@ -105,6 +123,10 @@ object PackageTool {
 
     /** Compiles the sources and checks that every hour of every day from [from] to [to] is complete. */
     fun coverage(dir: File, from: LocalDate, to: LocalDate, listAll: Boolean = false): Int {
+        if (engine(dir) != PackageEngine.LITURGY_OF_THE_HOURS) {
+            System.err.println("coverage: not available for the engine ${engine(dir)}")
+            return 1
+        }
         val db = Files.createTempFile("content", ".db").toFile()
         return try {
             compile(dir, db)
@@ -128,7 +150,8 @@ object PackageTool {
     private fun compile(dir: File, db: File) {
         db.delete()
         JdbcSqliteDriver("jdbc:sqlite:${db.absolutePath}").use { driver ->
-            ContentCompiler.compile(readSources(dir), driver)
+            if (engine(dir) == PackageEngine.RUBRICS_1962) Breviary1962Compiler.compile(readSources(dir), driver)
+            else ContentCompiler.compile(readSources(dir), driver)
         }
     }
 
