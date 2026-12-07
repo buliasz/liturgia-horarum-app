@@ -136,7 +136,13 @@ fun SourcesDialog(controller: SourcesController, onDismiss: () -> Unit) {
                                 }
                             }
                         }
-                        Spacer(Modifier.height(20.dp))
+                        Text(
+                            stringResource(R.string.sources_open_notice),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                        Spacer(Modifier.height(8.dp))
                     }
                     item {
                         SettingsSectionHeader(stringResource(R.string.sources_section_add))

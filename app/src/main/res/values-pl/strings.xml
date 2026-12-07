@@ -96,6 +96,7 @@
     <string name="sources_link_hint">Np. liturgiahorarum://source?repo=… albo https://github.com/właściciel/repozytorium</string>
     <string name="sources_import_zip">Importuj plik .zip</string>
     <string name="sources_check_updates">Sprawdź aktualizacje</string>
+    <string name="sources_open_notice">Wbudowany Modlitewnik brewiarzowy (teksty otwarte) nie jest oficjalną Liturgią Godzin Kościoła. Z powodów licencyjnych to modlitewnik z tekstami katolickimi ułożony na wzór brewiarza: teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu. Jest też przykładem, jak przygotować dla aplikacji repozytorium z tekstami oficjalnymi. Zachęcamy konferencje episkopatów i organizacje religijne do rozbudowy wspólnego repozytorium, jeśli licencja ich tekstów na to pozwala, albo do umieszczenia tekstów w repozytorium prywatnym udostępnianym kodami QR.</string>
     <string name="sources_footer">Teksty pochodzą z repozytoriów na GitHubie albo z plików .zip. Kod QR repozytorium z ograniczonym dostępem zawiera kod dostępu — przekazuj go tylko osobom uprawnionym.</string>
     <string name="sources_remove_title">Usunąć źródło?</string>
     <string name="sources_remove_message">Źródło „%1$s” i pobrane z niego teksty zostaną usunięte z urządzenia.</string>
@@ -132,11 +133,11 @@
     <string name="no_texts_message">Dodaj źródło tekstów: zeskanuj kod QR, wpisz link albo zaimportuj plik .zip.</string>
     <string name="welcome_title">Witaj</string>
     <string name="welcome_intro">Oficjalne przekłady Liturgii Godzin są chronione prawem autorskim, dlatego aplikacja ich nie zawiera. Wybierz, skąd mają pochodzić teksty:</string>
-    <string name="welcome_open_title">Liturgia Godzin — wydanie otwarte</string>
-    <string name="welcome_open_text">Ogólnodostępne teksty katolickie po angielsku, z domeny publicznej. Są niepełne i służą jako przykład dla wszystkich, którzy chcą dodać właściwe teksty w repozytorium publicznym lub prywatnym.</string>
+    <string name="welcome_open_title">Modlitewnik brewiarzowy (teksty otwarte)</string>
+    <string name="welcome_open_text">To nie jest oficjalna Liturgia Godzin: z powodów licencyjnych to modlitewnik z tekstami katolickimi po angielsku, ułożony na wzór brewiarza — teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu. Jest też przykładem, jak przygotować dla aplikacji repozytorium z tekstami oficjalnymi.</string>
     <string name="welcome_own_title">Dodaj własne źródło</string>
     <string name="welcome_own_text">Kod QR, link albo plik z pakietem tekstów — np. teksty udostępnione przez Twoją wspólnotę.</string>
-    <string name="welcome_invitation">Jeśli licencja Twoich tekstów na to pozwala, zapraszamy do rozbudowy naszego darmowego repozytorium; jeśli nie, umieść je w repozytorium prywatnym i udostępniaj kodami QR. Szczegóły na stronie projektu.</string>
+    <string name="welcome_invitation">Konferencje episkopatów, zakony i wydawcy: jeśli licencja Waszych tekstów na to pozwala, zapraszamy do rozbudowy naszego darmowego repozytorium; jeśli nie, umieśćcie je w repozytorium prywatnym i udostępniajcie kodami QR. Szczegóły na stronie projektu.</string>
     <string name="welcome_project_page">Strona projektu</string>
     <string name="welcome_change_later">Możesz to zmienić później w Ustawieniach → Źródło tekstów.</string>
 </resources>

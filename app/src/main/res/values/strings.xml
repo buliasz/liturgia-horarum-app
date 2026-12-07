@@ -97,6 +97,7 @@
     <string name="sources_link_hint">E.g. liturgiahorarum://source?repo=… or https://github.com/owner/repository</string>
     <string name="sources_import_zip">Import .zip file</string>
     <string name="sources_check_updates">Check for updates</string>
+    <string name="sources_open_notice">The built-in Breviary Prayer Book (open texts) is not the official Liturgy of the Hours of the Church. For licensing reasons it is a prayer book of Catholic texts arranged like the breviary: public-domain texts, free translations and texts written for the project. It is also an example of how to prepare a repository of the official texts for this app. Bishops\' conferences and religious organizations are welcome to extend the common repository, if the licence of their texts allows it, or to publish their texts in a private repository shared with QR codes.</string>
     <string name="sources_footer">Texts come from GitHub repositories or from .zip files. The QR code of a restricted repository contains an access code — share it only with authorized people.</string>
     <string name="sources_remove_title">Remove source?</string>
     <string name="sources_remove_message">The source “%1$s” and the texts downloaded from it will be removed from this device.</string>
@@ -133,11 +134,11 @@
     <string name="no_texts_message">Add a text source: scan a QR code, enter a link or import a .zip file.</string>
     <string name="welcome_title">Welcome</string>
     <string name="welcome_intro">The official translations of the Liturgy of the Hours are protected by copyright, so this app does not include them. Choose where the texts should come from:</string>
-    <string name="welcome_open_title">Liturgy of the Hours — open edition</string>
-    <string name="welcome_open_text">Publicly available Catholic texts in English, from public-domain sources. They are incomplete and serve as an example for anyone who wants to add the proper texts in a public or private repository.</string>
+    <string name="welcome_open_title">Breviary Prayer Book (open texts)</string>
+    <string name="welcome_open_text">Not the official Liturgy of the Hours: for licensing reasons, a prayer book of Catholic texts in English arranged like the breviary — public-domain texts, free translations and texts written for the project. It is also an example of how to prepare a repository of the official texts for this app.</string>
     <string name="welcome_own_title">Add your own source</string>
     <string name="welcome_own_text">A QR code, a link or a text package file — for example texts shared by your community.</string>
-    <string name="welcome_invitation">If the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page.</string>
+    <string name="welcome_invitation">Bishops\' conferences, religious orders and publishers: if the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page.</string>
     <string name="welcome_project_page">Project page</string>
     <string name="welcome_change_later">You can change this later in Settings → Text source.</string>
 </resources>

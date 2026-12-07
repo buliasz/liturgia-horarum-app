@@ -19,8 +19,8 @@ struct WelcomeView: View {
                 if let onOpenEdition {
                     choice(
                         icon: "book",
-                        title: "Liturgy of the Hours — open edition",
-                        text: "Publicly available Catholic texts in English, from public-domain sources. They are incomplete and serve as an example for anyone who wants to add the proper texts in a public or private repository.",
+                        title: "Breviary Prayer Book (open texts)",
+                        text: "Not the official Liturgy of the Hours: for licensing reasons, a prayer book of Catholic texts in English arranged like the breviary — public-domain texts, free translations and texts written for the project. It is also an example of how to prepare a repository of the official texts for this app.",
                         action: onOpenEdition
                     )
                 }
@@ -33,7 +33,7 @@ struct WelcomeView: View {
                 Text("You can change this later in Settings → Text source.")
                     .font(.system(.footnote, design: design))
                     .foregroundColor(.secondary)
-                Text("If the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page.")
+                Text("Bishops' conferences, religious orders and publishers: if the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page.")
                     .font(.system(.subheadline, design: design))
                     .foregroundColor(.secondary)
                     .padding(.top, 12)
