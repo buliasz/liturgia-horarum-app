@@ -16,7 +16,10 @@ struct SourcesView: View {
 
     var body: some View {
         Form {
-            Section(header: Text("Sources")) {
+            Section(
+                header: Text("Sources"),
+                footer: Text("The built-in Breviary Prayer Book (open texts) is not the official Liturgy of the Hours of the Church. For licensing reasons it is a prayer book of Catholic texts arranged like the breviary: public-domain texts, free translations and texts written for the project. It is also an example of how to prepare a repository of the official texts for this app. Bishops' conferences and religious organizations are welcome to extend the common repository, if the licence of their texts allows it, or to publish their texts in a private repository shared with QR codes.")
+            ) {
                 ForEach(model.rows) { row in
                     sourceRow(row)
                 }

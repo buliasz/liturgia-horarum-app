@@ -19,7 +19,13 @@ in the build (official builds bundle the open texts) and text sources the user a
 in a repository of their own, public or private, and give the users of the app a link or a QR code:
 see [docs/TEXT_REPOSITORY.md](docs/TEXT_REPOSITORY.md). The open texts are an example of such a repository.
 
-Open texts: [liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts).
+**The bundled texts are not the official Liturgy of the Hours.** The open texts bundled in the official
+builds, the *Breviary Prayer Book (open texts)*
+([liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts)), are for licensing reasons a
+prayer book of Catholic texts arranged like the breviary — public-domain texts, free translations and texts
+written for the project — and an example of how to prepare a repository of the official texts for the app.
+Conferences of bishops and religious organizations are welcome to extend that common repository, if the
+licence of their texts allows it, or to publish their texts in a private repository shared with QR codes.
 
 ## Repository layout
 
