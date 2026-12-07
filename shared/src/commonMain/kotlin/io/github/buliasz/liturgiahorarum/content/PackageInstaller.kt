@@ -8,6 +8,7 @@ import io.github.buliasz.liturgiahorarum.db.AppDatabase
 import io.github.buliasz.liturgiahorarum.shared.CONTENT_SCHEMA_VERSION
 import io.github.buliasz.liturgiahorarum.shared.ContentPackageInfo
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
+import io.github.buliasz.liturgiahorarum.shared.PackageEngine
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlScalar
@@ -65,7 +66,8 @@ class PackageException(val kind: PackageErrorKind, val detail: String? = null, c
  * Installs a content package from a `.zip` file into a new database file. Accepted forms (at the root of the
  * archive or inside its single top-level folder, as in GitHub archives):
  * - compiled: `manifest.json` + `content.db` (`manifest.json`: id, name, version, schemaVersion, language, sha256);
- * - sources: `manifest.yaml` and the Markdown/YAML files of the source format, compiled on the device.
+ * - sources: `manifest.yaml` and the Markdown/YAML files of the source format, compiled on the device; with
+ *   `package.engine: rubrics-1962` the data files of Divinum Officium ([Breviary1962Compiler]).
  */
 class PackageInstaller(
     private val storage: PackageStorage,
@@ -140,16 +142,20 @@ class PackageInstaller(
     }
 
     private fun installSources(zipFs: FileSystem, root: Path, fileName: String) {
+        val engine = PackageEngine.fromManifest(zipFs.read(root / "manifest.yaml") { readUtf8() })
         val files = mutableMapOf<String, String>()
         for (path in zipFs.listRecursively(root)) {
+            val relative = path.relativeTo(root).segments.joinToString("/")
             val ext = path.name.substringAfterLast('.', "").lowercase()
-            if (ext !in setOf("md", "yaml", "yml")) continue
+            val dataFile = engine == PackageEngine.RUBRICS_1962 && Breviary1962Compiler.isDataFile(relative)
+            if (ext !in setOf("md", "yaml", "yml") && !dataFile) continue
             if (zipFs.metadataOrNull(path)?.isRegularFile != true) continue
-            files[path.relativeTo(root).segments.joinToString("/")] = zipFs.read(path) { readUtf8() }
+            files[relative] = zipFs.read(path) { readUtf8() }
         }
         val driver = storage.openDatabase(fileName)
         try {
-            ContentCompiler.compile(files, driver)
+            if (engine == PackageEngine.RUBRICS_1962) Breviary1962Compiler.compile(files, driver)
+            else ContentCompiler.compile(files, driver)
         } finally {
             driver.close()
         }
@@ -166,10 +172,17 @@ class PackageInstaller(
                 version = info(PackInfoKeys.PACKAGE_VERSION),
                 language = info(PackInfoKeys.LANGUAGE),
                 schemaVersion = info(PackInfoKeys.SCHEMA_VERSION)?.toIntOrNull(),
+                engine = info(PackInfoKeys.ENGINE) ?: PackageEngine.LITURGY_OF_THE_HOURS,
             )
             if (!info.isSupported) throw PackageException(PackageErrorKind.UNSUPPORTED_SCHEMA)
-            if (queries.getAllLabels().executeAsList().isEmpty()) {
-                throw PackageException(PackageErrorKind.INVALID_CONTENT, "labels.yaml")
+            when (info.engine) {
+                PackageEngine.LITURGY_OF_THE_HOURS -> if (queries.getAllLabels().executeAsList().isEmpty()) {
+                    throw PackageException(PackageErrorKind.INVALID_CONTENT, "labels.yaml")
+                }
+                PackageEngine.RUBRICS_1962 -> if (AppDatabase(driver).breviary1962Queries.countDoSections().executeAsOne() == 0L) {
+                    throw PackageException(PackageErrorKind.INVALID_CONTENT, "divinum-officium")
+                }
+                else -> throw PackageException(PackageErrorKind.UNSUPPORTED_SCHEMA, info.engine)
             }
             return info
         } finally {

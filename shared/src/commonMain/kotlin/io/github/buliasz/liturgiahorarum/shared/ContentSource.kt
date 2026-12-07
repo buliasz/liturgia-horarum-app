@@ -115,6 +115,23 @@ object PackInfoKeys {
     /** GitHub repository (`owner/name`) whose releases update the package (the bundled package acts as installed from it). */
     const val REPOSITORY = "package.repository"
     const val LAST_SUNDAY_OF_OCTOBER_FERIA_PLACE = "last-sunday-of-october.feria-place"
+    /** Engine that reads the package ([PackageEngine]); missing in packages of the Liturgy of the Hours. */
+    const val ENGINE = "package.engine"
+    /** Languages of a multilingual package, comma-separated (manifest.yaml: a list). */
+    const val LANGUAGES = "package.languages"
+}
+
+/** Engines that read content packages, named by `package.engine` in the manifest. */
+object PackageEngine {
+    /** The Liturgy of the Hours (LiturgyService); the default when the manifest names no engine. */
+    const val LITURGY_OF_THE_HOURS = "liturgia-horarum"
+    /** Breviarium Romanum according to the rubrics of 1960 (data files of Divinum Officium). */
+    const val RUBRICS_1962 = "rubrics-1962"
+
+    /** The engine named in a manifest.yaml, by a plain look-up of its key. */
+    fun fromManifest(text: String): String =
+        Regex("""^\s*"?${Regex.escape(PackInfoKeys.ENGINE)}"?\s*:\s*"?([\w.-]+)"?""", RegexOption.MULTILINE)
+            .find(text)?.groupValues?.get(1) ?: LITURGY_OF_THE_HOURS
 }
 
 /** Metadata of a content package, read from its PackInfo table. */
@@ -123,7 +140,8 @@ data class ContentPackageInfo(
     val name: String?,
     val version: String?,
     val language: String?,
-    val schemaVersion: Int?
+    val schemaVersion: Int?,
+    val engine: String = PackageEngine.LITURGY_OF_THE_HOURS,
 ) {
     val isSupported: Boolean get() = schemaVersion == null || schemaVersion == CONTENT_SCHEMA_VERSION
 }

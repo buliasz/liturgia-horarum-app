@@ -8,7 +8,8 @@ import kotlin.system.exitProcess
 private const val USAGE = """content-tool — text packages of the Liturgia Horarum app
 
   validate <sources-dir>
-      Compiles the Markdown/YAML sources and lists the problems (exit code 1 when there are any).
+      Compiles the Markdown/YAML sources (or, with package.engine: rubrics-1962, the data files of
+      Divinum Officium: docs/BREVIARY_1962.md) and lists the problems (exit code 1 when there are any).
   build <sources-dir> <package.zip> [--version <version>]
       Builds a compiled package (manifest.json + content.db) for a GitHub release or a .zip import.
   coverage <sources-dir> [--from <yyyy-mm-dd>] [--to <yyyy-mm-dd>] [--list all]
