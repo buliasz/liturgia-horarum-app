@@ -20,7 +20,7 @@ struct WelcomeView: View {
                     choice(
                         icon: "book",
                         title: "Liturgy of the Hours — open edition",
-                        text: "Experimental and incomplete, in English: the psalter and the short readings from the World English Bible (public domain). The other parts are still being prepared — help is welcome.",
+                        text: "Publicly available Catholic texts in English, from public-domain sources. They are incomplete and serve as an example for anyone who wants to add the proper texts in a public or private repository.",
                         action: onOpenEdition
                     )
                 }
@@ -33,7 +33,7 @@ struct WelcomeView: View {
                 Text("You can change this later in Settings → Text source.")
                     .font(.system(.footnote, design: design))
                     .foregroundColor(.secondary)
-                Text("Episcopal conferences and publishers: if you can make the official texts available to this free app, please get in touch through the project page.")
+                Text("If the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page.")
                     .font(.system(.subheadline, design: design))
                     .foregroundColor(.secondary)
                     .padding(.top, 12)

@@ -176,7 +176,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "unset ANDROID_PREFS_ROOT\nif [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "unset ANDROID_PREFS_ROOT\nif [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :app:bundleOpenTexts :shared:embedAndSignAppleFrameworkForXcode\n";
 		};
 		K22222222222222233333333 /* Copy Bundled Content Package */ = {
 			isa = PBXShellScriptBuildPhase;
