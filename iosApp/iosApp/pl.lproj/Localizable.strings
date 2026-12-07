@@ -124,9 +124,9 @@
 "Welcome" = "Witaj";
 "The official translations of the Liturgy of the Hours are protected by copyright, so this app does not include them. Choose where the texts should come from:" = "Oficjalne przekłady Liturgii Godzin są chronione prawem autorskim, dlatego aplikacja ich nie zawiera. Wybierz, skąd mają pochodzić teksty:";
 "Liturgy of the Hours — open edition" = "Liturgia Godzin — wydanie otwarte";
-"Experimental and incomplete, in English: the psalter and the short readings from the World English Bible (public domain). The other parts are still being prepared — help is welcome." = "Eksperymentalne i niepełne, po angielsku: psałterz i krótkie czytania z World English Bible (domena publiczna). Pozostałe części są w przygotowaniu — pomoc jest mile widziana.";
+"Publicly available Catholic texts in English, from public-domain sources. They are incomplete and serve as an example for anyone who wants to add the proper texts in a public or private repository." = "Ogólnodostępne teksty katolickie po angielsku, z domeny publicznej. Są niepełne i służą jako przykład dla wszystkich, którzy chcą dodać właściwe teksty w repozytorium publicznym lub prywatnym.";
 "Add your own source" = "Dodaj własne źródło";
 "A QR code, a link or a text package file — for example texts shared by your community." = "Kod QR, link albo plik z pakietem tekstów — np. teksty udostępnione przez Twoją wspólnotę.";
 "You can change this later in Settings → Text source." = "Możesz to zmienić później w Ustawieniach → Źródło tekstów.";
-"Episcopal conferences and publishers: if you can make the official texts available to this free app, please get in touch through the project page." = "Konferencje episkopatów i wydawcy: jeśli możecie udostępnić oficjalne teksty tej bezpłatnej aplikacji, prosimy o kontakt przez stronę projektu.";
+"If the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page." = "Jeśli licencja Twoich tekstów na to pozwala, zapraszamy do rozbudowy naszego darmowego repozytorium; jeśli nie, umieść je w repozytorium prywatnym i udostępniaj kodami QR. Szczegóły na stronie projektu.";
 "Project page" = "Strona projektu";

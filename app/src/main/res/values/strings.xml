@@ -134,10 +134,10 @@
     <string name="welcome_title">Welcome</string>
     <string name="welcome_intro">The official translations of the Liturgy of the Hours are protected by copyright, so this app does not include them. Choose where the texts should come from:</string>
     <string name="welcome_open_title">Liturgy of the Hours — open edition</string>
-    <string name="welcome_open_text">Experimental and incomplete, in English: the psalter and the short readings from the World English Bible (public domain). The other parts are still being prepared — help is welcome.</string>
+    <string name="welcome_open_text">Publicly available Catholic texts in English, from public-domain sources. They are incomplete and serve as an example for anyone who wants to add the proper texts in a public or private repository.</string>
     <string name="welcome_own_title">Add your own source</string>
     <string name="welcome_own_text">A QR code, a link or a text package file — for example texts shared by your community.</string>
-    <string name="welcome_invitation">Episcopal conferences and publishers: if you can make the official texts available to this free app, please get in touch through the project page.</string>
+    <string name="welcome_invitation">If the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page.</string>
     <string name="welcome_project_page">Project page</string>
     <string name="welcome_change_later">You can change this later in Settings → Text source.</string>
 </resources>

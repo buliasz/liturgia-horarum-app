@@ -133,10 +133,10 @@
     <string name="welcome_title">Witaj</string>
     <string name="welcome_intro">Oficjalne przekłady Liturgii Godzin są chronione prawem autorskim, dlatego aplikacja ich nie zawiera. Wybierz, skąd mają pochodzić teksty:</string>
     <string name="welcome_open_title">Liturgia Godzin — wydanie otwarte</string>
-    <string name="welcome_open_text">Eksperymentalne i niepełne, po angielsku: psałterz i krótkie czytania z World English Bible (domena publiczna). Pozostałe części są w przygotowaniu — pomoc jest mile widziana.</string>
+    <string name="welcome_open_text">Ogólnodostępne teksty katolickie po angielsku, z domeny publicznej. Są niepełne i służą jako przykład dla wszystkich, którzy chcą dodać właściwe teksty w repozytorium publicznym lub prywatnym.</string>
     <string name="welcome_own_title">Dodaj własne źródło</string>
     <string name="welcome_own_text">Kod QR, link albo plik z pakietem tekstów — np. teksty udostępnione przez Twoją wspólnotę.</string>
-    <string name="welcome_invitation">Konferencje episkopatów i wydawcy: jeśli możecie udostępnić oficjalne teksty tej bezpłatnej aplikacji, prosimy o kontakt przez stronę projektu.</string>
+    <string name="welcome_invitation">Jeśli licencja Twoich tekstów na to pozwala, zapraszamy do rozbudowy naszego darmowego repozytorium; jeśli nie, umieść je w repozytorium prywatnym i udostępniaj kodami QR. Szczegóły na stronie projektu.</string>
     <string name="welcome_project_page">Strona projektu</string>
     <string name="welcome_change_later">Możesz to zmienić później w Ustawieniach → Źródło tekstów.</string>
 </resources>

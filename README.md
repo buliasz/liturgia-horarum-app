@@ -46,18 +46,20 @@ framework), or use `scripts/run-ios.sh`.
 
 ### Bundled texts (optional)
 
-A build can ship one text package so the app works offline from the first start. Official builds
-bundle the open texts ([liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts)):
+A build ships one text package so the app works offline from the first start. A build without one
+gets the open texts ([liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts))
+automatically (Gradle task `:app:bundleOpenTexts`, run by the Android and the iOS builds), as if by:
 
 ```bash
 tools/fetch-bundled-package.sh --open-texts
 ```
 
-This compiles a checkout at `../liturgia-horarum-texts` (or `$OPEN_TEXTS`), or else downloads the
+Run it yourself to refresh the bundled package. This compiles a checkout at `../liturgia-horarum-texts` (or `$OPEN_TEXTS`), or else downloads the
 latest release. Other packages: `tools/fetch-bundled-package.sh <package.zip>`, `--source <dir>`
 or `--release <owner/repo> [tag]`. The script puts the package's `content.db` into
 `app/src/main/assets/databases/` (ignored by git); the iOS build copies it from there.
-`scripts/upload_to_app_store.sh` bundles the open texts itself. Without a bundled package, or
+`scripts/upload_to_app_store.sh` bundles the open texts itself. To build without texts, run
+`tools/fetch-bundled-package.sh --remove` and build with `-PnoBundledTexts`. Without a bundled package, or
 while it holds no office texts, the app asks the user to add a text source.
 
 ## Text packages

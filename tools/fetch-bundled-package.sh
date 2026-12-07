@@ -26,14 +26,24 @@ trap 'rm -rf "$TMP"' EXIT
 # Compiles a text repository into $TMP/package.zip.
 build_from_source() {
   [ -f "$1/manifest.yaml" ] || { echo "Not a text repository (no manifest.yaml): $1" >&2; exit 1; }
-  (cd "$ROOT" && ./gradlew -q :content-tool:installDist)
   local tool="$ROOT/tools/content-tool/build/install/content-tool/bin/content-tool"
+  # The Gradle build of the app (task bundleOpenTexts) installs the tool itself before it calls this script.
+  if [ -z "${CONTENT_TOOL_INSTALLED:-}" ] || [ ! -x "$tool" ]; then
+    (cd "$ROOT" && ./gradlew -q :content-tool:installDist)
+  fi
   local version
   version="$(git -C "$1" describe --tags --always 2>/dev/null || date +%Y.%m.%d)"
   "$tool" build "$1" "$TMP/package.zip" --version "${version#v}"
 }
 
 download_release() {
+  if ! command -v gh >/dev/null 2>&1; then
+    # Without the gh CLI: the release of a public repository, by its address.
+    local url="https://github.com/$1/releases/${2:+download/$2}"
+    [ -n "${2:-}" ] || url="https://github.com/$1/releases/latest/download"
+    curl -fsSL -o "$TMP/package.zip" "$url/package.zip"
+    return
+  fi
   if [ -n "${2:-}" ]; then
     gh release download "$2" --repo "$1" --pattern package.zip --dir "$TMP"
   else
