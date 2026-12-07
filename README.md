@@ -55,9 +55,11 @@ framework), or use `scripts/run-ios.sh`.
 A build ships one text package so the app works offline from the first start. The builds bundle the
 open texts ([liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts)) automatically
 (Gradle task `:app:bundleOpenTexts`, run by the Android and the iOS builds) and compile them again when
-the files of their checkout changed. The bundled package is not updated by **Check for updates** in the
-app: a new version comes with a new build. A package bundled in another way is kept; to go back to the
-open texts, run:
+the files of their checkout changed. A bundled package that names its repository (`package.repository`
+in its `manifest.yaml`, as the open texts do) acts in the app as if it had been downloaded from that
+repository: the app registers it as that source, at the bundled version, and updates it from the releases
+of the repository. Bundle the open texts at a release tag, so that the bundled version is a released one.
+A package bundled in another way is kept; to go back to the open texts, run:
 
 ```bash
 tools/fetch-bundled-package.sh --open-texts

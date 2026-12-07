@@ -15,7 +15,10 @@ example of such a repository: start from them.
    personal account or to an organization, and may be public or private.
 2. Remove the texts you do not need and keep the structure: `manifest.yaml`, `labels.yaml`, `places/`,
    `sources.yaml` and the workflow `.github/workflows/package.yml`.
-3. Edit `manifest.yaml`: a unique `package.id`, the `package.name` users will see, `package.language`.
+3. Edit `manifest.yaml`: a unique `package.id`, the `package.name` users will see, `package.language`,
+   and `package.repository` (your repository as `owner/name`, or remove it): when your package is bundled
+   in a build of the app, the app takes it for installed from that repository and updates it from its
+   releases.
 4. Translate the headings in `labels.yaml` into the language of your texts, and list your dioceses,
    congregations and places in `places/`.
 5. Replace `README.md`, `LICENSE`, `SOURCES.md` and `sources.yaml` with your own: they must say under

@@ -101,6 +101,10 @@ data class SourceLink(val source: ContentSource.GitHubRepository, val token: Str
     }
 }
 
+/** True when two package versions name the same release (`v1.2` and `1.2` do). */
+fun sameVersion(a: String?, b: String?): Boolean =
+    a != null && b != null && a.removePrefix("v").removePrefix("V") == b.removePrefix("v").removePrefix("V")
+
 /** Keys of the PackInfo table. */
 object PackInfoKeys {
     const val PACKAGE_ID = "package.id"
@@ -108,6 +112,8 @@ object PackInfoKeys {
     const val PACKAGE_VERSION = "package.version"
     const val LANGUAGE = "package.language"
     const val SCHEMA_VERSION = "schema.version"
+    /** GitHub repository (`owner/name`) whose releases update the package (the bundled package acts as installed from it). */
+    const val REPOSITORY = "package.repository"
     const val LAST_SUNDAY_OF_OCTOBER_FERIA_PLACE = "last-sunday-of-october.feria-place"
 }
 

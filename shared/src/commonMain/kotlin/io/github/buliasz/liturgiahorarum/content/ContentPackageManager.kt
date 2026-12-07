@@ -6,6 +6,7 @@ package io.github.buliasz.liturgiahorarum.content
 import io.github.buliasz.liturgiahorarum.shared.ContentSource
 import io.github.buliasz.liturgiahorarum.shared.SharedSettings
 import io.github.buliasz.liturgiahorarum.shared.SourceLink
+import io.github.buliasz.liturgiahorarum.shared.sameVersion
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,14 @@ class ContentPackageManager(
 
     /** Added sources (without the bundled one). */
     fun sources(): List<InstalledSource> = registry.all()
+
+    /**
+     * Whether the list of sources shows the bundled package: not when it is registered as installed from its
+     * repository (which the list shows instead), unless it is the active one.
+     */
+    val showsBundled: Boolean
+        get() = activeSource == ContentSource.Bundled ||
+            settings.bundledOriginId?.let { ContentSource.parse(it) }?.let { !registry.contains(it) } ?: true
 
     fun activate(source: ContentSource) {
         settings.contentSourceId = source.id
@@ -116,7 +125,7 @@ class ContentPackageManager(
                 updated.availableVersion?.let { SourceResult.UpdateAvailable(updated, it) } ?: SourceResult.UpToDate(updated)
             }
             is RemoteCheck.Available -> {
-                val newer = remote.version.takeIf { it != entry.version }
+                val newer = remote.version.takeIf { !sameVersion(it, entry.version) }
                 val updated = entry.copy(availableVersion = newer, lastCheckMillis = now(), etag = remote.etag)
                 registry.put(updated)
                 if (newer != null) SourceResult.UpdateAvailable(updated, newer) else SourceResult.UpToDate(updated)
@@ -135,7 +144,7 @@ class ContentPackageManager(
         val remote = github.check(source, token, etag) as? RemoteCheck.Available
             ?: return SourceResult.UpToDate(registry.get(source))
         val current = registry.get(source)
-        if (!forceDownload && registry.contains(source) && current.version == remote.version && current.databaseFile != null) {
+        if (!forceDownload && registry.contains(source) && sameVersion(current.version, remote.version) && current.databaseFile != null) {
             val updated = current.copy(availableVersion = null, lastCheckMillis = now(), etag = remote.etag)
             registry.put(updated)
             return SourceResult.UpToDate(updated)

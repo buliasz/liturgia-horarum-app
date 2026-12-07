@@ -29,10 +29,12 @@ STAMP="$ROOT/.gradle/bundled-open-texts.stamp"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Fingerprint of the files of a text repository (tracked and new, not ignored), with their contents.
+# Fingerprint of a text repository: its version and its files (tracked and new, not ignored), with their contents.
 texts_fingerprint() {
-  (cd "$1" && git ls-files -z --cached --others --exclude-standard | sort -z | xargs -0 shasum -a 256 2>/dev/null) \
-    | shasum -a 256 | cut -d' ' -f1
+  # The version of the package comes from the tags, so they count too.
+  { git -C "$1" describe --tags --always 2>/dev/null
+    (cd "$1" && git ls-files -z --cached --others --exclude-standard | sort -z | xargs -0 shasum -a 256 2>/dev/null)
+  } | shasum -a 256 | cut -d' ' -f1
 }
 
 # Compiles a text repository into $TMP/package.zip.

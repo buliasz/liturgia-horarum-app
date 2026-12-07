@@ -34,6 +34,7 @@ package.name: Liturgy of the Hours — my texts
 package.language: en                 # language of the texts (ISO 639-1)
 schema.version: "1"                  # version of this format the package is written for
 package.require-sources: "true"      # optional: every text file must name its source
+package.repository: owner/name       # optional: the GitHub repository whose releases update the package
 last-sunday-of-october.feria-place: <area id>   # optional, see "Places of celebrations"
 ```
 
