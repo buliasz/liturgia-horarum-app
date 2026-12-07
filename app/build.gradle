@@ -37,16 +37,18 @@ kotlin {
 // package gets them here, from a checkout of liturgia-horarum-texts next to this repository or from its
 // latest release. To build without texts: tools/fetch-bundled-package.sh --remove and -PnoBundledTexts.
 // The iOS build runs this task too and copies the package from the assets.
-def bundledPackage = file('src/main/assets/databases/lh_base_u.db')
+// The script compiles the open texts again only when its checkout changed; a package bundled in another
+// way is kept.
 def bundleOpenTexts = tasks.register('bundleOpenTexts', Exec) {
-    description = 'Puts the open texts into the app when it has no bundled text package.'
-    onlyIf { !bundledPackage.exists() && !project.hasProperty('noBundledTexts') }
-    if (!bundledPackage.exists() && !project.hasProperty('noBundledTexts')) {
+    description = 'Puts the open texts into the app, or refreshes them when their checkout changed.'
+    onlyIf { !project.hasProperty('noBundledTexts') }
+    if (!project.hasProperty('noBundledTexts')) {
         dependsOn ':content-tool:installDist'
     }
+    outputs.upToDateWhen { false }
     workingDir rootDir
     environment 'CONTENT_TOOL_INSTALLED', '1'
-    commandLine 'bash', 'tools/fetch-bundled-package.sh', '--open-texts'
+    commandLine 'bash', 'tools/fetch-bundled-package.sh', '--open-texts', '--if-changed'
 }
 tasks.named('preBuild') { dependsOn bundleOpenTexts }
 

@@ -3,7 +3,7 @@
 An Android and iOS app for praying the Liturgy of the Hours. Kotlin Multiplatform: the shared
 module assembles the offices; the UI is Jetpack Compose on Android and SwiftUI on iOS.
 
-**Status: preview.** The app works; the open texts it bundles are still incomplete (see
+**Status: preview.** The app works; the open texts it bundles give a complete prayer for every hour (see
 [liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts)). The interface is in English
 and Polish.
 
@@ -52,15 +52,18 @@ framework), or use `scripts/run-ios.sh`.
 
 ### Bundled texts (optional)
 
-A build ships one text package so the app works offline from the first start. A build without one
-gets the open texts ([liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts))
-automatically (Gradle task `:app:bundleOpenTexts`, run by the Android and the iOS builds), as if by:
+A build ships one text package so the app works offline from the first start. The builds bundle the
+open texts ([liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts)) automatically
+(Gradle task `:app:bundleOpenTexts`, run by the Android and the iOS builds) and compile them again when
+the files of their checkout changed. The bundled package is not updated by **Check for updates** in the
+app: a new version comes with a new build. A package bundled in another way is kept; to go back to the
+open texts, run:
 
 ```bash
 tools/fetch-bundled-package.sh --open-texts
 ```
 
-Run it yourself to refresh the bundled package. This compiles a checkout at `../liturgia-horarum-texts` (or `$OPEN_TEXTS`), or else downloads the
+This compiles a checkout at `../liturgia-horarum-texts` (or `$OPEN_TEXTS`), or else downloads the
 latest release. Other packages: `tools/fetch-bundled-package.sh <package.zip>`, `--source <dir>`
 or `--release <owner/repo> [tag]`. The script puts the package's `content.db` into
 `app/src/main/assets/databases/` (ignored by git); the iOS build copies it from there.

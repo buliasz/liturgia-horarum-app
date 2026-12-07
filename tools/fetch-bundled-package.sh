@@ -7,6 +7,7 @@
 #
 # Usage:
 #   tools/fetch-bundled-package.sh --open-texts                  # open texts of the official builds
+#   tools/fetch-bundled-package.sh --open-texts --if-changed     # the same, only when they changed (builds)
 #   tools/fetch-bundled-package.sh <package.zip>                 # a local package
 #   tools/fetch-bundled-package.sh --source <directory>          # compiled from a text repository
 #   tools/fetch-bundled-package.sh --release <owner/repo> [tag]  # from GitHub Releases (gh CLI)
@@ -14,14 +15,25 @@
 #
 # --open-texts uses a checkout of the open texts next to this repository
 # (../liturgia-horarum-texts, or $OPEN_TEXTS) and otherwise their latest release on GitHub.
+# With --if-changed (the Gradle task bundleOpenTexts) the package is compiled again only when the files of
+# that checkout changed since the last time; a package bundled in another way is kept, and without a
+# checkout an existing package is kept too.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TARGET="$ROOT/app/src/main/assets/databases"
 OPEN_TEXTS_REPO="buliasz/liturgia-horarum-texts"
 OPEN_TEXTS="${OPEN_TEXTS:-$(dirname "$ROOT")/liturgia-horarum-texts}"
+# Fingerprint of the open texts last bundled from a checkout (outside the assets, so it is not packaged).
+STAMP="$ROOT/.gradle/bundled-open-texts.stamp"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+
+# Fingerprint of the files of a text repository (tracked and new, not ignored), with their contents.
+texts_fingerprint() {
+  (cd "$1" && git ls-files -z --cached --others --exclude-standard | sort -z | xargs -0 shasum -a 256 2>/dev/null) \
+    | shasum -a 256 | cut -d' ' -f1
+}
 
 # Compiles a text repository into $TMP/package.zip.
 build_from_source() {
@@ -53,14 +65,29 @@ download_release() {
 
 case "${1:-}" in
   --remove)
-    rm -f "$TARGET/lh_base_u.db" "$TARGET/lh_base_u.version"
+    rm -f "$TARGET/lh_base_u.db" "$TARGET/lh_base_u.version" "$STAMP"
     echo "Removed the bundled package."
     exit 0
     ;;
   --open-texts)
+    if [ "${2:-}" = "--if-changed" ] && [ -f "$TARGET/lh_base_u.db" ]; then
+      if [ ! -f "$OPEN_TEXTS/manifest.yaml" ]; then
+        echo "Bundled package kept (no checkout of the open texts at $OPEN_TEXTS)."
+        exit 0
+      fi
+      if [ ! -f "$STAMP" ]; then
+        echo "Bundled package kept: it was not bundled from the open texts (refresh: $0 --open-texts)."
+        exit 0
+      fi
+      if [ "$(cat "$STAMP")" = "$(texts_fingerprint "$OPEN_TEXTS")" ]; then
+        echo "Bundled open texts are up to date."
+        exit 0
+      fi
+    fi
     if [ -f "$OPEN_TEXTS/manifest.yaml" ]; then
       echo "Open texts from $OPEN_TEXTS"
       build_from_source "$OPEN_TEXTS"
+      OPEN_TEXTS_STAMP="$(texts_fingerprint "$OPEN_TEXTS")"
     else
       echo "Open texts from the latest release of $OPEN_TEXTS_REPO"
       download_release "$OPEN_TEXTS_REPO"
@@ -76,7 +103,7 @@ case "${1:-}" in
     ZIP="$TMP/package.zip"
     ;;
   ""|-h|--help)
-    sed -n '4,16p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,20p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
     ;;
   *)
@@ -91,4 +118,7 @@ mkdir -p "$TARGET"
 unzip -p "$ZIP" content.db > "$TARGET/lh_base_u.db"
 # The version token makes installed apps replace their copy when the bundled package changes.
 shasum -a 256 "$TARGET/lh_base_u.db" | cut -d' ' -f1 > "$TARGET/lh_base_u.version"
+# Only a package compiled from the checkout of the open texts is refreshed by --if-changed.
+mkdir -p "$(dirname "$STAMP")"
+if [ -n "${OPEN_TEXTS_STAMP:-}" ]; then echo "$OPEN_TEXTS_STAMP" > "$STAMP"; else rm -f "$STAMP"; fi
 echo "Bundled package: $(unzip -p "$ZIP" manifest.json)"
