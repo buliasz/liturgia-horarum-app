@@ -581,4 +581,51 @@ class LiturgyServiceTest {
         val evening = service.generateEveningPrayer(LocalDate(2027, 5, 22), selectedFeast = service.getEveningExtraFeasts(LocalDate(2027, 5, 22)).first())
         assertTrue(evening is LiturgyResult.Success && evening.html.contains("Hymn of the eve"))
     }
+
+    @Test
+    fun testMemorialInLentIsOnlyCommemorated() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        // Wednesday of the fourth week of Lent 2027.
+        val date = LocalDate(2027, 3, 10)
+        listOf(
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn, opening_canticle_antiphon, prayer) " +
+                "VALUES ('03-10', '', 'Saint of Lent', 'obligatory-memorial', 'Hymn of the saint', 'Antiphon of the saint', 'Prayer of the saint')",
+            "INSERT INTO MorningPrayer_Psalter (psalms_week, weekday, hymn, prayer) " +
+                "VALUES ('${calculatePsalmsWeek(date)}', '${date.weekday()}', 'Hymn of the weekday', 'Prayer of the weekday')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+
+        val options = service.getAvailableFeastsFromSuffixedTables("MorningPrayer", date)
+        assertEquals(null, options.first().feastName, "The weekday is the default")
+        val saint = options.single { it.feastName == "Saint of Lent" }
+        assertEquals(RankKeys.ADDITIONAL_MEMORIAL, saint.rankKey)
+
+        val html = (service.generateMorningPrayer(date, selectedFeast = saint) as LiturgyResult.Success).html
+        assertTrue(html.contains("Hymn of the weekday") && !html.contains("Hymn of the saint"))
+        assertTrue(html.indexOf("Prayer of the weekday") < html.indexOf("Antiphon of the saint"))
+        assertTrue(html.indexOf("Antiphon of the saint") < html.indexOf("Prayer of the saint"))
+    }
+
+    @Test
+    fun testAntiphonsOfTheSaintsEndWithAlleluiaInEastertide() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        listOf(
+            "INSERT INTO Label VALUES ('rubric.alleluia', 'Alleluia.')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type, opening_canticle_antiphon, closing_canticle_antiphon) " +
+                "VALUES ('05-05', '', 'Saint of May', 'obligatory-memorial', 'Blessed are the pure in heart.', 'Rejoice in the Lord, alleluia.')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+
+        // 5 May 2027 is in Eastertide (Easter on 28 March).
+        val easter = service.getAvailableFeastsFromSuffixedTables("MorningPrayer", LocalDate(2027, 5, 5)).single { it.feastName == "Saint of May" }
+        val html = (service.generateMorningPrayer(LocalDate(2027, 5, 5), selectedFeast = easter) as LiturgyResult.Success).html
+        assertTrue(html.contains("Blessed are the pure in heart, alleluia."))
+        assertTrue(html.contains("Rejoice in the Lord, alleluia.") && !html.contains("alleluia, alleluia"))
+    }
 }

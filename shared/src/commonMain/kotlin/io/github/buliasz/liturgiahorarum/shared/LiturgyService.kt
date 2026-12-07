@@ -193,6 +193,12 @@ class LiturgyService(
         return false
     }
 
+    /** The ranks stored for a celebration offered with the given rank (an additional memorial is stored as a memorial). */
+    private fun dbFeastTypes(feastType: String?): List<String> = when (feastType) {
+        RankKeys.ADDITIONAL_MEMORIAL -> listOf(RankKeys.OPTIONAL_MEMORIAL, RankKeys.OBLIGATORY_MEMORIAL)
+        else -> listOf(resolveDbFeastType(feastType))
+    }
+
     private fun resolveDbFeastType(feastType: String?): String {
         return when (feastType) {
             RankKeys.ADDITIONAL_MEMORIAL -> RankKeys.OPTIONAL_MEMORIAL
@@ -226,18 +232,21 @@ class LiturgyService(
 
         val psalter = queries.getInvitatoryPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getInvitatoryPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-        val feast = if (feastName != null) {
+        val feastRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
-            val rows = queries.getInvitatoryFeasts(feastDbDate, feastName, resolveDbFeastType(feastType)).executeAsList()
+            val rows = dbFeastTypes(feastType).flatMap { queries.getInvitatoryFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
+        val commemoration = isLentCommemoration(activeFeast, date)
+        val feast = if (commemoration) null else feastRow
+        val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
 
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
 
-        fun contentOf(feastSel: (Invitatory_Feasts) -> String?, periodSel: (Invitatory_Periodical) -> String?, psalterSel: ((Invitatory_Psalter) -> String?)? = null): String? {
-            return feast?.let(feastSel) ?: periodical?.let(periodSel) ?: (psalterSel?.let { psalter?.let(it) })
+        fun contentOf(feastSel: (Invitatory_Feasts) -> String?, periodSel: (Invitatory_Periodical) -> String?, psalterSel: ((Invitatory_Psalter) -> String?)? = null, ant: Boolean = false): String? {
+            return feast?.let(feastSel)?.let { if (ant && paschal) withAlleluia(it) else it } ?: periodical?.let(periodSel) ?: (psalterSel?.let { psalter?.let(it) })
         }
 
         val combinedText = StringBuilder()
@@ -273,7 +282,7 @@ class LiturgyService(
         combinedText.append("</select>\n")
         combinedText.append("<br/><br/></div>\n")
 
-        val antiphonRaw = contentOf({ it.antiphon }, { it.antiphon }, { it.antiphon }) ?: ""
+        val antiphonRaw = contentOf({ it.antiphon }, { it.antiphon }, { it.antiphon }, ant = true) ?: ""
         val antiphonVariants = antiphonRaw.split("|").map { it.trim() }.filter { it.isNotEmpty() }
 
         if (antiphonVariants.size > 1) {
@@ -387,18 +396,21 @@ class LiturgyService(
 
         val psalter = queries.getOfficeOfReadingsPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getOfficeOfReadingsPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-        val feast = if (feastName != null) {
+        val feastRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
-            val rows = queries.getOfficeOfReadingsFeasts(feastDbDate, feastName, resolveDbFeastType(feastType)).executeAsList()
+            val rows = dbFeastTypes(feastType).flatMap { queries.getOfficeOfReadingsFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
+        val commemoration = isLentCommemoration(activeFeast, date)
+        val feast = if (commemoration) null else feastRow
+        val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
 
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
 
-        fun contentOf(feastSel: (OfficeOfReadings_Feasts) -> String?, periodSel: (OfficeOfReadings_Periodical) -> String?, psalterSel: ((OfficeOfReadings_Psalter) -> String?)? = null): String? {
-            return feast?.let(feastSel) ?: periodical?.let(periodSel) ?: (psalterSel?.let { psalter?.let(it) })
+        fun contentOf(feastSel: (OfficeOfReadings_Feasts) -> String?, periodSel: (OfficeOfReadings_Periodical) -> String?, psalterSel: ((OfficeOfReadings_Psalter) -> String?)? = null, ant: Boolean = false): String? {
+            return feast?.let(feastSel)?.let { if (ant && paschal) withAlleluia(it) else it } ?: periodical?.let(periodSel) ?: (psalterSel?.let { psalter?.let(it) })
         }
 
         val lp = activeFeast?.periodKey ?: dayInfo.liturgicalPeriodWeek
@@ -415,13 +427,13 @@ class LiturgyService(
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
         appendPsalms(combinedText, 
-            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "opening_antiphon") }, { getPsalmColORPeriod(it, i, "opening_antiphon") }, { getPsalmColORPsalter(it, i, "opening_antiphon") }) },
+            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "opening_antiphon") }, { getPsalmColORPeriod(it, i, "opening_antiphon") }, { getPsalmColORPsalter(it, i, "opening_antiphon") }, ant = true) },
             { i: Int -> contentOf({ getPsalmColORFeast(it, i, "psalm_name") }, { getPsalmColORPeriod(it, i, "psalm_name") }, { getPsalmColORPsalter(it, i, "psalm_name") }) },
             { i: Int -> contentOf({ getPsalmColORFeast(it, i, "summary") }, { getPsalmColORPeriod(it, i, "summary") }, { getPsalmColORPsalter(it, i, "summary") }) },
             { i: Int -> contentOf({ getPsalmColORFeast(it, i, "verset") }, { getPsalmColORPeriod(it, i, "verset") }, { getPsalmColORPsalter(it, i, "verset") }) },
             { i: Int -> contentOf({ getPsalmColORFeast(it, i, "verset_address") }, { getPsalmColORPeriod(it, i, "verset_address") }, { getPsalmColORPsalter(it, i, "verset_address") }) },
             { i: Int -> contentOf({ getPsalmColORFeast(it, i, "psalm_text") }, { getPsalmColORPeriod(it, i, "psalm_text") }, { getPsalmColORPsalter(it, i, "psalm_text") }) },
-            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "closing_antiphon") }, { getPsalmColORPeriod(it, i, "closing_antiphon") }, { getPsalmColORPsalter(it, i, "closing_antiphon") }) }
+            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "closing_antiphon") }, { getPsalmColORPeriod(it, i, "closing_antiphon") }, { getPsalmColORPsalter(it, i, "closing_antiphon") }, ant = true) }
         )
 
         combinedText.append("<div>${(contentOf({ it.verset }, { it.verset }, { it.verset }) ?: missingText).split("|")[0]}</div><br/>")
@@ -459,12 +471,25 @@ class LiturgyService(
             combinedText.append("<div>${(contentOf({ getBigReadingColFeast(it, i, "responsory") }, { getBigReadingColPeriod(it, i, "responsory") }) ?: missingText).split("|")[0]}</div><br/>")
         }
 
+        // A commemoration in Lent: the reading of the saint with its responsory, after those of the weekday.
+        val saintReading = if (commemoration) feastRow?.let { getBigReadingColFeast(it, 2, "text") } else null
+        if (saintReading != null && activeFeast != null) {
+            appendCommemorationTitle(combinedText, activeFeast)
+            combinedText.append("<table style=\"width:100%\"><tr><td>${feastRow?.let { getBigReadingColFeast(it, 2, "title") } ?: ""}</td></tr></table><br/>\n")
+            combinedText.append(saintReading.replace("<div>", "<div class=\"aka\">"))
+            combinedText.append("<br/>")
+            feastRow?.let { getBigReadingColFeast(it, 2, "responsory") }?.let {
+                combinedText.append("<div>${it.split("|")[0]}</div><br/>")
+            }
+        }
+
         if ((isSunday && !isLentVal) || feastType == RankKeys.SOLEMNITY || feastType == RankKeys.FEAST) {
             appendTeDeum(combinedText)
         }
 
+        val prayer = (if (saintReading != null) feastRow?.prayer else null) ?: contentOf({ it.prayer }, { it.prayer })
         combinedText.append("<div class=\"centered\"><span class=\"red\">${label("rubric.prayer")}</span><br/><br/></div>\n")
-        combinedText.append("<div class=\"aka\">${contentOf({ it.prayer }, { it.prayer }) ?: missingText}<br/><br/></div>\n")
+        combinedText.append("<div class=\"aka\">${prayer ?: missingText}<br/><br/></div>\n")
         combinedText.append(fixedText("dismissal"))
 
         return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
@@ -484,18 +509,21 @@ class LiturgyService(
 
         val psalter = queries.getMorningPrayerPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getMorningPrayerPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-        val feast = if (feastName != null) {
+        val feastRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
-            val rows = queries.getMorningPrayerFeasts(feastDbDate, feastName, resolveDbFeastType(feastType)).executeAsList()
+            val rows = dbFeastTypes(feastType).flatMap { queries.getMorningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
+        val commemoration = isLentCommemoration(activeFeast, date)
+        val feast = if (commemoration) null else feastRow
+        val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
 
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
 
-        fun contentOf(feastSel: (MorningPrayer_Feasts) -> String?, periodSel: (MorningPrayer_Periodical) -> String?, psalterSel: (MorningPrayer_Psalter) -> String?): String? {
-            return feast?.let(feastSel) ?: periodical?.let(periodSel) ?: psalter?.let(psalterSel)
+        fun contentOf(feastSel: (MorningPrayer_Feasts) -> String?, periodSel: (MorningPrayer_Periodical) -> String?, psalterSel: (MorningPrayer_Psalter) -> String?, ant: Boolean = false): String? {
+            return feast?.let(feastSel)?.let { if (ant && paschal) withAlleluia(it) else it } ?: periodical?.let(periodSel) ?: psalter?.let(psalterSel)
         }
 
         val combinedText = StringBuilder()
@@ -509,13 +537,13 @@ class LiturgyService(
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
         appendPsalms(combinedText, 
-            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "opening_antiphon") }, { getPsalmColMPeriod(it, i, "opening_antiphon") }, { getPsalmColMPsalter(it, i, "opening_antiphon") }) },
+            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "opening_antiphon") }, { getPsalmColMPeriod(it, i, "opening_antiphon") }, { getPsalmColMPsalter(it, i, "opening_antiphon") }, ant = true) },
             { i: Int -> contentOf({ getPsalmColMFeast(it, i, "psalm_name") }, { getPsalmColMPeriod(it, i, "psalm_name") }, { getPsalmColMPsalter(it, i, "psalm_name") }) },
             { i: Int -> contentOf({ getPsalmColMFeast(it, i, "summary") }, { getPsalmColMPeriod(it, i, "summary") }, { getPsalmColMPsalter(it, i, "summary") }) },
             { i: Int -> contentOf({ getPsalmColMFeast(it, i, "verset") }, { getPsalmColMPeriod(it, i, "verset") }, { getPsalmColMPsalter(it, i, "verset") }) },
             { i: Int -> contentOf({ getPsalmColMFeast(it, i, "verset_address") }, { getPsalmColMPeriod(it, i, "verset_address") }, { getPsalmColMPsalter(it, i, "verset_address") }) },
             { i: Int -> contentOf({ getPsalmColMFeast(it, i, "psalm_text") }, { getPsalmColMPeriod(it, i, "psalm_text") }, { getPsalmColMPsalter(it, i, "psalm_text") }) },
-            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "closing_antiphon") }, { getPsalmColMPeriod(it, i, "closing_antiphon") }, { getPsalmColMPsalter(it, i, "closing_antiphon") }) }
+            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "closing_antiphon") }, { getPsalmColMPeriod(it, i, "closing_antiphon") }, { getPsalmColMPsalter(it, i, "closing_antiphon") }, ant = true) }
         )
 
         combinedText.append("<table style=\"width:100%\"><tr>\n<td><span class=\"red\">${label("rubric.short-reading")}</span></td>\n")
@@ -531,8 +559,8 @@ class LiturgyService(
         combinedText.append("<div>${contentOf({ it.responsory }, { it.responsory }, { it.responsory }) ?: missingText}<br/><br/></div>\n")
 
         appendCanticle(combinedText, fixedText("canticle-of-zechariah"), false, 
-            contentOf({ it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }),
-            contentOf({ it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }),
+            contentOf({ it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, ant = true),
+            contentOf({ it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, ant = true),
             date, false
         )
 
@@ -543,6 +571,15 @@ class LiturgyService(
 
         combinedText.append("<div class=\"centered\"><span class=\"red\">${label("rubric.prayer")}</span><br/><br/></div>\n")
         combinedText.append("<div class=\"aka\">${contentOf({ it.prayer }, { it.prayer }, { it.prayer }) ?: missingText}<br/><br/></div>\n")
+
+        // A commemoration in Lent: the antiphon and the prayer of the saint, after the prayer of the weekday.
+        if (commemoration && feastRow != null && activeFeast != null) {
+            appendCommemorationTitle(combinedText, activeFeast)
+            feastRow.opening_canticle_antiphon?.let {
+                combinedText.append("<div><span class=\"red\">${label("rubric.ant")}</span> $it<br/><br/></div>\n")
+            }
+            feastRow.prayer?.let { combinedText.append("<div class=\"aka\">$it<br/><br/></div>\n") }
+        }
 
         return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
     }
@@ -561,18 +598,21 @@ class LiturgyService(
 
         val psalter = queries.getEveningPrayerPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getEveningPrayerPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-        val feast = if (feastName != null) {
+        val feastRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, true, feastName)
-            val rows = queries.getEveningPrayerFeasts(feastDbDate, feastName, resolveDbFeastType(feastType)).executeAsList()
+            val rows = dbFeastTypes(feastType).flatMap { queries.getEveningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
+        val commemoration = isLentCommemoration(activeFeast, date)
+        val feast = if (commemoration) null else feastRow
+        val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
 
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
 
-        fun contentOf(feastSel: (EveningPrayer_Feasts) -> String?, periodSel: (EveningPrayer_Periodical) -> String?, psalterSel: (EveningPrayer_Psalter) -> String?): String? {
-            return feast?.let(feastSel) ?: periodical?.let(periodSel) ?: psalter?.let(psalterSel)
+        fun contentOf(feastSel: (EveningPrayer_Feasts) -> String?, periodSel: (EveningPrayer_Periodical) -> String?, psalterSel: (EveningPrayer_Psalter) -> String?, ant: Boolean = false): String? {
+            return feast?.let(feastSel)?.let { if (ant && paschal) withAlleluia(it) else it } ?: periodical?.let(periodSel) ?: psalter?.let(psalterSel)
         }
 
         val combinedText = StringBuilder()
@@ -586,13 +626,13 @@ class LiturgyService(
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
         appendPsalms(combinedText, 
-            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "opening_antiphon") }, { getPsalmColEPeriod(it, i, "opening_antiphon") }, { getPsalmColEPsalter(it, i, "opening_antiphon") }) },
+            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "opening_antiphon") }, { getPsalmColEPeriod(it, i, "opening_antiphon") }, { getPsalmColEPsalter(it, i, "opening_antiphon") }, ant = true) },
             { i: Int -> contentOf({ getPsalmColEFeast(it, i, "psalm_name") }, { getPsalmColEPeriod(it, i, "psalm_name") }, { getPsalmColEPsalter(it, i, "psalm_name") }) },
             { i: Int -> contentOf({ getPsalmColEFeast(it, i, "summary") }, { getPsalmColEPeriod(it, i, "summary") }, { getPsalmColEPsalter(it, i, "summary") }) },
             { i: Int -> contentOf({ getPsalmColEFeast(it, i, "verset") }, { getPsalmColEPeriod(it, i, "verset") }, { getPsalmColEPsalter(it, i, "verset") }) },
             { i: Int -> contentOf({ getPsalmColEFeast(it, i, "verset_address") }, { getPsalmColEPeriod(it, i, "verset_address") }, { getPsalmColEPsalter(it, i, "verset_address") }) },
             { i: Int -> contentOf({ getPsalmColEFeast(it, i, "psalm_text") }, { getPsalmColEPeriod(it, i, "psalm_text") }, { getPsalmColEPsalter(it, i, "psalm_text") }) },
-            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "closing_antiphon") }, { getPsalmColEPeriod(it, i, "closing_antiphon") }, { getPsalmColEPsalter(it, i, "closing_antiphon") }) }
+            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "closing_antiphon") }, { getPsalmColEPeriod(it, i, "closing_antiphon") }, { getPsalmColEPsalter(it, i, "closing_antiphon") }, ant = true) }
         )
 
         combinedText.append("<table style=\"width:100%\"><tr>\n<td><span class=\"red\">${label("rubric.short-reading")}</span></td>\n")
@@ -608,8 +648,8 @@ class LiturgyService(
         combinedText.append("<div>${contentOf({ it.responsory }, { it.responsory }, { it.responsory }) ?: missingText}<br/><br/></div>\n")
 
         appendCanticle(combinedText, fixedText("canticle-of-mary"), true, 
-            contentOf({ it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }),
-            contentOf({ it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }),
+            contentOf({ it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, ant = true),
+            contentOf({ it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, ant = true),
             date, false
         )
 
@@ -620,6 +660,15 @@ class LiturgyService(
 
         combinedText.append("<div class=\"centered\"><span class=\"red\">${label("rubric.prayer")}</span><br/><br/></div>\n")
         combinedText.append("<div class=\"aka\">${contentOf({ it.prayer }, { it.prayer }, { it.prayer }) ?: missingText}<br/><br/></div>\n")
+
+        // A commemoration in Lent: the antiphon and the prayer of the saint, after the prayer of the weekday.
+        if (commemoration && feastRow != null && activeFeast != null) {
+            appendCommemorationTitle(combinedText, activeFeast)
+            feastRow.opening_canticle_antiphon?.let {
+                combinedText.append("<div><span class=\"red\">${label("rubric.ant")}</span> $it<br/><br/></div>\n")
+            }
+            feastRow.prayer?.let { combinedText.append("<div class=\"aka\">$it<br/><br/></div>\n") }
+        }
 
         return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
     }
@@ -662,7 +711,7 @@ class LiturgyService(
         }
         val feast = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, true, feastName)
-            val rows = queries.getNightPrayerFeasts(feastDbDate, feastName, resolveDbFeastType(feastType)).executeAsList()
+            val rows = dbFeastTypes(feastType).flatMap { queries.getNightPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
 
@@ -771,9 +820,9 @@ class LiturgyService(
         val feast = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
             when(officeName) {
-                "Terce" -> selectFeastRow(queries.getTerceFeasts(feastDbDate, feastName, resolveDbFeastType(feastType)).executeAsList(), activeFeast.feastPlace) { it.feast_place }
-                "Sext" -> selectFeastRow(queries.getSextFeasts(feastDbDate, feastName, resolveDbFeastType(feastType)).executeAsList(), activeFeast.feastPlace) { it.feast_place }
-                "None" -> selectFeastRow(queries.getNoneFeasts(feastDbDate, feastName, resolveDbFeastType(feastType)).executeAsList(), activeFeast.feastPlace) { it.feast_place }
+                "Terce" -> selectFeastRow(dbFeastTypes(feastType).flatMap { queries.getTerceFeasts(feastDbDate, feastName, it).executeAsList() }, activeFeast.feastPlace) { it.feast_place }
+                "Sext" -> selectFeastRow(dbFeastTypes(feastType).flatMap { queries.getSextFeasts(feastDbDate, feastName, it).executeAsList() }, activeFeast.feastPlace) { it.feast_place }
+                "None" -> selectFeastRow(dbFeastTypes(feastType).flatMap { queries.getNoneFeasts(feastDbDate, feastName, it).executeAsList() }, activeFeast.feastPlace) { it.feast_place }
                 else -> null
             }
         } else null
@@ -782,8 +831,9 @@ class LiturgyService(
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
 
-        fun contentOf(feastSel: (Any) -> String?, periodSel: (Any) -> String?, psalterSel: ((Any) -> String?)? = null): String? {
-            return feast?.let { feastSel(it) } ?: periodical?.let { periodSel(it) } ?: psalter?.let { psalterSel?.invoke(it) }
+        val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
+        fun contentOf(feastSel: (Any) -> String?, periodSel: (Any) -> String?, psalterSel: ((Any) -> String?)? = null, ant: Boolean = false): String? {
+            return feast?.let { feastSel(it) }?.let { if (ant && paschal) withAlleluia(it) else it } ?: periodical?.let { periodSel(it) } ?: psalter?.let { psalterSel?.invoke(it) }
         }
 
         val isSolemnity = feastType == RankKeys.SOLEMNITY
@@ -970,6 +1020,7 @@ class LiturgyService(
         } else null
 
         val isLateAdventOrChristmasOctave = date.monthNumber == 12 && (date.dayOfMonth in 17..24 || date.dayOfMonth in 29..31)
+        val isLentWeekday = SeasonKeys.isLent(calculateLiturgicalPeriodWeek(date, false))
         val hasNamedDecemberFeria = !isSundayOffice && isLateAdventOrChristmasOctave && fRows.any { row ->
             hasRule(FeastRules.REPLACES_FERIA, row.feastName)
         }
@@ -1041,10 +1092,13 @@ class LiturgyService(
                 continue
             }
 
-            // 5. In Late Advent (Dec 17-24) and Christmas Octave (Dec 29-31), optional memorials become "Wspomnienie dodatkowe"
+            // 5. In Late Advent (Dec 17-24) and Christmas Octave (Dec 29-31), optional memorials become additional
+            // memorials; on the weekdays of Lent every memorial does (it is only commemorated, see isLentCommemoration)
             val effectiveFeastType = if (
-                !isSundayOffice && isLateAdventOrChristmasOctave &&
-                ft == RankKeys.OPTIONAL_MEMORIAL
+                !isSundayOffice && (
+                    (isLateAdventOrChristmasOctave && ft == RankKeys.OPTIONAL_MEMORIAL) ||
+                    (isLentWeekday && (ft == RankKeys.OPTIONAL_MEMORIAL || ft == RankKeys.OBLIGATORY_MEMORIAL))
+                )
             ) {
                 RankKeys.ADDITIONAL_MEMORIAL
             } else {
@@ -1390,6 +1444,35 @@ class LiturgyService(
                 "        for (var j = 0; j < n; j++) { var e = document.getElementById('teDeum_' + j); if (e) e.style.display = (j === (cur + 1) % n) ? 'block' : 'none'; }\n" +
                 "    }\n" +
                 "</script>\n")
+    }
+
+    /**
+     * A memorial on a weekday of Lent is only commemorated: the office is that of the weekday, and the reading,
+     * the antiphon and the prayer of the saint may be added (General Instruction of the Liturgy of the Hours, 239).
+     */
+    private fun isLentCommemoration(feast: FeastInfo?, date: LocalDate): Boolean =
+        feast?.rankKey == RankKeys.ADDITIONAL_MEMORIAL && SeasonKeys.isLent(calculateLiturgicalPeriodWeek(date, false))
+
+    private fun appendCommemorationTitle(sb: StringBuilder, feast: FeastInfo) {
+        val title = listOfNotNull(labels["rubric.commemoration"], feast.feastName?.let { label(it) }).joinToString(": ")
+        sb.append("<div class=\"centered\"><span class=\"red\">$title</span><br/><br/></div>\n")
+    }
+
+    /**
+     * In Eastertide an antiphon of a celebration of the saints ends with alleluia (General Instruction of the
+     * Liturgy of the Hours, 120): it is added when the text of the package does not have it already.
+     */
+    private fun withAlleluia(text: String): String {
+        val word = labels["rubric.alleluia"]?.trim()?.trimEnd('.', '!')?.lowercase()
+        if (word.isNullOrEmpty()) return text
+        val ending = Regex("^(.*?)([.!?;:,]?)((?:\\s|<[^>]*>|†)*)$", RegexOption.DOT_MATCHES_ALL)
+        return text.split("|").joinToString("|") { part ->
+            if (part.isBlank() || part.contains(word, ignoreCase = true) || part.contains("allelu", ignoreCase = true)) part
+            else ending.matchEntire(part)?.let { m ->
+                val (body, stop, tail) = m.destructured
+                "$body, $word${stop.ifEmpty { "." }.let { if (it == "," || it == ";" || it == ":") "." else it }}$tail"
+            } ?: part
+        }
     }
 
     private fun appendOGodCome(sb: StringBuilder, isL: Boolean) {
