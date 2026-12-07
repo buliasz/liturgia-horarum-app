@@ -10,6 +10,7 @@ import io.github.buliasz.liturgiahorarum.db.AppDatabase
 import io.github.buliasz.liturgiahorarum.shared.CONTENT_SCHEMA_VERSION
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
 import io.github.buliasz.liturgiahorarum.shared.SourceLink
+import kotlinx.datetime.LocalDate
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -99,6 +100,23 @@ object PackageTool {
             return 0
         } finally {
             work.deleteRecursively()
+        }
+    }
+
+    /** Compiles the sources and checks that every hour of every day from [from] to [to] is complete. */
+    fun coverage(dir: File, from: LocalDate, to: LocalDate, listAll: Boolean = false): Int {
+        val db = Files.createTempFile("content", ".db").toFile()
+        return try {
+            compile(dir, db)
+            val gaps = Coverage.check(db, from, to)
+            if (listAll) gaps.forEach { println(it) }
+            print(Coverage.report(gaps))
+            if (gaps.isEmpty()) 0 else 1
+        } catch (e: ContentCompilationException) {
+            report(e)
+            1
+        } finally {
+            db.delete()
         }
     }
 

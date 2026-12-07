@@ -64,6 +64,14 @@ class LiturgyService(
     private fun inRuleYears(rule: FeastRule?, year: Int): Boolean =
         rule != null && (rule.arg ?: "").split(',').any { it.trim() == year.toString() }
 
+    /** The day a rule `easter-offset` puts its celebration on in [year]; null for a malformed arg. */
+    private fun easterOffsetDate(rule: FeastRule, year: Int): LocalDate? =
+        rule.arg?.trim()?.toIntOrNull()?.let { getEasterDate(year).plusDays(it) }
+
+    /** Rules `easter-offset` whose celebration falls on [date]. */
+    private fun easterOffsetRulesOn(date: LocalDate): List<FeastRule> =
+        feastRules[FeastRules.EASTER_OFFSET].orEmpty().filter { it.date != null && easterOffsetDate(it, date.year) == date }
+
     private val fixedTexts: Map<String, FixedText> by lazy {
         queries.getAllFixedTexts().executeAsList().associateBy { it.key }
     }
@@ -195,6 +203,7 @@ class LiturgyService(
     private fun resolveFeastDbDate(date: LocalDate, isEvening: Boolean, feastName: String?): String {
         val mmDd = "${date.monthNumber.toString().padStart(2, '0')}-${date.dayOfMonth.toString().padStart(2, '0')}"
         if (feastName != null) {
+            easterOffsetRulesOn(date).firstOrNull { it.feast_name == feastName }?.date?.let { return it }
             if (hasRule(FeastRules.LAST_SUNDAY_OF_OCTOBER, feastName)) {
                 if (date.monthNumber == 10 && date.dayOfWeek == DayOfWeek.SATURDAY && isEvening && date.dayOfMonth in 24..30) return "10-24"
                 if (date.monthNumber == 10 && date.dayOfWeek == DayOfWeek.SUNDAY && date.dayOfMonth in 25..31) return "10-25"
@@ -941,6 +950,19 @@ class LiturgyService(
                 }
                 fRows.addAll(moveableRows)
             }
+        }
+
+        // Moveable celebrations (`easter-offset`): offered on their day of the year, not on the date of their rows.
+        fRows.removeAll { row ->
+            feastRules[FeastRules.EASTER_OFFSET].orEmpty().any { r ->
+                r.date == row.date && r.feast_name == row.feastName &&
+                    (r.feast_place == null || r.feast_place == (row.feastPlace ?: ""))
+            }
+        }
+        for (rule in easterOffsetRulesOn(date)) {
+            fRows.addAll(queryFeastHeaderRowsByDate(officeName, rule.date!!).filter { row ->
+                row.feastName == rule.feast_name && (rule.feast_place == null || rule.feast_place == (row.feastPlace ?: ""))
+            })
         }
 
         val defaultFeastPlace = if (isLastSundayCelebration) {
