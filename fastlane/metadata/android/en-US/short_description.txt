@@ -1,1 +1,1 @@
-Breviary reader: the Breviarium Romanum 1962 in Latin and an open prayer book
+Liturgy of the Hours offline. You can use your own texts. Supports Latin 1962

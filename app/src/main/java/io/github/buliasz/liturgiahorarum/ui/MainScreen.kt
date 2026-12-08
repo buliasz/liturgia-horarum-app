@@ -430,8 +430,8 @@ fun MainScreen(viewModel: LiturgyViewModel) {
             onOpenEdition = if (hasBundledTexts) ({ viewModel.finishWelcome() }) else null,
             onOwnSource = { viewModel.finishWelcome(openSources = true) },
             onDismiss = {
-                if (has1962) viewModel.chooseBreviary1962()
-                else viewModel.finishWelcome(openSources = !hasBundledTexts)
+                if (hasBundledTexts || !has1962) viewModel.finishWelcome(openSources = !hasBundledTexts)
+                else viewModel.chooseBreviary1962()
             }
         )
     }

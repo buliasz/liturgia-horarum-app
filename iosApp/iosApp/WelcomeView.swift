@@ -17,20 +17,20 @@ struct WelcomeView: View {
                     .font(.system(.largeTitle, design: design).bold())
                 Text("The official translations of the Liturgy of the Hours are protected by copyright, so this app does not include them. Choose where the texts should come from:")
                     .font(.system(.body, design: design))
-                if let onBreviary1962 {
-                    choice(
-                        icon: "building.columns",
-                        title: "Breviarium Romanum 1962 (Latin)",
-                        text: "The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin. Texts of the Divinum Officium project.",
-                        action: onBreviary1962
-                    )
-                }
                 if let onOpenEdition {
                     choice(
                         icon: "book",
                         title: "Breviary Prayer Book (open texts)",
                         text: "An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary.",
                         action: onOpenEdition
+                    )
+                }
+                if let onBreviary1962 {
+                    choice(
+                        icon: "building.columns",
+                        title: "Breviarium Romanum 1962 (Latin)",
+                        text: "The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin. Texts of the Divinum Officium project.",
+                        action: onBreviary1962
                     )
                 }
                 choice(

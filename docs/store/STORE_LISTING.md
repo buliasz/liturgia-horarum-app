@@ -18,9 +18,9 @@ descriptions are in `fastlane/metadata/android/<locale>/`; the App Store uses th
 | Field (limit) | English | Polish |
 |---|---|---|
 | Name (30) | Liturgia Horarum – Open Source | Liturgia Godzin – Open Source |
-| Subtitle (30) | Breviary 1962 and prayer book | Brewiarz 1962 i modlitewnik |
-| Keywords (100) | breviary,divine office,hours,latin,1962,prayer,psalms,vespers,lauds,compline,catholic | brewiarz,liturgia godzin,oficjum,łacina,1962,modlitwa,psalmy,nieszpory,jutrznia,kompleta |
-| Promotional text (170) | The Roman Breviary of 1962 in Latin and an open breviary prayer book, offline. Add your own text source with a QR code. | Brewiarz rzymski 1962 po łacinie i otwarty modlitewnik brewiarzowy, bez internetu. Dodaj własne źródło tekstów kodem QR. |
+| Subtitle (30) | Liturgy of the Hours offline | Liturgia Godzin offline |
+| Keywords (100) | breviary,divine office,psalter,vespers,lauds,compline,catholic,prayer,office,latin,1962,QR | brewiarz,oficjum,psałterz,nieszpory,jutrznia,kompleta,modlitwa,katolicki,psalmy,łacina,1962,QR |
+| Promotional text (170) | Offline and open source. You can use your own text repositories (public or private, via QR code). Example repository built in; also supports the Latin breviary of 1962. | Offline i open source. Możesz użyć własnych repozytoriów tekstów (publicznych lub prywatnych, kodem QR). Wbudowane przykładowe repozytorium; też łaciński brewiarz 1962. |
 | Description | `fastlane/metadata/android/en-US/full_description.txt` | `fastlane/metadata/android/pl-PL/full_description.txt` |
 
 Review notes (App Review): "The app shows the texts of the prayer of the hours from text packages.
@@ -34,8 +34,8 @@ is optional; a public example: liturgiahorarum://source?repo=buliasz/liturgia-ho
 - App Store: iPhone 6.9" (1320×2868 or 1290×2796), 3–10 images; iPad 13" (2064×2752) only if the app
   is offered on iPad.
 
-Suggested screens: the day's hours, Lauds of the 1962 breviary, an hour of the open prayer book,
-the text source screen (QR code), settings.
+Suggested screens: the day's hours, an hour of the open prayer book, the text source screen (QR code),
+Lauds of the 1962 breviary, settings.
 
 ## Google Play forms
 

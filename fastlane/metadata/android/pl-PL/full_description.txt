@@ -1,14 +1,16 @@
-Liturgia Godzin (Liturgia Horarum) to bezpłatny czytnik modlitwy godzin o otwartym kodzie źródłowym. Pokazuje teksty każdej godziny na wybrany dzień z pakietów tekstów, które pobiera z repozytoriów GitHub i sam aktualizuje.
+Liturgia Godzin (Liturgia Horarum) offline. Bezpłatna aplikacja do modlitwy godzin o otwartym kodzie źródłowym: pokazuje teksty każdej godziny na wybrany dzień i działa bez internetu. Pakiety tekstów pochodzą z repozytoriów GitHub i same się aktualizują.
 
-Wbudowane:
-• Breviarium Romanum 1962 — pełny brewiarz rzymski według rubryk z 1960 roku, po łacinie: wszystkie godziny (Matutinum, Laudes, Prima, Tercja, Seksta, Nona, Nieszpory, Kompleta), cały rok, ogólny kalendarz rzymski z 1960 roku z pierwszeństwem i wspomnieniami. Teksty z domeny publicznej w transkrypcji projektu Divinum Officium.
-• Modlitewnik brewiarzowy (teksty otwarte), po angielsku — przykładowe repozytorium tekstów ułożone na wzór brewiarza: teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu, na licencji CC BY-SA 4.0. NIE jest to oficjalna Liturgia Godzin Kościoła i jej nie zastępuje.
-
-Własne źródło tekstów:
-• dodanie repozytorium tekstów kodem QR albo linkiem (także prywatnego, udostępnionego kodem dostępu),
+Możesz użyć własnych repozytoriów tekstów:
+• dodanie repozytorium tekstów kodem QR albo linkiem — publicznego albo prywatnego, udostępnionego kodem dostępu,
 • import pakietu tekstów z pliku .zip,
-• pakiety aktualizują się same z wydań swojego repozytorium; aplikacja działa bez internetu.
+• pakiety aktualizują się same z wydań swojego repozytorium.
 
-Konferencje episkopatów, wydawcy i organizacje religijne, które mają prawa do tekstów oficjalnych, mogą przygotować dla aplikacji repozytorium tekstów — publiczne albo prywatne, udostępniane kodami QR. Format opisuje repozytorium kodu źródłowego.
+Oficjalne przekłady Liturgii Godzin są chronione prawem autorskim, dlatego aplikacja ich nie zawiera. Konferencje episkopatów, wydawcy, zakony i wspólnoty, które mają prawa do tych tekstów, mogą je udostępnić dla aplikacji w repozytorium tekstów — publicznym albo prywatnym, udostępnianym kodami QR. Format opisuje repozytorium kodu źródłowego.
+
+Przykładowe repozytorium, wbudowane:
+• Modlitewnik brewiarzowy (teksty otwarte), po angielsku — ułożony na wzór Liturgii Godzin: teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu, na licencji CC BY-SA 4.0. NIE jest to oficjalna Liturgia Godzin Kościoła i jej nie zastępuje.
+
+Obsługuje także łaciński brewiarz 1962, wbudowany:
+• Breviarium Romanum 1962 — pełny brewiarz rzymski według rubryk z 1960 roku, po łacinie: wszystkie godziny (Matutinum, Laudes, Prima, Tercja, Seksta, Nona, Nieszpory, Kompleta), cały rok, ogólny kalendarz rzymski z 1960 roku z pierwszeństwem i wspomnieniami. Teksty z domeny publicznej w transkrypcji projektu Divinum Officium.
 
 Aplikacja nie zbiera żadnych danych i nie wyświetla reklam. Kod źródłowy (GPL-3.0): https://github.com/buliasz/liturgia-horarum-app

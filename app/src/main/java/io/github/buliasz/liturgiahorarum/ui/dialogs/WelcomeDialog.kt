@@ -42,7 +42,8 @@ import io.github.buliasz.liturgiahorarum.R
 
 /**
  * First run: the choice of a text source. [onBreviary1962] and [onOpenEdition] are null when the build does not ship
- * that package. Going back chooses the Breviarium Romanum 1962 or else the open edition (or just closes the screen).
+ * that package. The open edition comes first. Going back chooses the open edition or else the Breviarium Romanum 1962
+ * (or just closes the screen).
  */
 @Composable
 fun WelcomeDialog(
@@ -66,21 +67,21 @@ fun WelcomeDialog(
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.welcome_intro), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(20.dp))
-                if (onBreviary1962 != null) {
-                    ChoiceCard(
-                        Icons.Default.Church,
-                        stringResource(R.string.welcome_1962_title),
-                        stringResource(R.string.welcome_1962_text),
-                        onBreviary1962
-                    )
-                    Spacer(Modifier.height(12.dp))
-                }
                 if (onOpenEdition != null) {
                     ChoiceCard(
                         Icons.AutoMirrored.Filled.MenuBook,
                         stringResource(R.string.welcome_open_title),
                         stringResource(R.string.welcome_open_text),
                         onOpenEdition
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+                if (onBreviary1962 != null) {
+                    ChoiceCard(
+                        Icons.Default.Church,
+                        stringResource(R.string.welcome_1962_title),
+                        stringResource(R.string.welcome_1962_text),
+                        onBreviary1962
                     )
                     Spacer(Modifier.height(12.dp))
                 }
