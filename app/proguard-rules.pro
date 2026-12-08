@@ -16,3 +16,11 @@
 -keep class io.github.buliasz.liturgiahorarum.WebAppInterface {
     public *;
 }
+
+# ML Kit code scanner (flavor play): R8 full mode breaks its internal component wiring
+# (NullPointerException in GmsBarcodeScanning.getClient in release builds). Keep it as shipped.
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_code_scanner.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_** { *; }
+-keep class com.google.android.gms.internal.mlkit_common.** { *; }
+-dontwarn com.google.mlkit.**
