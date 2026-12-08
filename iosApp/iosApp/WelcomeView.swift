@@ -29,7 +29,7 @@ struct WelcomeView: View {
                     choice(
                         icon: "book",
                         title: "Breviary Prayer Book (open texts)",
-                        text: "Not the official Liturgy of the Hours: for licensing reasons, a prayer book of Catholic texts in English arranged like the breviary — public-domain texts, free translations and texts written for the project. It is also an example of how to prepare a repository of the official texts for this app.",
+                        text: "An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary.",
                         action: onOpenEdition
                     )
                 }

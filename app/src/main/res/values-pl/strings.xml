@@ -96,7 +96,7 @@
     <string name="sources_link_hint">Np. liturgiahorarum://source?repo=… albo https://github.com/właściciel/repozytorium</string>
     <string name="sources_import_zip">Importuj plik .zip</string>
     <string name="sources_check_updates">Sprawdź aktualizacje</string>
-    <string name="sources_open_notice">Wbudowany Modlitewnik brewiarzowy (teksty otwarte) nie jest oficjalną Liturgią Godzin Kościoła. Z powodów licencyjnych to modlitewnik z tekstami katolickimi ułożony na wzór brewiarza: teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu. Jest też przykładem, jak przygotować dla aplikacji repozytorium z tekstami oficjalnymi. Zachęcamy konferencje episkopatów i organizacje religijne do rozbudowy wspólnego repozytorium, jeśli licencja ich tekstów na to pozwala, albo do umieszczenia tekstów w repozytorium prywatnym udostępnianym kodami QR.</string>
+    <string name="sources_open_notice">Wbudowany Modlitewnik brewiarzowy (teksty otwarte) jest przede wszystkim przykładem repozytorium tekstów: pokazuje, jak przygotować dla aplikacji repozytorium z tekstami oficjalnymi. Nie jest oficjalnym brewiarzem (Liturgią Godzin) Kościoła, ale zawiera prawdziwe teksty katolickie na wolnych licencjach, ułożone na wzór brewiarza: teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu. Zachęcamy konferencje episkopatów i organizacje religijne do rozbudowy wspólnego repozytorium, jeśli licencja ich tekstów na to pozwala, albo do umieszczenia tekstów w repozytorium prywatnym udostępnianym kodami QR.</string>
     <string name="sources_footer">Teksty pochodzą z repozytoriów na GitHubie albo z plików .zip. Kod QR repozytorium z ograniczonym dostępem zawiera kod dostępu — przekazuj go tylko osobom uprawnionym.</string>
     <string name="sources_remove_title">Usunąć źródło?</string>
     <string name="sources_remove_message">Źródło „%1$s” i pobrane z niego teksty zostaną usunięte z urządzenia.</string>
@@ -137,7 +137,7 @@
     <string name="welcome_1962_text">Pełny brewiarz rzymski sprzed reformy liturgicznej, według rubryk z 1960 roku: wszystkie godziny od Matutinum do Completorium, cały rok, po łacinie. Teksty projektu Divinum Officium.</string>
     <string name="office_1962_label">Oficjum dnia</string>
     <string name="welcome_open_title">Modlitewnik brewiarzowy (teksty otwarte)</string>
-    <string name="welcome_open_text">To nie jest oficjalna Liturgia Godzin: z powodów licencyjnych to modlitewnik z tekstami katolickimi po angielsku, ułożony na wzór brewiarza — teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu. Jest też przykładem, jak przygotować dla aplikacji repozytorium z tekstami oficjalnymi.</string>
+    <string name="welcome_open_text">Przykład repozytorium tekstów: pokazuje, jak przygotować dla aplikacji teksty oficjalne. To nie jest oficjalny brewiarz, ale zawiera prawdziwe teksty katolickie po angielsku na wolnych licencjach — teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu — ułożone na wzór brewiarza.</string>
     <string name="welcome_own_title">Dodaj własne źródło</string>
     <string name="welcome_own_text">Kod QR, link albo plik z pakietem tekstów — np. teksty udostępnione przez Twoją wspólnotę.</string>
     <string name="welcome_invitation">Konferencje episkopatów, zakony i wydawcy: jeśli licencja Waszych tekstów na to pozwala, zapraszamy do rozbudowy naszego darmowego repozytorium; jeśli nie, umieśćcie je w repozytorium prywatnym i udostępniajcie kodami QR. Szczegóły na stronie projektu.</string>
