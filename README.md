@@ -91,7 +91,7 @@ as a QR code (see [docs/TEXT_REPOSITORY.md](docs/TEXT_REPOSITORY.md)).
 ## Releases
 
 Version: one `versionName`/`MARKETING_VERSION` for Android and iOS (e.g. `1.0`, `1.0.1`); the
-Android `versionCode` and the iOS build number only grow. Tag the app repository `vX.Y.Z` with a
+Android `versionCode` and the iOS build number only grow. Tag the app repository with the release date, `vYYYY.MM.DD` (never the app version), with a
 GitHub Release (notes and the APK). Both release scripts bundle the latest *releases* of the open texts
 and of the Breviarium Romanum 1962 (never a working checkout).
 
