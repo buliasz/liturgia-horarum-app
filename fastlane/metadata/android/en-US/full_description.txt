@@ -1,14 +1,16 @@
-Liturgia Horarum is a free and open-source reader of the prayer of the hours. It shows the texts of each hour for the chosen day, from text packages that it downloads from GitHub repositories and keeps up to date.
+Liturgia Horarum — the Liturgy of the Hours offline. A free, open-source app for the prayer of the hours: it shows the texts of each hour for the chosen day and works without the internet. Text packages come from GitHub repositories and keep themselves up to date.
 
-Built in:
-• Breviarium Romanum 1962 — the complete Roman Breviary according to the rubrics of 1960, in Latin: all hours (Matins, Lauds, Prime, Terce, Sext, None, Vespers, Compline), the whole year, the General Roman Calendar of 1960 with precedence and commemorations. Texts in the public domain, in the transcription of the Divinum Officium project.
-• Breviary Prayer Book (open texts), in English — an example text repository arranged like the breviary: public-domain texts, free translations and texts written for the project, under the CC BY-SA 4.0 licence. It is NOT the official Liturgy of the Hours of the Church and does not replace it.
-
-Your own text source:
-• add a text repository with a QR code or a link (also a private repository shared with an access code),
+You can use your own text repositories:
+• add a text repository with a QR code or a link — public, or private and shared with an access code,
 • import a text package from a .zip file,
-• packages update themselves from the releases of their repository; the app works offline.
+• packages update themselves from the releases of their repository.
 
-Bishops' conferences, publishers and religious organizations that hold the rights to official texts can prepare a text repository for the app — public or private, shared with QR codes. The format is documented in the source code repository.
+The official translations of the Liturgy of the Hours are protected by copyright, so the app does not include them. Bishops' conferences, publishers, religious orders and communities that hold the rights to these texts can publish them for the app in a text repository — public or private, shared with QR codes. The format is documented in the source code repository.
+
+Example repository, built in:
+• Breviary Prayer Book (open texts), in English — arranged like the Liturgy of the Hours: public-domain texts, free translations and texts written for the project, under the CC BY-SA 4.0 licence. It is NOT the official Liturgy of the Hours of the Church and does not replace it.
+
+Also supports the Latin breviary of 1962, built in:
+• Breviarium Romanum 1962 — the complete Roman Breviary according to the rubrics of 1960, in Latin: all hours (Matins, Lauds, Prime, Terce, Sext, None, Vespers, Compline), the whole year, the General Roman Calendar of 1960 with precedence and commemorations. Texts in the public domain, in the transcription of the Divinum Officium project.
 
 The app collects no data and shows no ads. Source code (GPL-3.0): https://github.com/buliasz/liturgia-horarum-app
