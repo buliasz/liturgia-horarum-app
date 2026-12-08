@@ -5,8 +5,9 @@ packages of the Roman Breviary according to the rubrics of 1960 (*Breviarium Rom
 are the data files of [Divinum Officium](https://github.com/DivinumOfficium/divinum-officium), copied without
 changes; the public package is [breviarium-romanum-1962](https://github.com/buliasz/breviarium-romanum-1962).
 
-**Status: in development.** The package format, its compiler, `content-tool validate/build` and the calendar
-(occurrence and concurrence) are in place; the composition of the hours is being written.
+**Status:** complete in Latin. The calendar and all eight hours give the same result as Divinum Officium for every
+day of 2025–2027 (calendar: 2020–2045). The app bundles the package and updates it from the releases of
+breviarium-romanum-1962. There are no translations.
 
 ## Package
 
@@ -64,6 +65,19 @@ general calendar, keeping its structure and the order of its conditions so that 
 - `Ordo1962` (`Breviary1962Calendar` outside the module): the office of the day, its commemorations, the
   concurrence at Vespers and the headline (`occurrence`, `concurrence`, `climit1960`, `rankname` of
   horascommon.pl). Branches of other versions are left out.
+- `Hours1962`: the composition of the hours Matutinum, Laudes, Prima, Tertia, Sexta, Nona, Vesperae and
+  Completorium from the `Ordinarium` (specials.pl, specmatins.pl, psalmi.pl, capitulis.pl, preces.pl, …),
+  including the Martyrologium at Prime.
+- `Breviary1962Service`: the office of a day (headline and commemorations) and one hour as HTML for the app.
+
+## In the app
+
+The 1962 package (`br1962.db`, built by `tools/fetch-bundled-package.sh --breviary-1962`, from a checkout next to
+the app or from the latest release; `-PnoBundled1962` leaves it out) is bundled beside the open edition. It is
+registered as installed from its repository, like the bundled open edition, but it does not become active on its
+own. The welcome screen offers it first, and closing the screen chooses it. When the active package has
+`package.engine: rubrics-1962`, the main screen shows the office of the day with its commemorations and the eight
+hours with their Latin names; EPUB export and the choice of feasts are not offered.
 
 ## Conformance with Divinum Officium
 
@@ -73,3 +87,9 @@ writes the reference ordo (`reference/ordo-<years>.tsv`, not committed). `Rubric
 office, rank, commemorations at Lauds and Vespers, concurrence and headline. Known differences, if any, are listed
 in `reference/ordo-differences.txt` (`date<TAB>field`). Without the repository or the reference the test is
 skipped. State: 0 differences for 2020–2045.
+
+`Rubrics1962HoursConformanceTest` compares the text of the hours, line by line, with the reference texts of
+`tools/do-reference/hours.pl` (`reference/hours/<year>/<date>.txt`). `BREVIARY_1962_HOURS` chooses the hours
+(default `Laudes,Vespera,Completorium`); `BREVIARY_1962_DUMP` writes one hour to `reference/hours-actual.txt`.
+Known differences go into `reference/hours-differences.txt` (`date<TAB>hour`). State: 0 differences for all eight
+hours on every day of 2025–2027.
