@@ -1,5 +1,16 @@
 # Liturgia Horarum — Liturgy of the Hours app
 
+> **Help publish the app on Google Play — become a tester / Zostań testerem.**
+> Google requires at least 12 testers using the app for 14 days before it can be published.
+> 1. Join the group [liturgia-horarum-testers](https://groups.google.com/g/liturgia-horarum-testers)
+>    with the Google account you use on your Android phone.
+> 2. Open [the test invitation](https://play.google.com/apps/testing/io.github.buliasz.liturgiahorarum),
+>    tap **Become a tester**, then install the app from Google Play.
+> 3. Keep it installed for at least 14 days, pray with it, and send feedback on its Google Play page.
+>
+> *PL: Dołącz do grupy powyżej kontem Google z telefonu, otwórz link do testu, kliknij „Zostań testerem”,
+> zainstaluj aplikację z Google Play i nie odinstalowuj jej przez co najmniej 14 dni. Opinie mile widziane.*
+
 An Android and iOS app for praying the Liturgy of the Hours. Kotlin Multiplatform: the shared
 module assembles the offices; the UI is Jetpack Compose on Android and SwiftUI on iOS.
 
