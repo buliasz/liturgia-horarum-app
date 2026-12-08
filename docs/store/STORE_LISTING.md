@@ -17,7 +17,7 @@ descriptions are in `fastlane/metadata/android/<locale>/`; the App Store uses th
 
 | Field (limit) | English | Polish |
 |---|---|---|
-| Name (30) | Liturgia Horarum | Liturgia Godzin |
+| Name (30) | Liturgia Horarum – Open Source | Liturgia Godzin – Open Source |
 | Subtitle (30) | Breviary 1962 and prayer book | Brewiarz 1962 i modlitewnik |
 | Keywords (100) | breviary,divine office,hours,latin,1962,prayer,psalms,vespers,lauds,compline,catholic | brewiarz,liturgia godzin,oficjum,łacina,1962,modlitwa,psalmy,nieszpory,jutrznia,kompleta |
 | Promotional text (170) | The Roman Breviary of 1962 in Latin and an open breviary prayer book, offline. Add your own text source with a QR code. | Brewiarz rzymski 1962 po łacinie i otwarty modlitewnik brewiarzowy, bez internetu. Dodaj własne źródło tekstów kodem QR. |
