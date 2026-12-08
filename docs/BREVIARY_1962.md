@@ -5,8 +5,8 @@ packages of the Roman Breviary according to the rubrics of 1960 (*Breviarium Rom
 are the data files of [Divinum Officium](https://github.com/DivinumOfficium/divinum-officium), copied without
 changes; the public package is [breviarium-romanum-1962](https://github.com/buliasz/breviarium-romanum-1962).
 
-**Status: in development.** The package format, its compiler and `content-tool validate/build` are in place;
-the engine that composes the hours (`rubrics-1962`) is being written.
+**Status: in development.** The package format, its compiler, `content-tool validate/build` and the calendar
+(occurrence and concurrence) are in place; the composition of the hours is being written.
 
 ## Package
 
@@ -49,3 +49,27 @@ tools/content-tool/build/install/content-tool/bin/content-tool build ../breviari
 ```
 
 `content-tool coverage` is available for the Liturgy of the Hours only.
+
+## Engine
+
+`shared/…/rubrics1962/` ports the Perl code of Divinum Officium for the version "Rubrics 1960 - 1960" and the
+general calendar, keeping its structure and the order of its conditions so that the results stay identical:
+
+- `DoDate`: names of the liturgical weeks (`Adv1`, `Quadp2`, `Pent12`, …), Easter, keys of the sanctoral (Date.pm).
+- `Directorium`: kalendaria (with the versions they are based on), yearly transfers, permanent transfers
+  (Directorium.pm).
+- `SetupString`: sections, conditions (`(sed rubrica 1960)`, scopes such as `dicitur`, `omittitur`), inclusions
+  and whole-file inclusions, the monthly scripture of August to November (SetupString.pl). A new instance serves
+  one day and hour, as one page of Divinum Officium does: the conditions depend on that state.
+- `Ordo1962` (`Breviary1962Calendar` outside the module): the office of the day, its commemorations, the
+  concurrence at Vespers and the headline (`occurrence`, `concurrence`, `climit1960`, `rankname` of
+  horascommon.pl). Branches of other versions are left out.
+
+## Conformance with Divinum Officium
+
+`tools/do-reference/ordo.pl` of breviarium-romanum-1962 runs the Perl code of a Divinum Officium checkout and
+writes the reference ordo (`reference/ordo-<years>.tsv`, not committed). `Rubrics1962ConformanceTest`
+(content-tool) compiles the repository found next to the app (or in `BREVIARY_1962_DIR`) and compares every day:
+office, rank, commemorations at Lauds and Vespers, concurrence and headline. Known differences, if any, are listed
+in `reference/ordo-differences.txt` (`date<TAB>field`). Without the repository or the reference the test is
+skipped. State: 0 differences for 2020–2045.

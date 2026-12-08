@@ -57,10 +57,11 @@ object Breviary1962Compiler {
         var start = 1
         val body = StringBuilder()
         fun flush() {
-            if (name != PREAMBLE || body.isNotBlank()) sections += Section(name, condition, body.toString().trimEnd('\n') + "\n", start)
+            if (name != PREAMBLE || body.isNotBlank()) sections += Section(name, condition, body.toString(), start)
             body.clear()
         }
-        text.removePrefix("﻿").replace("\r\n", "\n").replace('\r', '\n').split('\n').forEachIndexed { i, line ->
+        // as Divinum Officium reads a file: trailing empty lines are dropped, every line ends with a newline
+        text.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').split('\n').dropLastWhile { it.isEmpty() }.forEachIndexed { i, line ->
             val header = if (line.startsWith("[")) sectionHeader.find(line) else null
             if (header != null) {
                 flush()
@@ -113,7 +114,7 @@ object Breviary1962Compiler {
             compileManifest()
             val sourceIds = compileSources()
             val copied = compileFiles(sourceIds)
-            for ((path, text) in files.toSortedMap()) {
+            for ((path, text) in files.entries.sortedBy { it.key }.map { it.key to it.value }) {
                 if (!isDataFile(path) || path.endsWith("/UPSTREAM")) continue
                 if (copied.none { path.startsWith(it) }) problem(path, null, "not covered by files.yaml")
                 when {

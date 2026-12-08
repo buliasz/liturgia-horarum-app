@@ -27,4 +27,10 @@ application {
 
 tasks.test {
 	useJUnitPlatform()
+	// Rubrics1962ConformanceTest reads a checkout of breviarium-romanum-1962 when there is one: rerun it when that changes.
+	val breviary1962 = providers.environmentVariable("BREVIARY_1962_DIR")
+		.map { file(it) }.orElse(rootProject.layout.projectDirectory.dir("../breviarium-romanum-1962").asFile)
+	inputs.files(breviary1962.map { dir -> fileTree(dir) { include("reference/ordo-*.tsv", "reference/ordo-differences.txt", "divinum-officium/**") } })
+		.withPropertyName("breviary1962").optional()
+	environment("BREVIARY_1962_DIR", breviary1962.get().absolutePath)
 }
