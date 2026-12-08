@@ -17,10 +17,8 @@ their own licences.
 
 Third-party components
 All libraries are free software compatible with the GPL (Apache-2.0, MIT, public
-domain), except the Google Play services code scanner used by the Android app (flavor
-"play": Google Play and GitHub Releases) to scan QR codes, which is proprietary and
-covered by Google's own terms. The F-Droid build (flavor "fdroid") contains no
-proprietary components: it scans QR codes with ZXing Android Embedded (Apache-2.0).
+domain). The Android app contains no proprietary components: it scans QR codes with
+ZXing Android Embedded (Apache-2.0).
 
 Bundled text packages
 Breviary Prayer Book (open texts), https://github.com/buliasz/liturgia-horarum-texts:
