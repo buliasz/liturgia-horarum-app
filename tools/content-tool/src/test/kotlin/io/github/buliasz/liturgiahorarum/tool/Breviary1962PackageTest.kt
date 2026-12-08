@@ -77,9 +77,9 @@ class Breviary1962PackageTest {
             val sections = queries.getDoSections("Latin", "Sancti/01-02").executeAsList()
             assertEquals(listOf("Officium", "Rank", "Oratio", "Oratio"), sections.map { it.name })
             assertEquals(listOf(null, null, "nisi rubrica 1960", "rubrica 1960"), sections.map { it.condition })
-            assertEquals(";;Simplex;;1.1\n(sed rubrica 196)\n;;Commemoratio;;0.9\n", sections[1].body)
+            assertEquals(";;Simplex;;1.1\n(sed rubrica 196)\n;;Commemoratio;;0.9\n\n", sections[1].body)
             val preamble = queries.getDoSections("Latin", "Sancti/01-03").executeAsList().first()
-            assertEquals("__preamble" to "@Sancti/01-02\n", preamble.name to preamble.body)
+            assertEquals("__preamble" to "@Sancti/01-02\n\n", preamble.name to preamble.body)
             assertEquals("01-02=01-02=In festo testis=1=\n", queries.getDoTable("Kalendaria/1960").executeAsOne())
         }
     }
