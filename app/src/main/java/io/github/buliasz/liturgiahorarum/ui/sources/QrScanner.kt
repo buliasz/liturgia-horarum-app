@@ -9,7 +9,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 
 /**
- * F-Droid build: the QR scanner is ZXing Android Embedded (free software, Apache-2.0). It asks for the
+ * The QR scanner is ZXing Android Embedded (free software, Apache-2.0). It asks for the
  * camera permission when the scan starts; a cancelled scan does nothing.
  */
 @Composable

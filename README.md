@@ -121,8 +121,7 @@ The script reads the password from the keychain for each build. Elsewhere (or to
 
 Without them a `play` release build stops with an error (it is never signed with the debug key).
 
-**F-Droid** (flavor `fdroid`): only free software — the QR code scanner is ZXing Android Embedded
-instead of the Google code scanner; F-Droid builds and signs `assembleFdroidRelease` itself. Store texts
+**F-Droid** (flavor `fdroid`): the same app (QR scanner: ZXing Android Embedded); F-Droid builds and signs `assembleFdroidRelease` itself. Store texts
 and the icon are in `fastlane/metadata/android/`.
 
 **iOS** (App Store, team `8HRBY99R96`):
@@ -142,6 +141,3 @@ Privacy policy: [docs/PRIVACY.md](docs/PRIVACY.md).
 GPL-3.0-or-later — see [LICENSE](LICENSE). The licence grants no rights to the app icon and name,
 and forks must not present themselves as the official app — see [NOTICE](NOTICE). Texts are
 distributed separately under their own licences.
-
-The Android QR scanner uses Google Play services (code scanner), which is not free software;
-[NOTICE](NOTICE) grants an additional permission (GPL section 7) to combine the app with it.

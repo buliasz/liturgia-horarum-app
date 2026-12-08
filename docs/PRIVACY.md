@@ -26,9 +26,7 @@ that repository's packages. Removing the source or the app deletes it.
 
 The camera is used only to scan the QR code of a text source, when you choose to do so. Images are
 processed on the device and are not stored or sent anywhere.
-- Android (Google Play and GitHub builds): the Google code scanner of Google Play services; the app
-  itself has no camera permission.
-- Android (F-Droid build): the open-source ZXing scanner, which asks for the camera permission.
+- Android: the open-source ZXing scanner, which asks for the camera permission.
 - iOS: the system camera (AVFoundation), with your permission.
 
 ## Other features
