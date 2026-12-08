@@ -44,6 +44,13 @@
             </intent-filter>
         </activity>
         <activity android:name="io.github.buliasz.liturgiahorarum.ActivityTextContent" />
+        <!-- ZXing handles Back in onKeyDown, which Android 16 (targetSdk 36) no longer delivers with
+             predictive back on; keep the old back dispatch for the scanner screen. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:enableOnBackInvokedCallback="false"
+            tools:node="merge"
+            tools:targetApi="34" />
     </application>
 
 </manifest>
