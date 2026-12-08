@@ -22,6 +22,9 @@ import io.github.buliasz.liturgiahorarum.shared.SharedSettings
 import io.github.buliasz.liturgiahorarum.shared.SharedText
 import io.github.buliasz.liturgiahorarum.R
 import io.github.buliasz.liturgiahorarum.shared.plusDays
+import io.github.buliasz.liturgiahorarum.rubrics1962.Breviary1962Service
+import io.github.buliasz.liturgiahorarum.rubrics1962.Hour1962
+import io.github.buliasz.liturgiahorarum.rubrics1962.Office1962
 import kotlinx.datetime.LocalDate
 import java.util.Calendar
 
@@ -29,6 +32,8 @@ class LiturgyViewModel(
     val service: LiturgyService,
     val settings: SharedSettings,
     packageManager: ContentPackageManager,
+    /** The Breviarium Romanum 1962 when the open package is one; the main screen then shows its hours. */
+    val breviary1962: Breviary1962Service? = null,
 ) : ViewModel() {
 
     /** Set when the active content package changed; the activity then reopens the database. */
@@ -76,6 +81,32 @@ class LiturgyViewModel(
         if (openSources) showingSources.value = true
     }
 
+    /** Source of the bundled Breviarium Romanum 1962, or null when the build does not ship it. */
+    val bundled1962Source: String? get() = settings.bundled1962OriginId
+
+    /** The welcome screen's choice of the Breviarium Romanum 1962: it becomes the active source. */
+    fun chooseBreviary1962() {
+        val source = bundled1962Source ?: return finishWelcome()
+        finishWelcome()
+        if (settings.contentSourceId != source) {
+            settings.contentSourceId = source
+            contentReloadRequested.value = true
+        }
+    }
+
+    /** The office of the selected day in the Breviarium Romanum 1962. */
+    val office1962 = mutableStateOf<Office1962?>(null)
+
+    /** Opens an hour of the Breviarium Romanum 1962 on the selected day. */
+    fun loadHour1962(context: Context, hour: Hour1962) {
+        val breviary = breviary1962 ?: return
+        when (val result = breviary.generate(selectedDate.value, hour)) {
+            is LiturgyResult.Success -> openOfficeViewer(context, result.html, hour.latinName, "la")
+            is LiturgyResult.Error -> errorMessage.value = result.message
+            is LiturgyResult.SelectionRequired -> Unit
+        }
+    }
+
     val errorMessage = mutableStateOf<String?>(null)
     val isExportingEpub = mutableStateOf(false)
     val epubExport = mutableStateOf<Pair<String, ByteArray>?>(null)
@@ -88,6 +119,10 @@ class LiturgyViewModel(
 
     fun refreshDayFeasts() {
         val date = selectedDate.value
+        breviary1962?.let { breviary ->
+            office1962.value = try { breviary.office(date) } catch (_: Exception) { null }
+            return
+        }
         val tomorrow = date.plusDays(1)
 
         val todayFeasts = service.getDaytimeFeasts(date)
@@ -250,11 +285,11 @@ class LiturgyViewModel(
         }
     }
 
-    private fun openOfficeViewer(context: Context, html: String, title: String) {
+    private fun openOfficeViewer(context: Context, html: String, title: String, language: String = service.contentLanguage) {
         val intent = Intent(context, ActivityTextContent::class.java).apply {
             putExtra("LiturgyText", html)
             putExtra("OfficeTitle", title)
-            putExtra("ContentLanguage", service.contentLanguage)
+            putExtra("ContentLanguage", language)
         }
         context.startActivity(intent)
     }

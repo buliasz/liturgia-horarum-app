@@ -24,4 +24,6 @@ actual class DriverFactory(private val directory: File) : PackageStorage {
 
     /** The tools have no bundled package. */
     actual fun openBundledPackage(): SqlDriver = openDatabase(EMPTY_PACKAGE_FILE)
+
+    actual fun installBundledFile(name: String): Boolean = false
 }

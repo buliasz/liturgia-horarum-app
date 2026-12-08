@@ -64,6 +64,8 @@ import io.github.buliasz.liturgiahorarum.ui.sources.SourcesDialog
 import io.github.buliasz.liturgiahorarum.ui.sources.SourcesMessages
 import kotlinx.datetime.LocalDate
 import io.github.buliasz.liturgiahorarum.shared.formatDisplay
+import io.github.buliasz.liturgiahorarum.rubrics1962.Hour1962
+import io.github.buliasz.liturgiahorarum.rubrics1962.Office1962
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Calendar
@@ -158,16 +160,18 @@ fun MainScreen(viewModel: LiturgyViewModel) {
                     }
                     Spacer(modifier = Modifier.weight(1f))
 
-                    IconButton(onClick = {
-                        exportStartDate.value = selectedDate
-                        exportEndDate.value = selectedDate
-                        showingEpubExport.value = true
-                    }) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = stringResource(R.string.export_epub_description),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
+                    if (viewModel.breviary1962 == null) {
+                        IconButton(onClick = {
+                            exportStartDate.value = selectedDate
+                            exportEndDate.value = selectedDate
+                            showingEpubExport.value = true
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = stringResource(R.string.export_epub_description),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
 
                     IconButton(onClick = { viewModel.showingSettings.value = true }) {
@@ -188,7 +192,7 @@ fun MainScreen(viewModel: LiturgyViewModel) {
                 }
 
                 Text(
-                    text = stringResource(R.string.main_title),
+                    text = if (viewModel.breviary1962 != null) "Breviarium Romanum" else stringResource(R.string.main_title),
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 28.sp
@@ -213,7 +217,7 @@ fun MainScreen(viewModel: LiturgyViewModel) {
                     .padding(top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (!viewModel.service.hasContent) {
+                if (!viewModel.service.hasContent && viewModel.breviary1962 == null) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.primaryContainer,
@@ -273,6 +277,12 @@ fun MainScreen(viewModel: LiturgyViewModel) {
                                 )
                             }
                         }
+                        if (viewModel.breviary1962 != null) {
+                            viewModel.office1962.value?.let { office ->
+                                HorizontalDivider(modifier = Modifier.padding(start = 14.dp))
+                                Office1962Summary(office)
+                            }
+                        } else {
                         HorizontalDivider(modifier = Modifier.padding(start = 14.dp))
                         DayFeastSelector(
                             title = stringResource(R.string.office_today),
@@ -289,8 +299,18 @@ fun MainScreen(viewModel: LiturgyViewModel) {
                                 onSelectFeast = { feast -> feast?.let(viewModel::setEveningFeast) }
                             )
                         }
+                        }
                 }
                 }
+
+                if (viewModel.breviary1962 != null) {
+                    Hours1962Buttons(
+                        isToday = isToday,
+                        currentHour = currentHour1962(currentMinute.intValue),
+                        bringIntoView = currentOfficeBringIntoViewRequester,
+                        onOpen = { viewModel.loadHour1962(context, it) }
+                    )
+                } else {
 
                 OfficeGroup {
                     LiturgyButton(
@@ -374,6 +394,7 @@ fun MainScreen(viewModel: LiturgyViewModel) {
                         onClick = { viewModel.loadOffice(context, "NightPrayer") }
                     )
                 }
+                }
             }
         }
     }
@@ -402,11 +423,16 @@ fun MainScreen(viewModel: LiturgyViewModel) {
     }
 
     if (viewModel.showingWelcome.value) {
-        val hasBundledTexts = viewModel.service.hasContent
+        val hasBundledTexts = viewModel.service.hasContent && viewModel.breviary1962 == null
+        val has1962 = viewModel.bundled1962Source != null
         WelcomeDialog(
+            onBreviary1962 = if (has1962) ({ viewModel.chooseBreviary1962() }) else null,
             onOpenEdition = if (hasBundledTexts) ({ viewModel.finishWelcome() }) else null,
             onOwnSource = { viewModel.finishWelcome(openSources = true) },
-            onDismiss = { viewModel.finishWelcome(openSources = !hasBundledTexts) }
+            onDismiss = {
+                if (has1962) viewModel.chooseBreviary1962()
+                else viewModel.finishWelcome(openSources = !hasBundledTexts)
+            }
         )
     }
 
@@ -500,6 +526,67 @@ fun MainScreen(viewModel: LiturgyViewModel) {
                 }
             }
         )
+    }
+}
+
+/** The hour of the Breviarium Romanum 1962 highlighted at a time of day (minutes since midnight). */
+private fun currentHour1962(minute: Int): Hour1962 = when (minute) {
+    in 0 until 7 * 60 -> Hour1962.LAUDES
+    in 7 * 60 until 9 * 60 -> Hour1962.PRIMA
+    in 9 * 60 until 12 * 60 -> Hour1962.TERTIA
+    in 12 * 60 until 15 * 60 -> Hour1962.SEXTA
+    in 15 * 60 until 17 * 60 -> Hour1962.NONA
+    in 17 * 60 until 20 * 60 -> Hour1962.VESPERA
+    else -> Hour1962.COMPLETORIUM
+}
+
+/** The office of the day: its name and class, and its commemorations (Latin, as in the breviary). */
+@Composable
+private fun Office1962Summary(office: Office1962) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text(
+            stringResource(R.string.office_1962_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(office.headline, style = MaterialTheme.typography.bodyLarge)
+        for (name in office.commemorations) {
+            Text(
+                "Commemoratio: $name",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** The eight hours of the Breviarium Romanum, with their Latin names. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Hours1962Buttons(
+    isToday: Boolean,
+    currentHour: Hour1962,
+    bringIntoView: BringIntoViewRequester,
+    onOpen: (Hour1962) -> Unit,
+) {
+    val groups = listOf(
+        listOf(Hour1962.MATUTINUM, Hour1962.LAUDES),
+        listOf(Hour1962.PRIMA, Hour1962.TERTIA, Hour1962.SEXTA, Hour1962.NONA),
+        listOf(Hour1962.VESPERA, Hour1962.COMPLETORIUM),
+    )
+    for (group in groups) {
+        OfficeGroup {
+            group.forEachIndexed { index, hour ->
+                if (index > 0) HorizontalDivider(modifier = Modifier.padding(start = 14.dp))
+                val current = isToday && hour == currentHour
+                LiturgyButton(
+                    title = hour.latinName,
+                    modifier = if (current) Modifier.bringIntoViewRequester(bringIntoView) else Modifier,
+                    isCurrent = current,
+                    onClick = { onOpen(hour) }
+                )
+            }
+        }
     }
 }
 

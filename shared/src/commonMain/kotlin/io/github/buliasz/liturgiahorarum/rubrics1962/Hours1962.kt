@@ -11,15 +11,16 @@ private const val LT1960_SUNDAY = 2
 private const val LT1960_SANCTORAL = 3
 private const val LT1960_OCTAVEII = 4
 
-enum class Hour1962(val doName: String) {
-    MATUTINUM("Matutinum"),
-    LAUDES("Laudes"),
-    PRIMA("Prima"),
-    TERTIA("Tertia"),
-    SEXTA("Sexta"),
-    NONA("Nona"),
-    VESPERA("Vespera"),
-    COMPLETORIUM("Completorium"),
+/** The hours of the Breviarium Romanum: [doName] as Divinum Officium names them, [latinName] as shown. */
+enum class Hour1962(val doName: String, val latinName: String) {
+    MATUTINUM("Matutinum", "Matutinum"),
+    LAUDES("Laudes", "Laudes"),
+    PRIMA("Prima", "Prima"),
+    TERTIA("Tertia", "Tertia"),
+    SEXTA("Sexta", "Sexta"),
+    NONA("Nona", "Nona"),
+    VESPERA("Vespera", "Vesperae"),
+    COMPLETORIUM("Completorium", "Completorium"),
 }
 
 /**

@@ -59,4 +59,29 @@ actual class DriverFactory(private val context: Context) : PackageStorage {
 
         return AndroidSqliteDriver(AppDatabase.Schema, context, databaseName)
     }
+
+    /**
+     * Copies a further package shipped in the assets (`databases/<name>.db` with its `.version`) to the packages
+     * directory when its version changed. False, and no copy, when the build does not ship it.
+     */
+    actual fun installBundledFile(name: String): Boolean {
+        val dbPath = context.getDatabasePath("$name.db")
+        val bundledVersion = try {
+            context.assets.open("databases/$name.version").bufferedReader().use { it.readText().trim() }
+        } catch (_: java.io.IOException) {
+            null
+        }
+        if (bundledVersion.isNullOrEmpty()) {
+            context.deleteDatabase("$name.db")
+            return false
+        }
+        val prefs = context.getSharedPreferences("io.github.buliasz.liturgiahorarum.database_versions", Context.MODE_PRIVATE)
+        if (!dbPath.exists() || dbPath.length() == 0L || prefs.getString("$name.db.version", null) != bundledVersion) {
+            dbPath.parentFile?.mkdirs()
+            context.deleteDatabase("$name.db")
+            context.assets.open("databases/$name.db").use { input -> dbPath.outputStream().use { input.copyTo(it) } }
+            prefs.edit().putString("$name.db.version", bundledVersion).apply()
+        }
+        return true
+    }
 }

@@ -12,12 +12,18 @@
 #   tools/fetch-bundled-package.sh --source <directory>          # compiled from a text repository
 #   tools/fetch-bundled-package.sh --release <owner/repo> [tag]  # from GitHub Releases (gh CLI)
 #   tools/fetch-bundled-package.sh --remove                      # build without texts
+#   tools/fetch-bundled-package.sh --breviary-1962 [--if-changed] # the second package: Breviarium Romanum 1962
+#   tools/fetch-bundled-package.sh --remove-1962                 # build without it
 #
 # --open-texts uses a checkout of the open texts next to this repository
 # (../liturgia-horarum-texts, or $OPEN_TEXTS) and otherwise their latest release on GitHub.
 # With --if-changed (the Gradle task bundleOpenTexts) the package is compiled again only when the files of
 # that checkout changed since the last time; a package bundled in another way is kept, and without a
 # checkout an existing package is kept too.
+#
+# --breviary-1962 bundles the Breviarium Romanum 1962 as a second package (br1962.db), the same way: from a
+# checkout of breviarium-romanum-1962 next to this repository ($BREVIARY_1962) or from its latest release.
+# Without either, the build goes on without it.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,6 +32,10 @@ OPEN_TEXTS_REPO="buliasz/liturgia-horarum-texts"
 OPEN_TEXTS="${OPEN_TEXTS:-$(dirname "$ROOT")/liturgia-horarum-texts}"
 # Fingerprint of the open texts last bundled from a checkout (outside the assets, so it is not packaged).
 STAMP="$ROOT/.gradle/bundled-open-texts.stamp"
+BREVIARY_1962_REPO="buliasz/breviarium-romanum-1962"
+BREVIARY_1962="${BREVIARY_1962:-$(dirname "$ROOT")/breviarium-romanum-1962}"
+# Name of the bundled package in the assets: lh_base_u (the texts the app starts with) or br1962.
+NAME="lh_base_u"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -70,6 +80,37 @@ case "${1:-}" in
     rm -f "$TARGET/lh_base_u.db" "$TARGET/lh_base_u.version" "$STAMP"
     echo "Removed the bundled package."
     exit 0
+    ;;
+  --remove-1962)
+    rm -f "$TARGET/br1962.db" "$TARGET/br1962.version" "$ROOT/.gradle/bundled-1962.stamp"
+    echo "Removed the bundled Breviarium Romanum 1962."
+    exit 0
+    ;;
+  --breviary-1962)
+    NAME="br1962"
+    STAMP="$ROOT/.gradle/bundled-1962.stamp"
+    if [ "${2:-}" = "--if-changed" ] && [ -f "$TARGET/br1962.db" ]; then
+      if [ ! -f "$BREVIARY_1962/manifest.yaml" ] || [ ! -f "$STAMP" ]; then
+        echo "Bundled Breviarium Romanum 1962 kept."
+        exit 0
+      fi
+      if [ "$(cat "$STAMP")" = "$(texts_fingerprint "$BREVIARY_1962")" ]; then
+        echo "Bundled Breviarium Romanum 1962 is up to date."
+        exit 0
+      fi
+    fi
+    if [ -f "$BREVIARY_1962/manifest.yaml" ]; then
+      echo "Breviarium Romanum 1962 from $BREVIARY_1962"
+      build_from_source "$BREVIARY_1962"
+      OPEN_TEXTS_STAMP="$(texts_fingerprint "$BREVIARY_1962")"
+    else
+      echo "Breviarium Romanum 1962 from the latest release of $BREVIARY_1962_REPO"
+      if ! download_release "$BREVIARY_1962_REPO"; then
+        echo "No release of $BREVIARY_1962_REPO: the app is built without the Breviarium Romanum 1962." >&2
+        exit 0
+      fi
+    fi
+    ZIP="$TMP/package.zip"
     ;;
   --open-texts)
     if [ "${2:-}" = "--if-changed" ] && [ -f "$TARGET/lh_base_u.db" ]; then
@@ -117,10 +158,10 @@ esac
 unzip -l "$ZIP" content.db manifest.json >/dev/null 2>&1 || { echo "Not a compiled text package: $ZIP" >&2; exit 1; }
 
 mkdir -p "$TARGET"
-unzip -p "$ZIP" content.db > "$TARGET/lh_base_u.db"
+unzip -p "$ZIP" content.db > "$TARGET/$NAME.db"
 # The version token makes installed apps replace their copy when the bundled package changes.
-shasum -a 256 "$TARGET/lh_base_u.db" | cut -d' ' -f1 > "$TARGET/lh_base_u.version"
-# Only a package compiled from the checkout of the open texts is refreshed by --if-changed.
+shasum -a 256 "$TARGET/$NAME.db" | cut -d' ' -f1 > "$TARGET/$NAME.version"
+# Only a package compiled from a checkout is refreshed by --if-changed.
 mkdir -p "$(dirname "$STAMP")"
 if [ -n "${OPEN_TEXTS_STAMP:-}" ]; then echo "$OPEN_TEXTS_STAMP" > "$STAMP"; else rm -f "$STAMP"; fi
 echo "Bundled package: $(unzip -p "$ZIP" manifest.json)"

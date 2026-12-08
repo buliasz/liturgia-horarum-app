@@ -50,7 +50,22 @@ def bundleOpenTexts = tasks.register('bundleOpenTexts', Exec) {
     environment 'CONTENT_TOOL_INSTALLED', '1'
     commandLine 'bash', 'tools/fetch-bundled-package.sh', '--open-texts', '--if-changed'
 }
-tasks.named('preBuild') { dependsOn bundleOpenTexts }
+// The Breviarium Romanum 1962 is the second bundled package (the same script, --breviary-1962): from a checkout of
+// breviarium-romanum-1962 next to this repository or from its latest release. To build without it:
+// tools/fetch-bundled-package.sh --remove-1962 and -PnoBundled1962.
+def bundleBreviary1962 = tasks.register('bundleBreviary1962', Exec) {
+    description = 'Puts the Breviarium Romanum 1962 into the app, or refreshes it when its checkout changed.'
+    onlyIf { !project.hasProperty('noBundled1962') }
+    if (!project.hasProperty('noBundled1962')) {
+        dependsOn ':content-tool:installDist'
+    }
+    mustRunAfter bundleOpenTexts
+    outputs.upToDateWhen { false }
+    workingDir rootDir
+    environment 'CONTENT_TOOL_INSTALLED', '1'
+    commandLine 'bash', 'tools/fetch-bundled-package.sh', '--breviary-1962', '--if-changed'
+}
+tasks.named('preBuild') { dependsOn bundleOpenTexts, bundleBreviary1962 }
 
 dependencies {
     implementation project(':shared')

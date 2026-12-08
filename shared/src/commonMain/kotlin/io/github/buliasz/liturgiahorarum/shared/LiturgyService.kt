@@ -43,9 +43,13 @@ class LiturgyService(
             name = packInfo(PackInfoKeys.PACKAGE_NAME),
             version = packInfo(PackInfoKeys.PACKAGE_VERSION),
             language = packInfo(PackInfoKeys.LANGUAGE),
-            schemaVersion = packInfo(PackInfoKeys.SCHEMA_VERSION)?.toIntOrNull()
+            schemaVersion = packInfo(PackInfoKeys.SCHEMA_VERSION)?.toIntOrNull(),
+            engine = packInfo(PackInfoKeys.ENGINE) ?: PackageEngine.LITURGY_OF_THE_HOURS,
         )
     }
+
+    /** True when the open package is a Breviarium Romanum 1962 ([io.github.buliasz.liturgiahorarum.rubrics1962.Breviary1962Service] reads it). */
+    val isBreviary1962: Boolean get() = packageInfo.engine == PackageEngine.RUBRICS_1962
 
     /**
      * First rule named [rule] whose non-null columns all equal the given celebration values.

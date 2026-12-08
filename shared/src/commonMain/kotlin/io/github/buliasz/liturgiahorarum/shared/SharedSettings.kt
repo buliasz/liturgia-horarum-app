@@ -33,11 +33,22 @@ class SharedSettings(private val settings: Settings) {
 		get() = settings.getStringOrNull("bundled.adoptedVersion")
 		set(value) = if (value != null) settings.putString("bundled.adoptedVersion", value) else settings.remove("bundled.adoptedVersion")
 
+	/** Source id of the repository of the second bundled package, the Breviarium Romanum 1962 (see [bundledOriginId]). */
+	var bundled1962OriginId: String?
+		get() = settings.getStringOrNull("bundled1962.origin")
+		set(value) = if (value != null) settings.putString("bundled1962.origin", value) else settings.remove("bundled1962.origin")
+
+	/** Version of the bundled Breviarium Romanum 1962 last registered as installed from [bundled1962OriginId]. */
+	var bundled1962AdoptedVersion: String?
+		get() = settings.getStringOrNull("bundled1962.adoptedVersion")
+		set(value) = if (value != null) settings.putString("bundled1962.adoptedVersion", value) else settings.remove("bundled1962.adoptedVersion")
+
 	/** First run: show the welcome screen. Not shown when a text source was already added or chosen. */
 	val needsWelcome: Boolean
-		get() = !welcomeShown &&
-			(contentSourceId == ContentSource.Bundled.id || contentSourceId == bundledOriginId) &&
-			sources.all().all { it.source.id == bundledOriginId }
+		get() {
+			val bundled = setOfNotNull(ContentSource.Bundled.id, bundledOriginId, bundled1962OriginId)
+			return !welcomeShown && contentSourceId in bundled && sources.all().all { it.source.id in bundled }
+		}
 
 	var isMoreDetailed: Boolean
 		get() = settings.getBoolean("moreDetails", false)

@@ -7,6 +7,8 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.github.buliasz.liturgiahorarum.db.AppDatabase
 import io.github.buliasz.liturgiahorarum.db.BUNDLED_PACKAGE_FILE
+import io.github.buliasz.liturgiahorarum.db.BundledSlot
+import io.github.buliasz.liturgiahorarum.db.hasPackageContent
 import io.github.buliasz.liturgiahorarum.db.adoptBundledPackage
 import io.github.buliasz.liturgiahorarum.shared.ContentSource
 import io.github.buliasz.liturgiahorarum.shared.FakeSettings
@@ -37,9 +39,11 @@ class BundledPackageTest {
     private val origin = ContentSource.GitHubRepository("owner", "texts")
 
     /** Writes the bundled package with the given PackInfo and returns a function opening it. */
-    private fun bundled(vararg info: Pair<String, String>): () -> SqlDriver {
-        java.io.File(dir, BUNDLED_PACKAGE_FILE).delete()
-        storage.openDatabase(BUNDLED_PACKAGE_FILE).use { driver ->
+    private fun bundled(vararg info: Pair<String, String>): () -> SqlDriver = bundledFile(BUNDLED_PACKAGE_FILE, *info)
+
+    private fun bundledFile(file: String, vararg info: Pair<String, String>): () -> SqlDriver {
+        java.io.File(dir, file).delete()
+        storage.openDatabase(file).use { driver ->
             AppDatabase.Schema.create(driver)
             for ((k, v) in info) {
                 driver.execute(null, "INSERT INTO PackInfo(key, value) VALUES (?, ?)", 2) {
@@ -48,7 +52,7 @@ class BundledPackageTest {
                 }
             }
         }
-        return { storage.openDatabase(BUNDLED_PACKAGE_FILE) }
+        return { storage.openDatabase(file) }
     }
 
     private fun openTexts(version: String) = bundled(
@@ -107,5 +111,24 @@ class BundledPackageTest {
         assertEquals(ContentSource.Bundled.id, settings.contentSourceId)
         assertNull(settings.bundledOriginId)
         assertTrue(settings.sources.all().isEmpty())
+    }
+
+    @Test
+    fun testBreviary1962IsRegisteredButNotActivated() {
+        val settings = SharedSettings(FakeSettings())
+        val br1962 = ContentSource.GitHubRepository("owner", "breviary")
+        val open = bundledFile(
+            BundledSlot.BREVIARY_1962.file,
+            "package.repository" to "owner/breviary", "package.version" to "2026.12.07", "package.engine" to "rubrics-1962",
+        )
+        adoptBundledPackage(storage, open, settings, now = { 1L }, slot = BundledSlot.BREVIARY_1962)
+
+        assertEquals(br1962.id, settings.bundled1962OriginId)
+        assertEquals("2026.12.07", settings.sources.get(br1962).version)
+        assertTrue(settings.sources.get(br1962).databaseFile!!.startsWith("pkg-bundled-1962-"))
+        assertEquals(ContentSource.Bundled.id, settings.contentSourceId)
+        assertNull(settings.bundledOriginId)
+        // A 1962 package without any data files is no usable content.
+        open().use { assertFalse(hasPackageContent(AppDatabase(it))) }
     }
 }
