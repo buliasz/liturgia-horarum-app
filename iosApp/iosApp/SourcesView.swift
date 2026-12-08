@@ -18,7 +18,7 @@ struct SourcesView: View {
         Form {
             Section(
                 header: Text("Sources"),
-                footer: Text("The built-in Breviary Prayer Book (open texts) is not the official Liturgy of the Hours of the Church. For licensing reasons it is a prayer book of Catholic texts arranged like the breviary: public-domain texts, free translations and texts written for the project. It is also an example of how to prepare a repository of the official texts for this app. Bishops' conferences and religious organizations are welcome to extend the common repository, if the licence of their texts allows it, or to publish their texts in a private repository shared with QR codes.")
+                footer: Text("The built-in Breviary Prayer Book (open texts) is first of all an example of a text repository: it shows how to prepare a repository of the official texts for this app. It is not the official breviary (Liturgy of the Hours) of the Church, but it holds real Catholic texts under open licences, arranged like the breviary: public-domain texts, free translations and texts written for the project. Bishops' conferences and religious organizations are welcome to extend the common repository, if the licence of their texts allows it, or to publish their texts in a private repository shared with QR codes.")
             ) {
                 ForEach(model.rows) { row in
                     sourceRow(row)
