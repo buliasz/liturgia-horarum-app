@@ -6,6 +6,8 @@ package io.github.buliasz.liturgiahorarum.ui.dialogs
 import io.github.buliasz.liturgiahorarum.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +73,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(24.dp)
                 ) {
                     Text(
@@ -101,14 +104,26 @@ fun AboutDialog(onDismiss: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = stringResource(R.string.about_texts),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
                     Spacer(modifier = Modifier.height(24.dp))
 
                     val uriHandler = LocalUriHandler.current
                     val sourceCodeUrl = stringResource(R.string.source_code_url)
+                    val licensesUrl = stringResource(R.string.licenses_url)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
                     ) {
+                        TextButton(onClick = { uriHandler.openUri(licensesUrl) }) {
+                            Text(stringResource(R.string.about_licenses))
+                        }
                         TextButton(onClick = { uriHandler.openUri(sourceCodeUrl) }) {
                             Text(stringResource(R.string.about_source_code))
                         }

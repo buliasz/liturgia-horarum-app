@@ -17,6 +17,7 @@
 		CBBBBBBB2222222233333333 /* SourcesModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBBBBBBB2222222233333333 /* SourcesModel.swift */; };
 		CCCCCCCC2222222233333333 /* SourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCCCCCCC2222222233333333 /* SourcesView.swift */; };
 		C0E1C0DE2222222233333333 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0E1C0DE2222222233333333 /* WelcomeView.swift */; };
+		C0AB0A112222222233333333 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0AB0A112222222233333333 /* AboutView.swift */; };
 		CDDDDDDD2222222233333333 /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDDDDDDD2222222233333333 /* QRScannerView.swift */; };
 		C1A10C012222222233333333 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = V1A10C012222222233333333 /* Localizable.strings */; };
 		C1A10C022222222233333333 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = V1A10C022222222233333333 /* InfoPlist.strings */; };
@@ -34,6 +35,7 @@
 		FBBBBBBB2222222233333333 /* SourcesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesModel.swift; sourceTree = "<group>"; };
 		FCCCCCCC2222222233333333 /* SourcesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesView.swift; sourceTree = "<group>"; };
 		F0E1C0DE2222222233333333 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
+		F0AB0A112222222233333333 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		FDDDDDDD2222222233333333 /* QRScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerView.swift; sourceTree = "<group>"; };
 		FEEEEEEE2222222233333333 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F1A10C112222222233333333 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -74,6 +76,7 @@
 				FBBBBBBB2222222233333333 /* SourcesModel.swift */,
 				FCCCCCCC2222222233333333 /* SourcesView.swift */,
 				F0E1C0DE2222222233333333 /* WelcomeView.swift */,
+				F0AB0A112222222233333333 /* AboutView.swift */,
 				FDDDDDDD2222222233333333 /* QRScannerView.swift */,
 				FEEEEEEE2222222233333333 /* Info.plist */,
 				V1A10C012222222233333333 /* Localizable.strings */,
@@ -209,6 +212,7 @@
 				CBBBBBBB2222222233333333 /* SourcesModel.swift in Sources */,
 				CCCCCCCC2222222233333333 /* SourcesView.swift in Sources */,
 				C0E1C0DE2222222233333333 /* WelcomeView.swift in Sources */,
+				C0AB0A112222222233333333 /* AboutView.swift in Sources */,
 				CDDDDDDD2222222233333333 /* QRScannerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -304,7 +308,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = 8HRBY99R96;
 				ENABLE_PREVIEWS = YES;
@@ -326,7 +330,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -401,7 +405,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = 8HRBY99R96;
 				ENABLE_PREVIEWS = YES;
@@ -423,7 +427,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",

@@ -63,8 +63,11 @@ with open(pbxproj_path, "w", encoding="utf-8") as f:
 print(f"==> Bumped iOS version: {curr_version} (Build {curr_build_str}) -> {new_version} (Build {new_build})")
 ' "$PBXPROJ" "$ARG_VERSION" "$ARG_BUILD"
 
-echo "==> Bundling the open texts (official builds; Polish texts are added with the access code)..."
+echo "==> Bundling the released open texts and Breviarium Romanum 1962..."
+# Latest GitHub releases, never a working checkout (the bundled versions are released ones).
+export OPEN_TEXTS=/nonexistent BREVIARY_1962=/nonexistent
 ./tools/fetch-bundled-package.sh --open-texts
+./tools/fetch-bundled-package.sh --breviary-1962
 
 echo "==> Building shared release framework for iOS..."
 ./gradlew :shared:linkReleaseFrameworkIosArm64

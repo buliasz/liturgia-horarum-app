@@ -17,7 +17,7 @@ DerivedData/
 /local/
 *.pepk
 /iosApp/iosApp/lh_base_u.*
-/app/src/main/assets/databases/lh_base_u.version
+/app/src/main/assets/databases/*.version
 
 # Access codes of private text repositories (tools/access-qr.sh)
 access-qr*.png

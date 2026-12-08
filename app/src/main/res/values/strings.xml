@@ -65,7 +65,10 @@
     <string name="remember_choice">Remember my choice</string>
     <string name="about_message">I dedicate this app to my father.\n\"Eternal rest grant unto him, O Lord…\"\n\nThe app is still being developed. If you notice any errors, please contact the author.</string>
     <string name="source_code_url" translatable="false">https://github.com/buliasz/liturgia-horarum-app</string>
+    <string name="licenses_url" translatable="false">https://github.com/buliasz/liturgia-horarum-app/blob/main/NOTICE</string>
     <string name="about_license">Copyright © 2019–2026 Bartlomiej Uliasz\n\nThis program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It comes with ABSOLUTELY NO WARRANTY.</string>
+    <string name="about_texts">Texts bundled with the app\n\nBreviary Prayer Book (open texts): an example text repository, not the official Liturgy of the Hours. Texts © their authors and translators, licensed under CC BY-SA 4.0 (Creative Commons Attribution-ShareAlike); the source of each text is listed in sources.yaml of github.com/buliasz/liturgia-horarum-texts.\n\nBreviarium Romanum 1962 (Latin): public-domain texts in the transcription of the Divinum Officium project (github.com/DivinumOfficium/divinum-officium), MIT License, Copyright (c) 2026 Divinum Officium. Not an official edition and not affiliated with the Divinum Officium Project.\n\nOther text sources added in the app are under their own licences.</string>
+    <string name="about_licenses">Licences</string>
     <string name="about_source_code">Source code</string>
     <string name="office_text_default_title">Liturgical text</string>
     <string name="button_return_label">Back</string>

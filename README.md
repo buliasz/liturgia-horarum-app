@@ -88,6 +88,55 @@ tools/content-tool/build/install/content-tool/bin/content-tool help
 For a private text repository, `tools/access-qr.sh <owner/repo> <name>` makes one person's access code
 as a QR code (see [docs/TEXT_REPOSITORY.md](docs/TEXT_REPOSITORY.md)).
 
+## Releases
+
+Version: one `versionName`/`MARKETING_VERSION` for Android and iOS (e.g. `1.0`, `1.0.1`); the
+Android `versionCode` and the iOS build number only grow. Tag the app repository `vX.Y.Z` with a
+GitHub Release (notes and the APK). Both release scripts bundle the latest *releases* of the open texts
+and of the Breviarium Romanum 1962 (never a working checkout).
+
+**Android** (Google Play and GitHub Releases, flavor `play`):
+
+```bash
+scripts/release-android.sh 1.0.1
+```
+
+It sets the version (iOS `MARKETING_VERSION` too), runs the tests and builds
+`app/build/outputs/bundle/playRelease/app-play-release.aab` (upload to Google Play; Play App Signing)
+and `build/release/liturgia-horarum-<version>.apk`. The upload key stays outside the repository, by
+default in `~/keys/liturgia-horarum-upload.jks` (alias `upload`) with its password in the macOS keychain:
+
+```bash
+security add-generic-password -a "$USER" -s liturgia-horarum-upload -w   # asks for the password
+mkdir -p ~/keys && chmod 700 ~/keys
+LH_PW="$(security find-generic-password -a "$USER" -s liturgia-horarum-upload -w)" \
+  keytool -genkeypair -v -keystore ~/keys/liturgia-horarum-upload.jks -alias upload \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=<your name>" -storepass:env LH_PW
+chmod 600 ~/keys/liturgia-horarum-upload.jks
+```
+
+The script reads the password from the keychain for each build. Elsewhere (or to override), set
+`lhReleaseStoreFile`, `lhReleaseStorePassword`, `lhReleaseKeyAlias` and `lhReleaseKeyPassword` in
+`~/.gradle/gradle.properties` or as `ORG_GRADLE_PROJECT_<name>` environment variables.
+
+Without them a `play` release build stops with an error (it is never signed with the debug key).
+
+**F-Droid** (flavor `fdroid`): only free software — the QR code scanner is ZXing Android Embedded
+instead of the Google code scanner; F-Droid builds and signs `assembleFdroidRelease` itself. Store texts
+and the icon are in `fastlane/metadata/android/`.
+
+**iOS** (App Store, team `8HRBY99R96`):
+
+```bash
+scripts/upload_to_app_store.sh 1.0.1
+```
+
+It sets the version and the next build number, bundles the texts, archives the app and uploads it to
+App Store Connect (signing in Xcode with your Apple account).
+
+Store listings and the answers for the store forms: [docs/store/STORE_LISTING.md](docs/store/STORE_LISTING.md).
+Privacy policy: [docs/PRIVACY.md](docs/PRIVACY.md).
+
 ## Licence
 
 GPL-3.0-or-later — see [LICENSE](LICENSE). The licence grants no rights to the app icon and name,

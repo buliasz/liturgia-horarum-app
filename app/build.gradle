@@ -4,6 +4,9 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
+def releaseSigningProperties = ['lhReleaseStoreFile', 'lhReleaseStorePassword', 'lhReleaseKeyAlias', 'lhReleaseKeyPassword']
+ext.releaseSigningReady = releaseSigningProperties.every { project.hasProperty(it) }
+
 android {
     compileSdkVersion 37
 
@@ -14,12 +17,38 @@ android {
         versionCode 1
         versionName "1.0"
     }
+    // Release signing: the upload key lives outside the repository. Set these in ~/.gradle/gradle.properties
+    // (or as ORG_GRADLE_PROJECT_<name> environment variables):
+    //   lhReleaseStoreFile, lhReleaseStorePassword, lhReleaseKeyAlias, lhReleaseKeyPassword
+    // Without them a release build fails instead of being signed with the debug key.
+    signingConfigs {
+        release {
+            if (releaseSigningReady) {
+                storeFile file(project.property('lhReleaseStoreFile'))
+                storePassword project.property('lhReleaseStorePassword')
+                keyAlias project.property('lhReleaseKeyAlias')
+                keyPassword project.property('lhReleaseKeyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.debug
+            if (releaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+    // play: Google Play and GitHub Releases (Google code scanner); fdroid: only free software (ZXing scanner).
+    flavorDimensions = ['store']
+    productFlavors {
+        play {
+            dimension 'store'
+        }
+        fdroid {
+            dimension 'store'
         }
     }
     buildFeatures {
@@ -67,6 +96,18 @@ def bundleBreviary1962 = tasks.register('bundleBreviary1962', Exec) {
 }
 tasks.named('preBuild') { dependsOn bundleOpenTexts, bundleBreviary1962 }
 
+// A release package without the upload key would be unsigned; stop early with a clear message. F-Droid builds
+// and signs the fdroid release itself, so fdroidRelease is exempt.
+gradle.taskGraph.whenReady { graph ->
+    def needsKey = graph.allTasks.any { t ->
+        t.project == project && t.name ==~ /(assemble|bundle|package)PlayRelease/
+    }
+    if (needsKey && !releaseSigningReady) {
+        throw new GradleException('Release signing is not configured: set lhReleaseStoreFile, lhReleaseStorePassword, ' +
+            'lhReleaseKeyAlias and lhReleaseKeyPassword in ~/.gradle/gradle.properties (see README, "Releases").')
+    }
+}
+
 dependencies {
     implementation project(':shared')
     implementation fileTree(dir: 'libs', include: ['*.jar'])
@@ -83,7 +124,8 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
     implementation 'androidx.compose.material:material-icons-extended'
-    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
+    playImplementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
+    fdroidImplementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
 }
 repositories {
