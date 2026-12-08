@@ -43,7 +43,6 @@
                 <data android:mimeType="application/x-zip-compressed" />
             </intent-filter>
         </activity>
-        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
         <activity android:name="io.github.buliasz.liturgiahorarum.ActivityTextContent" />
     </application>
 

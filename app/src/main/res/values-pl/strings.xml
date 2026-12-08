@@ -65,6 +65,8 @@
     <string name="remember_choice">Zapamiętaj wybór</string>
     <string name="about_message">Aplikację tę dedykuję mojemu tacie.\n\"Wieczny odpoczynek racz mu dać Panie...\"\n\nAplikacja jest w fazie rozwojowej. W razie zauważonych błędów proszę o kontakt z autorem.</string>
     <string name="about_license">Copyright © 2019–2026 Bartłomiej Uliasz\n\nTen program jest wolnym oprogramowaniem: możesz go rozpowszechniać i modyfikować na warunkach Powszechnej Licencji Publicznej GNU (GPL) w wersji 3 lub (według twojego wyboru) dowolnej późniejszej. Program jest rozpowszechniany BEZ JAKIEJKOLWIEK GWARANCJI.</string>
+    <string name="about_texts">Teksty wbudowane w aplikację\n\nModlitewnik brewiarzowy (teksty otwarte): przykładowe repozytorium tekstów, nie oficjalna Liturgia Godzin. Teksty © ich autorzy i tłumacze, na licencji CC BY-SA 4.0 (Creative Commons Uznanie autorstwa – Na tych samych warunkach); źródło każdego tekstu podaje plik sources.yaml w github.com/buliasz/liturgia-horarum-texts.\n\nBreviarium Romanum 1962 (łacina): teksty z domeny publicznej w transkrypcji projektu Divinum Officium (github.com/DivinumOfficium/divinum-officium), licencja MIT, Copyright (c) 2026 Divinum Officium. Nie jest to wydanie oficjalne ani wydanie projektu Divinum Officium.\n\nInne źródła tekstów dodane w aplikacji mają własne licencje.</string>
+    <string name="about_licenses">Licencje</string>
     <string name="about_source_code">Kod źródłowy</string>
     <string name="office_text_default_title">Tekst liturgiczny</string>
     <string name="button_return_label">Powrót</string>

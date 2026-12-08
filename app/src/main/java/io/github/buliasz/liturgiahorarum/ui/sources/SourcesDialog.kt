@@ -64,15 +64,6 @@ import io.github.buliasz.liturgiahorarum.R
 import io.github.buliasz.liturgiahorarum.shared.ContentSource
 import io.github.buliasz.liturgiahorarum.shared.SourceLink
 import io.github.buliasz.liturgiahorarum.ui.dialogs.SettingsSectionHeader
-import com.google.mlkit.vision.barcode.common.Barcode
-import android.os.Handler
-import android.os.Looper
-import com.google.android.gms.common.moduleinstall.InstallStatusListener
-import com.google.android.gms.common.moduleinstall.ModuleInstall
-import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
-import com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
 /** "Text source" screen: added sources, the active one, updates, adding from QR code / link / zip file. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,6 +74,12 @@ fun SourcesDialog(controller: SourcesController, onDismiss: () -> Unit) {
 
     var showingLinkInput by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf<SourcesController.Row?>(null) }
+
+    val scanQr = rememberQrScanner(controller) { text ->
+        val link = SourceLink.parse(text)
+        if (link != null) controller.pendingLink.value = link
+        else controller.error.value = context.getString(R.string.sources_error_bad_link)
+    }
 
     val zipPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) controller.importZip(context, uri)
@@ -152,13 +149,7 @@ fun SourcesDialog(controller: SourcesController, onDismiss: () -> Unit) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
-                                ActionRow(Icons.Default.QrCodeScanner, stringResource(R.string.sources_scan_qr)) {
-                                    scanQr(context, controller) { text ->
-                                        val link = SourceLink.parse(text)
-                                        if (link != null) controller.pendingLink.value = link
-                                        else controller.error.value = context.getString(R.string.sources_error_bad_link)
-                                    }
-                                }
+                                ActionRow(Icons.Default.QrCodeScanner, stringResource(R.string.sources_scan_qr)) { scanQr() }
                                 HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
                                 ActionRow(Icons.Default.Link, stringResource(R.string.sources_enter_link)) { showingLinkInput = true }
                                 HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
@@ -372,69 +363,4 @@ private fun clipboardLink(context: Context): String {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     val text = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
     return if (SourceLink.parse(text) != null) text.trim() else ""
-}
-
-/**
- * Scans a QR code with the Google code scanner. Its Play services module is downloaded on first use
- * (it is preinstalled only for apps installed from Google Play); failures are shown as an error.
- */
-private fun scanQr(context: Context, controller: SourcesController, onResult: (String) -> Unit) {
-    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
-    val scanner = GmsBarcodeScanning.getClient(context, options)
-    val modules = ModuleInstall.getClient(context)
-    fun fail() {
-        controller.busyMessage.value = null
-        controller.error.value = context.getString(R.string.sources_error_scanner)
-    }
-    fun start() {
-        scanner.startScan()
-            .addOnSuccessListener { barcode -> barcode.rawValue?.let(onResult) }
-            .addOnFailureListener { fail() }
-    }
-    modules.areModulesAvailable(scanner)
-        .addOnSuccessListener { availability ->
-            if (availability.areModulesAvailable()) {
-                start()
-                return@addOnSuccessListener
-            }
-            if (controller.busyMessage.value != null) return@addOnSuccessListener
-            controller.busyMessage.value = context.getString(R.string.sources_busy_scanner)
-            val listener = object : InstallStatusListener {
-                override fun onInstallStatusUpdated(update: ModuleInstallStatusUpdate) {
-                    when (update.installState) {
-                        ModuleInstallStatusUpdate.InstallState.STATE_COMPLETED -> {
-                            modules.unregisterListener(this)
-                            controller.busyMessage.value = null
-                            start()
-                        }
-                        ModuleInstallStatusUpdate.InstallState.STATE_FAILED,
-                        ModuleInstallStatusUpdate.InstallState.STATE_CANCELED -> {
-                            modules.unregisterListener(this)
-                            fail()
-                        }
-                        else -> {}
-                    }
-                }
-            }
-            // The download may wait for a network; do not block the screen for longer than a minute.
-            Handler(Looper.getMainLooper()).postDelayed({
-                if (controller.busyMessage.value == context.getString(R.string.sources_busy_scanner)) {
-                    modules.unregisterListener(listener)
-                    fail()
-                }
-            }, 60_000)
-            modules.installModules(ModuleInstallRequest.newBuilder().addApi(scanner).setListener(listener).build())
-                .addOnSuccessListener { response ->
-                    if (response.areModulesAlreadyInstalled()) {
-                        modules.unregisterListener(listener)
-                        controller.busyMessage.value = null
-                        start()
-                    }
-                }
-                .addOnFailureListener {
-                    modules.unregisterListener(listener)
-                    fail()
-                }
-        }
-        .addOnFailureListener { fail() }
 }

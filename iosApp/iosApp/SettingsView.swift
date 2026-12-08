@@ -58,6 +58,10 @@ struct SettingsView: View {
                         }
                     }
                 }
+
+                Section {
+                    NavigationLink("About") { AboutView() }
+                }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
