@@ -174,7 +174,7 @@ internal open class SetupString(protected val data: DoData) {
     }
 
     /** process_conditional_lines */
-    private fun processConditionalLines(lines: List<String>): List<String> {
+    protected fun processConditionalLines(lines: List<String>): List<String> {
         val affirmative = 1
         val notYet = 0
         val dummy = 2
@@ -357,7 +357,47 @@ internal open class SetupString(protected val data: DoData) {
     }
 
     /** do_inclusion_substitutions: `s/a/b/flags` replacements and line selections (`3`, `2-4`, `!1`). */
-    private fun inclusionSubstitutions(input: String, subs: String): String {
+    /** The replacement part of a Perl s/// (a double-quoted string): \\n, \\t, \\u, \\l, $1, ${1} and $&. */
+    private fun perlReplacement(template: String, m: MatchResult): String {
+        val out = StringBuilder()
+        var caseNext = ' '
+        fun put(str: String) {
+            if (str.isEmpty()) return
+            when (caseNext) {
+                'u' -> out.append(str.substring(0, 1).uppercase()).append(str.substring(1))
+                'l' -> out.append(str.substring(0, 1).lowercase()).append(str.substring(1))
+                else -> out.append(str)
+            }
+            caseNext = ' '
+        }
+        var i = 0
+        while (i < template.length) {
+            val c = template[i]
+            if (c == '\\' && i + 1 < template.length) {
+                when (val n = template[i + 1]) {
+                    'n' -> put("\n")
+                    't' -> put("\t")
+                    'u', 'l' -> caseNext = n
+                    else -> put(n.toString())
+                }
+                i += 2
+            } else if (c == '$' && i + 1 < template.length) {
+                val g = Regex("^(?:\\{(\\d+)\\}|(\\d+)|(&))").find(template.substring(i + 1))
+                if (g != null) {
+                    val idx = g.groupValues[1].ifEmpty { g.groupValues[2] }
+                    put(if (g.groupValues[3].isNotEmpty()) m.value else m.groups[idx.toInt()]?.value ?: "")
+                    i += 1 + g.value.length
+                } else {
+                    put("$"); i++
+                }
+            } else {
+                put(c.toString()); i++
+            }
+        }
+        return out.toString()
+    }
+
+    protected fun inclusionSubstitutions(input: String, subs: String): String {
         var text = input
         val directive = Regex("(?:s/([^/]*)/([^/]*)/([gism]*))|(?:(!?)(\\d+)(-(\\d+))?)")
         for (m in directive.findAll(subs)) {
@@ -380,8 +420,9 @@ internal open class SetupString(protected val data: DoData) {
                     if ('m' in flags) add(RegexOption.MULTILINE)
                 }
                 val regex = runCatching { Regex(m.groupValues[1], options) }.getOrNull() ?: continue
-                val replacement = m.groupValues[2].replace(Regex("\\$\\{(\\d+)\\}"), "\\$$1")
-                text = if ('g' in flags) regex.replace(text, replacement) else regex.replaceFirst(text, replacement)
+                val template = m.groupValues[2]
+                text = if ('g' in flags) regex.replace(text) { perlReplacement(template, it) }
+                else regex.find(text)?.let { r -> text.replaceRange(r.range, perlReplacement(template, r)) } ?: text
             }
         }
         return text

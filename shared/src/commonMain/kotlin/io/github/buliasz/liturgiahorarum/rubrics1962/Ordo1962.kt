@@ -27,6 +27,9 @@ data class DayOrdo(
 class Breviary1962Calendar(private val data: DoData) {
     /** The ordo of a date (Gregorian year, month 1-12, day). */
     fun ordo(year: Int, month: Int, day: Int): DayOrdo = Ordo1962(data).ordo(year, month, day)
+
+    /** The text of an hour on a date (Latin). */
+    fun hour(year: Int, month: Int, day: Int, hour: Hour1962): HourText = Hours1962(data).hour(year, month, day, hour)
 }
 
 /**
@@ -35,36 +38,38 @@ class Breviary1962Calendar(private val data: DoData) {
  * the version "Rubrics 1960 - 1960" and the general calendar. Branches of other versions are left out; the order of
  * the remaining conditions follows the Perl code, so that the results stay identical.
  */
-internal class Ordo1962(data: DoData) : SetupString(data) {
-    private val directorium = Directorium(data)
+internal open class Ordo1962(data: DoData) : SetupString(data) {
+    protected val directorium = Directorium(data)
 
     // State of the Perl code (globals of horascommon.pl).
-    private var rank = 0.0
-    private var comrank = 0.0
-    private var communetype = ""
-    private var tname = ""
-    private var sname = ""
-    private var sanctoraloffice = false
-    private var trank = mutableListOf<String>()
-    private var srank = mutableListOf<String>()
-    private var trankS = ""
-    private var commemoentries = mutableListOf<String>()
-    private var tempora: Map<String, String> = emptyMap()
-    private var saint: Map<String, String> = emptyMap()
-    private var scriptura = ""
-    private var laudesonly = ""
-    private var transfervigil = ""
-    private var vespera = 0
-    private var cvespera = 0
-    private var tvesp = 0
-    private var svesp = 0
-    private val tomorrowname = mutableListOf("", "", "", "")
+    /** $C10 of precedence(): the variant of the office of Our Lady on Saturday for the season. */
+    protected var c10 = "C10"
+    protected var rank = 0.0
+    protected var comrank = 0.0
+    protected var communetype = ""
+    protected var tname = ""
+    protected var sname = ""
+    protected var sanctoraloffice = false
+    protected var trank = mutableListOf<String>()
+    protected var srank = mutableListOf<String>()
+    protected var trankS = ""
+    protected var commemoentries = mutableListOf<String>()
+    protected var tempora: Map<String, String> = emptyMap()
+    protected var saint: Map<String, String> = emptyMap()
+    protected var scriptura = ""
+    protected var laudesonly = ""
+    protected var transfervigil = ""
+    protected var vespera = 0
+    protected var cvespera = 0
+    protected var tvesp = 0
+    protected var svesp = 0
+    protected val tomorrowname = mutableListOf("", "", "", "")
 
-    private var cwinner = ""
-    private var crank = 0.0
-    private var ccommemoentries = mutableListOf<String>()
+    protected var cwinner = ""
+    protected var crank = 0.0
+    protected var ccommemoentries = mutableListOf<String>()
 
-    private fun MutableList<String>.at(i: Int): String = getOrElse(i) { "" }
+    protected fun MutableList<String>.at(i: Int): String = getOrElse(i) { "" }
     private fun MutableList<String>.n(i: Int): Double = num(getOrNull(i))
     private fun MutableList<String>.set2(value: Double) {
         while (size < 3) add("")
@@ -72,8 +77,8 @@ internal class Ordo1962(data: DoData) : SetupString(data) {
     }
     private fun fmt(d: Double): String = if (d == d.toLong().toDouble()) d.toLong().toString() else d.toString()
     private fun ranks(s: String?): MutableList<String> = perlSplit(s, ";;").toMutableList()
-    private fun String.has(p: String) = rx(p).containsMatchIn(this)
-    private fun String.hasCs(p: String) = rxCs(p).containsMatchIn(this)
+    protected fun String.has(p: String) = rx(p).containsMatchIn(this)
+    protected fun String.hasCs(p: String) = rxCs(p).containsMatchIn(this)
 
     /** The ordo of one date. A new instance is needed for every date. */
     fun ordo(y: Int, m: Int, d: Int): DayOrdo {
@@ -82,6 +87,7 @@ internal class Ordo1962(data: DoData) : SetupString(data) {
         day = d
         dayofweek = DoDate.dayOfWeek(day, month, year)
         setDayname()
+        c10 = c10For(dayname[0])
         hora = "Laudes"
         occurrence(false)
         winnerSections = officestring(LATIN, winner)
@@ -105,7 +111,16 @@ internal class Ordo1962(data: DoData) : SetupString(data) {
         )
     }
 
-    private fun setDayname() {
+    /** The C10 variant of precedence(). */
+    protected fun c10For(week: String): String = "C10" + when {
+        week.has("Adv") -> "a"
+        month == 1 || (month == 2 && day == 1) -> "b"
+        week.has("(Epi|Quad)") -> "c"
+        week.has("Pasc") -> "Pasc"
+        else -> ""
+    }
+
+    protected fun setDayname() {
         dayname.clear()
         dayname.addAll(listOf(DoDate.week(day, month, year), "", "", ""))
     }
@@ -114,7 +129,7 @@ internal class Ordo1962(data: DoData) : SetupString(data) {
 
     private fun sancti(x: String) = if (x.isNotEmpty() && !x.has("tempora")) "Sancti/$x" else if (x.isNotEmpty()) "Tempora/" + x.replace("Tempora/", "") else x
 
-    private fun occurrence(tomorrow: Boolean) {
+    protected fun occurrence(tomorrow: Boolean) {
         var transfer = ""
         var tempTransfer: String
         var transfered = ""
@@ -325,9 +340,9 @@ internal class Ordo1962(data: DoData) : SetupString(data) {
                 commemoratio = tname
                 comrank = trank.n(2)
             }
-            trankS = "Sanctæ Mariæ Sabbato;;Simplex;;1.3;;vide C10"
+            trankS = "Sanctæ Mariæ Sabbato;;Simplex;;1.3;;vide $c10"
             tempora = tempora + ("Rank" to trankS)
-            tname = "Commune/C10.txt"
+            tname = "Commune/$c10.txt"
             trank = ranks(trankS)
         }
 
@@ -531,12 +546,12 @@ internal class Ordo1962(data: DoData) : SetupString(data) {
 
     // ---- concurrence --------------------------------------------------------------------------------
 
-    private fun txt(commemo: String) = if (!latinFileExistsExact(commemo) && !commemo.has("txt$")) "$commemo.txt" else commemo
+    protected fun txt(commemo: String) = if (!latinFileExistsExact(commemo) && !commemo.has("txt$")) "$commemo.txt" else commemo
 
     /** `-e "$datafolder/Latin/$commemo"`: the name as given is a file (only names with `.txt` are). */
-    private fun latinFileExistsExact(name: String) = name.endsWith(".txt") && latinFileExists(name)
+    protected fun latinFileExistsExact(name: String) = name.endsWith(".txt") && latinFileExists(name)
 
-    private fun concurrence() {
+    protected fun concurrence() {
         occurrence(true)
         cwinner = winner
         crank = rank

@@ -9,13 +9,13 @@ package io.github.buliasz.liturgiahorarum.rubrics1962
  * transfers of the temporal cycle (Tabulae/Tempora). Only the general calendar (no diocese) is supported.
  */
 internal class Directorium(private val data: DoData) {
-    private class Version(val kalendar: String, val transfer: String, val base: String?, val tbase: String?)
+    private class Version(val kalendar: String, val transfer: String, val stransfer: String, val base: String?, val tbase: String?)
 
     private val versions: Map<String, Version> by lazy {
         lines(data.table("data") ?: error("Tabulae/data.txt is missing")).drop(1).mapNotNull { line ->
             val f = line.split(',')
             if (f.size < 3) null
-            else f[0] to Version(f[1], f[2], f.getOrNull(4)?.trim()?.ifEmpty { null }, f.getOrNull(5)?.trim()?.ifEmpty { null })
+            else f[0] to Version(f[1], f[2], f.getOrNull(3)?.trim() ?: "", f.getOrNull(4)?.trim()?.ifEmpty { null }, f.getOrNull(5)?.trim()?.ifEmpty { null })
         }.toMap()
     }
     private val cache = mutableMapOf<String, Map<String, String>>()
@@ -57,23 +57,24 @@ internal class Directorium(private val data: DoData) {
         }
     }
 
-    private fun transfers(version: String, year: Int): Map<String, String> = cache.getOrPut("transfer:$version:$year") {
+    private fun transfers(version: String, year: Int, type: String = "Transfer"): Map<String, String> = cache.getOrPut("$type:$version:$year") {
         val leap = DoDate.leapYear(year)
         val (ed, em) = DoDate.easter(year)
         var easter = em * 100 + ed
         val letter = (easter - 319 + if (em == 4) 1 else 0).mod(7)
         val letters = "abcdefg"
         val lines = mutableListOf<String>()
-        lines += transferFile(letters[letter].toString(), if (leap) 1 else 0, "Transfer")
-        lines += transferFile(easter.toString(), if (leap) 1 else 0, "Transfer")
+        lines += transferFile(letters[letter].toString(), if (leap) 1 else 0, type)
+        lines += transferFile(easter.toString(), if (leap) 1 else 0, type)
         if (leap) {
-            lines += transferFile("${easter}bis", 0, "Transfer")
+            lines += transferFile("${easter}bis", 0, type)
             easter++
             if (easter == 332) easter = 401
-            lines += transferFile(letters[(letter - 6).mod(7)].toString(), 2, "Transfer")
-            lines += transferFile(easter.toString(), 2, "Transfer")
+            lines += transferFile(letters[(letter - 6).mod(7)].toString(), 2, type)
+            lines += transferFile(easter.toString(), 2, type)
         }
-        val pattern = Regex("\\b${Regex.escape(version(version).transfer)}\\b")
+        val v = version(version)
+        val pattern = Regex("\\b${Regex.escape(if (type == "Stransfer") v.stransfer else v.transfer)}\\b")
         buildMap {
             for (l in lines) {
                 val (line, ver) = l.split(Regex("\\s*;;\\s*")).let { it[0] to it.getOrNull(1) }
@@ -86,11 +87,12 @@ internal class Directorium(private val data: DoData) {
         }
     }
 
-    /** get_from_directorium: [subject] is kalendar, transfer or tempora. */
+    /** get_from_directorium: [subject] is kalendar, transfer, stransfer or tempora. */
     fun get(subject: String, version: String, key: String, year: Int = 0): String {
         val table = when (subject) {
             "kalendar" -> kalendar(version)
             "transfer" -> transfers(version, year)
+            "stransfer" -> transfers(version, year, "Stransfer")
             "tempora" -> tempora(version)
             else -> error(subject)
         }
