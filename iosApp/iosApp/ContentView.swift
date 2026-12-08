@@ -34,7 +34,7 @@ struct ContentView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 14) {
-                        if !viewModel.hasContent {
+                        if !viewModel.hasContent && viewModel.breviary1962 == nil {
                             Button {
                                 viewModel.showSources()
                             } label: {
@@ -69,6 +69,12 @@ struct ContentView: View {
                             .padding(.horizontal, 14)
                             .frame(minHeight: 52)
 
+                            if viewModel.breviary1962 != nil {
+                                if let office = viewModel.office1962 {
+                                    Divider().padding(.leading, 14)
+                                    office1962Summary(office)
+                                }
+                            } else {
                             Divider().padding(.leading, 14)
 
                             DayFeastSelectorCard(
@@ -89,11 +95,15 @@ struct ContentView: View {
                                     onTap: { showingEveningFeastPicker = true }
                                 )
                             }
+                            }
 
                         }
                         .background(Color(UIColor.secondarySystemGroupedBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
 
+                        if viewModel.breviary1962 != nil {
+                            hours1962(current: isToday ? Self.currentHour1962(at: timeline.date) : nil)
+                        } else {
                         VStack(alignment: .leading, spacing: 8) {
                             officeGroup {
                                 LiturgyButton(title: "Invitatory", subtitle: "At the start of the day", design: viewModel.fontDesign) {
@@ -157,6 +167,7 @@ struct ContentView: View {
                             }
                         }
                         }
+                        }
                         .padding(.horizontal, 16)
                         .padding(.top, 10)
                         .padding(.bottom, 20)
@@ -173,7 +184,7 @@ struct ContentView: View {
                         scrollToCurrentOffice(proxy, isToday: nowToday, office: currentOffice)
                     }
                 }
-                .navigationTitle("Breviary")
+                .navigationTitle(viewModel.breviary1962 != nil ? Text(verbatim: "Breviarium Romanum") : Text("Breviary"))
                 .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Today") {
@@ -183,6 +194,7 @@ struct ContentView: View {
                 }
                 
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    if viewModel.breviary1962 == nil {
                     Button {
                         exportStartDate = viewModel.selectedDate
                         exportEndDate = viewModel.selectedDate
@@ -192,6 +204,7 @@ struct ContentView: View {
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .accessibilityLabel("Export a date range to an EPUB file")
+                    }
 
                     Button {
                         viewModel.showingSettings = true
@@ -230,7 +243,8 @@ struct ContentView: View {
             .fullScreenCover(isPresented: $viewModel.showingWelcome) {
                 WelcomeView(
                     design: viewModel.fontDesign,
-                    onOpenEdition: viewModel.hasContent ? { viewModel.finishWelcome() } : nil,
+                    onBreviary1962: viewModel.bundled1962Source != nil ? { viewModel.chooseBreviary1962() } : nil,
+                    onOpenEdition: viewModel.hasContent && viewModel.breviary1962 == nil ? { viewModel.finishWelcome() } : nil,
                     onOwnSource: { viewModel.finishWelcome(openSources: true) }
                 )
             }
@@ -410,6 +424,64 @@ struct ContentView: View {
 
     private var epubRangeIsInvalid: Bool {
         Calendar.current.compare(exportStartDate, to: exportEndDate, toGranularity: .day) == .orderedDescending
+    }
+
+    /// The hour of the Breviarium Romanum 1962 highlighted at a time of day.
+    private static func currentHour1962(at date: Date) -> Hour1962 {
+        switch Calendar.current.component(.hour, from: date) {
+        case ..<7: return .laudes
+        case 7..<9: return .prima
+        case 9..<12: return .tertia
+        case 12..<15: return .sexta
+        case 15..<17: return .nona
+        case 17..<20: return .vespera
+        default: return .completorium
+        }
+    }
+
+    /// The office of the day: its name and class, and its commemorations (Latin, as in the breviary).
+    private func office1962Summary(_ office: Office1962) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Office of the day")
+                .font(.system(.caption, design: viewModel.fontDesign))
+                .foregroundColor(.secondary)
+            Text(verbatim: office.headline)
+                .font(.system(.body, design: viewModel.fontDesign))
+            ForEach(office.commemorations, id: \.self) { name in
+                Text(verbatim: "Commemoratio: \(name)")
+                    .font(.system(.subheadline, design: viewModel.fontDesign))
+                    .foregroundColor(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    /// The eight hours of the Breviarium Romanum, with their Latin names.
+    private func hours1962(current: Hour1962?) -> some View {
+        let groups: [[Hour1962]] = [
+            [.matutinum, .laudes],
+            [.prima, .tertia, .sexta, .nona],
+            [.vespera, .completorium],
+        ]
+        return VStack(alignment: .leading, spacing: 8) {
+            ForEach(groups.indices, id: \.self) { g in
+                officeGroup {
+                    ForEach(groups[g].indices, id: \.self) { i in
+                        let hour = groups[g][i]
+                        if i > 0 { Divider().padding(.leading, 14) }
+                        LiturgyButton(
+                            title: LocalizedStringKey(hour.latinName),
+                            isCurrent: hour == current,
+                            design: viewModel.fontDesign
+                        ) {
+                            viewModel.loadHour1962(hour)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static func currentOffice(at date: Date) -> String {

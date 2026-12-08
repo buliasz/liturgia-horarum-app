@@ -9,6 +9,10 @@ import sharedKit
 class LiturgyViewModel: ObservableObject {
     private var content: OpenContentDatabase
     private var service: LiturgyService
+    /// The Breviarium Romanum 1962 engine, when the active package is that breviary.
+    private(set) var breviary1962: Breviary1962Service? = nil
+    /// The office of the selected day in the Breviarium Romanum 1962.
+    @Published var office1962: Office1962? = nil
     let settings: SharedSettings
     private let packageManager: ContentPackageManager
     /// Text sources screen; created at the end of init.
@@ -76,6 +80,7 @@ class LiturgyViewModel: ObservableObject {
         self.settings = s
         self.content = content
         self.service = LiturgyService(database: content.database, settings: s)
+        self.breviary1962 = service.isBreviary1962 ? Breviary1962Service(database: content.database, settings: s) : nil
         self.packageManager = ContentPackageManager(storage: DriverFactory(), settings: s, secrets: KeychainSecretStore())
         self.textZoom = Int(s.textZoom)
         
@@ -116,6 +121,7 @@ class LiturgyViewModel: ObservableObject {
         content.close()
         content = OpenContentDatabase(factory: DriverFactory(), settings: settings)
         service = LiturgyService(database: content.database, settings: settings)
+        breviary1962 = service.isBreviary1962 ? Breviary1962Service(database: content.database, settings: settings) : nil
         objectWillChange.send()
         refreshDayFeasts()
     }
@@ -150,6 +156,27 @@ class LiturgyViewModel: ObservableObject {
         settings.welcomeShown = true
         showingWelcome = false
         if openSources { showSources(otherSheetsClosed: true) }
+    }
+
+    /// The bundled Breviarium Romanum 1962 source, when the build ships it.
+    var bundled1962Source: String? { settings.bundled1962OriginId }
+
+    /// The welcome screen's choice of the Breviarium Romanum 1962: it becomes the active source.
+    func chooseBreviary1962() {
+        guard let source = bundled1962Source else { return finishWelcome() }
+        finishWelcome()
+        if settings.contentSourceId != source {
+            settings.contentSourceId = source
+            reloadContent()
+        }
+    }
+
+    /// Opens an hour of the Breviarium Romanum 1962 on the selected day.
+    func loadHour1962(_ hour: Hour1962) {
+        guard let breviary = breviary1962 else { return }
+        let result = breviary.generate(date: getLocalDate(from: selectedDate), hour: hour)
+        currentOfficeTitle = hour.latinName
+        handleResult(result)
     }
 
     /// A deep link (`liturgiahorarum://source?...`) or a `.zip` file opened with the app.
@@ -189,6 +216,10 @@ class LiturgyViewModel: ObservableObject {
     
     func refreshDayFeasts() {
         let date = getLocalDate(from: selectedDate)
+        if let breviary = breviary1962 {
+            office1962 = breviary.office(date: date)
+            return
+        }
         let tomorrow = date.plusDays(days: 1)
         
         let todayFeasts = service.getDaytimeFeasts(date: date)

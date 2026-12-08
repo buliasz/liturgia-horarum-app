@@ -13,6 +13,7 @@ import kotlinx.datetime.Clock
 import io.github.buliasz.liturgiahorarum.shared.CONTENT_SCHEMA_VERSION
 import io.github.buliasz.liturgiahorarum.shared.ContentSource
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
+import io.github.buliasz.liturgiahorarum.shared.PackageEngine
 import io.github.buliasz.liturgiahorarum.shared.SharedSettings
 import okio.FileSystem
 import okio.Path.Companion.toPath
@@ -20,6 +21,12 @@ import okio.Path.Companion.toPath
 expect class DriverFactory : PackageStorage {
     /** Opens the package shipped with the app, installing it first when it is missing or outdated. */
     fun openBundledPackage(): SqlDriver
+
+    /**
+     * Installs a further package shipped with the app (`<name>.db`, such as [BUNDLED_1962_NAME]) in the packages
+     * directory, refreshing it when the app ships another version. False when the build does not ship it.
+     */
+    fun installBundledFile(name: String): Boolean
 }
 
 fun createDatabase(driver: SqlDriver): AppDatabase {
@@ -41,6 +48,15 @@ fun openContentDriver(factory: DriverFactory, settings: SharedSettings): SqlDriv
     } catch (_: Exception) {
         // The bundled package stays available as itself.
     }
+    try {
+        if (factory.installBundledFile(BUNDLED_1962_NAME)) {
+            adoptBundledPackage(factory, { factory.openDatabase("$BUNDLED_1962_NAME.db") }, settings, slot = BundledSlot.BREVIARY_1962)
+        } else {
+            settings.bundled1962OriginId = null
+        }
+    } catch (_: Exception) {
+        // The app goes on without it.
+    }
     val source = ContentSource.fromId(settings.contentSourceId)
     if (source != ContentSource.Bundled) {
         val file = settings.sources.takeIf { it.contains(source) }?.get(source)?.databaseFile
@@ -51,9 +67,7 @@ fun openContentDriver(factory: DriverFactory, settings: SharedSettings): SqlDriv
                 upgradeContentSchema(driver)
                 val database = AppDatabase(driver)
                 val schema = database.appDatabaseQueries.getPackInfo(PackInfoKeys.SCHEMA_VERSION).executeAsOneOrNull()?.value_
-                if ((schema == null || schema.toIntOrNull() == CONTENT_SCHEMA_VERSION) &&
-                    database.appDatabaseQueries.getAllLabels().executeAsList().isNotEmpty()
-                ) {
+                if ((schema == null || schema.toIntOrNull() == CONTENT_SCHEMA_VERSION) && hasPackageContent(database)) {
                     return driver
                 }
             } catch (_: Exception) {
@@ -73,6 +87,49 @@ fun openContentDriver(factory: DriverFactory, settings: SharedSettings): SqlDriv
 /** File name of the bundled package in the packages directory (see the platform `openBundledPackage`). */
 internal const val BUNDLED_PACKAGE_FILE = "lh_base_u.db"
 
+/** Name of the second bundled package, the Breviarium Romanum 1962 (`br1962.db`, see [DriverFactory.installBundledFile]). */
+const val BUNDLED_1962_NAME = "br1962"
+
+/** The engine of a package (PackInfo `package.engine`; none: the Liturgy of the Hours). */
+fun packageEngine(database: AppDatabase): String =
+    database.appDatabaseQueries.getPackInfo(PackInfoKeys.ENGINE).executeAsOneOrNull()?.value_ ?: PackageEngine.LITURGY_OF_THE_HOURS
+
+/** Whether a package holds the content its engine needs: labels, or the data files of the Breviarium Romanum 1962. */
+internal fun hasPackageContent(database: AppDatabase): Boolean = when (packageEngine(database)) {
+    PackageEngine.LITURGY_OF_THE_HOURS -> database.appDatabaseQueries.getAllLabels().executeAsList().isNotEmpty()
+    PackageEngine.RUBRICS_1962 -> database.breviary1962Queries.countDoSections().executeAsOne() > 0
+    else -> false
+}
+
+/**
+ * Where a bundled package is registered: the file it is copied from, the settings that remember its origin and the
+ * version last registered, and whether it becomes active when the bundled package was the active source.
+ */
+internal class BundledSlot(
+    val file: String,
+    val copyPrefix: String,
+    val origin: (SharedSettings) -> String?,
+    val setOrigin: (SharedSettings, String?) -> Unit,
+    val adoptedVersion: (SharedSettings) -> String?,
+    val setAdoptedVersion: (SharedSettings, String?) -> Unit,
+    val activates: Boolean,
+) {
+    companion object {
+        val MAIN = BundledSlot(
+            BUNDLED_PACKAGE_FILE, "pkg-bundled-",
+            { it.bundledOriginId }, { s, v -> s.bundledOriginId = v },
+            { it.bundledAdoptedVersion }, { s, v -> s.bundledAdoptedVersion = v },
+            activates = true,
+        )
+        val BREVIARY_1962 = BundledSlot(
+            "$BUNDLED_1962_NAME.db", "pkg-bundled-1962-",
+            { it.bundled1962OriginId }, { s, v -> s.bundled1962OriginId = v },
+            { it.bundled1962AdoptedVersion }, { s, v -> s.bundled1962AdoptedVersion = v },
+            activates = false,
+        )
+    }
+}
+
 /**
  * Registers the bundled package as installed from the GitHub repository it names (`package.repository`), as if
  * its version had been downloaded from there, so that the releases of the repository update the texts. Done once
@@ -85,6 +142,7 @@ internal fun adoptBundledPackage(
     settings: SharedSettings,
     fileSystem: FileSystem = FileSystem.SYSTEM,
     now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    slot: BundledSlot = BundledSlot.MAIN,
 ) {
     val info = openBundled().let { driver ->
         try {
@@ -98,19 +156,19 @@ internal fun adoptBundledPackage(
     val origin = info[PackInfoKeys.REPOSITORY]?.let { SourceLink.parse(it)?.source }
     val version = info[PackInfoKeys.PACKAGE_VERSION]
     if (origin == null || version.isNullOrBlank()) {
-        settings.bundledOriginId = null
+        slot.setOrigin(settings, null)
         return
     }
-    settings.bundledOriginId = origin.id
-    if (settings.bundledAdoptedVersion == version) return
+    slot.setOrigin(settings, origin.id)
+    if (slot.adoptedVersion(settings) == version) return
 
     val registry = settings.sources
     val current = if (registry.contains(origin)) registry.get(origin) else null
     if (current?.databaseFile == null || !sameVersion(current.version, version)) {
         val dir = storage.packagesDirectory.toPath()
         val stamp = now()
-        val fileName = "pkg-bundled-$stamp.db"
-        fileSystem.copy(dir / BUNDLED_PACKAGE_FILE, dir / fileName)
+        val fileName = "${slot.copyPrefix}$stamp.db"
+        fileSystem.copy(dir / slot.file, dir / fileName)
         registry.put(
             InstalledSource(
                 source = origin,
@@ -126,8 +184,8 @@ internal fun adoptBundledPackage(
             )
         )
     }
-    if (settings.contentSourceId == ContentSource.Bundled.id) settings.contentSourceId = origin.id
-    settings.bundledAdoptedVersion = version
+    if (slot.activates && settings.contentSourceId == ContentSource.Bundled.id) settings.contentSourceId = origin.id
+    slot.setAdoptedVersion(settings, version)
 }
 
 /** The open database of the active content package; [close] it before opening another one (used by iOS). */

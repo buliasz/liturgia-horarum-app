@@ -3,9 +3,10 @@
 
 import SwiftUI
 
-/// First run: the choice of a text source. `onOpenEdition` is nil when the build has no bundled texts.
+/// First run: the choice of a text source. `onBreviary1962` and `onOpenEdition` are nil when the build does not ship that package.
 struct WelcomeView: View {
     let design: Font.Design
+    let onBreviary1962: (() -> Void)?
     let onOpenEdition: (() -> Void)?
     let onOwnSource: () -> Void
 
@@ -16,6 +17,14 @@ struct WelcomeView: View {
                     .font(.system(.largeTitle, design: design).bold())
                 Text("The official translations of the Liturgy of the Hours are protected by copyright, so this app does not include them. Choose where the texts should come from:")
                     .font(.system(.body, design: design))
+                if let onBreviary1962 {
+                    choice(
+                        icon: "building.columns",
+                        title: "Breviarium Romanum 1962 (Latin)",
+                        text: "The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin. Texts of the Divinum Officium project.",
+                        action: onBreviary1962
+                    )
+                }
                 if let onOpenEdition {
                     choice(
                         icon: "book",

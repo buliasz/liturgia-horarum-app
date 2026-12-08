@@ -30,6 +30,12 @@ class Breviary1962Calendar(private val data: DoData) {
 
     /** The text of an hour on a date (Latin). */
     fun hour(year: Int, month: Int, day: Int, hour: Hour1962): HourText = Hours1962(data).hour(year, month, day, hour)
+
+    /** The name of the office of a data file (`Sancti/12-08.txt`): the first field of its [Rank]. */
+    fun officeName(file: String): String {
+        val reader = object : SetupString(data) {}
+        return (reader.setupstring(SetupString.LATIN, file)["Rank"] ?: "").substringBefore(";;").trim()
+    }
 }
 
 /**

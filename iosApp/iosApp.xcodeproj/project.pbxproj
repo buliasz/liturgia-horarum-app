@@ -191,7 +191,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "SRC=\"$SRCROOT/../app/src/main/assets/databases/lh_base_u.db\"\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n# The bundled content package is optional and shared with Android (see tools/fetch-bundled-package.sh).\nif [ -f \"$SRC\" ]; then\n  cp \"$SRC\" \"$DEST/lh_base_u.db\"\n  cp \"${SRC%.db}.version\" \"$DEST/lh_base_u.version\"\nelse\n  rm -f \"$DEST/lh_base_u.db\" \"$DEST/lh_base_u.version\"\n  echo \"No bundled content package: the app starts without texts.\"\nfi\n";
+			shellScript = "SRC=\"$SRCROOT/../app/src/main/assets/databases/lh_base_u.db\"\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n# The bundled content package is optional and shared with Android (see tools/fetch-bundled-package.sh).\nif [ -f \"$SRC\" ]; then\n  cp \"$SRC\" \"$DEST/lh_base_u.db\"\n  cp \"${SRC%.db}.version\" \"$DEST/lh_base_u.version\"\nelse\n  rm -f \"$DEST/lh_base_u.db\" \"$DEST/lh_base_u.version\"\n  echo \"No bundled content package: the app starts without texts.\"\nfi\n# The second bundled package, the Breviarium Romanum 1962 (optional too).\nSRC1962=\"$SRCROOT/../app/src/main/assets/databases/br1962.db\"\nif [ -f \"$SRC1962\" ]; then\n  cp \"$SRC1962\" \"$DEST/br1962.db\"\n  cp \"${SRC1962%.db}.version\" \"$DEST/br1962.version\"\nelse\n  rm -f \"$DEST/br1962.db\" \"$DEST/br1962.version\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

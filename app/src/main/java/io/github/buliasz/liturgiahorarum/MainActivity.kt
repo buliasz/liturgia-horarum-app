@@ -16,6 +16,7 @@ import io.github.buliasz.liturgiahorarum.db.openContentDatabase
 import io.github.buliasz.liturgiahorarum.shared.LiturgyService
 import io.github.buliasz.liturgiahorarum.shared.SharedSettings
 import io.github.buliasz.liturgiahorarum.shared.SharedText
+import io.github.buliasz.liturgiahorarum.rubrics1962.Breviary1962Service
 import io.github.buliasz.liturgiahorarum.ui.LiturgiaHorarumTheme
 import io.github.buliasz.liturgiahorarum.ui.LiturgyViewModel
 import io.github.buliasz.liturgiahorarum.ui.MainScreen
@@ -39,7 +40,8 @@ class MainActivity : ComponentActivity() {
         liturgyService = LiturgyService(database, settings)
 
         val packageManager = ContentPackageManager(factory, settings, AndroidSecretStore(this))
-        viewModel = LiturgyViewModel(liturgyService, settings, packageManager)
+        val breviary1962 = if (liturgyService.isBreviary1962) Breviary1962Service(database, settings) else null
+        viewModel = LiturgyViewModel(liturgyService, settings, packageManager, breviary1962)
         if (savedInstanceState == null) handleViewIntent(intent)
 
         if (savedInstanceState != null) {

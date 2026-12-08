@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AddLink
+import androidx.compose.material.icons.filled.Church
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -40,11 +41,16 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.buliasz.liturgiahorarum.R
 
 /**
- * First run: the choice of a text source. [onOpenEdition] is null when the build has no bundled texts.
- * Going back chooses the open edition (or, without it, just closes the screen).
+ * First run: the choice of a text source. [onBreviary1962] and [onOpenEdition] are null when the build does not ship
+ * that package. Going back chooses the Breviarium Romanum 1962 or else the open edition (or just closes the screen).
  */
 @Composable
-fun WelcomeDialog(onOpenEdition: (() -> Unit)?, onOwnSource: () -> Unit, onDismiss: () -> Unit) {
+fun WelcomeDialog(
+    onBreviary1962: (() -> Unit)?,
+    onOpenEdition: (() -> Unit)?,
+    onOwnSource: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
@@ -60,6 +66,15 @@ fun WelcomeDialog(onOpenEdition: (() -> Unit)?, onOwnSource: () -> Unit, onDismi
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.welcome_intro), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(20.dp))
+                if (onBreviary1962 != null) {
+                    ChoiceCard(
+                        Icons.Default.Church,
+                        stringResource(R.string.welcome_1962_title),
+                        stringResource(R.string.welcome_1962_text),
+                        onBreviary1962
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 if (onOpenEdition != null) {
                     ChoiceCard(
                         Icons.AutoMirrored.Filled.MenuBook,

@@ -133,6 +133,9 @@
     <string name="no_texts_message">Dodaj źródło tekstów: zeskanuj kod QR, wpisz link albo zaimportuj plik .zip.</string>
     <string name="welcome_title">Witaj</string>
     <string name="welcome_intro">Oficjalne przekłady Liturgii Godzin są chronione prawem autorskim, dlatego aplikacja ich nie zawiera. Wybierz, skąd mają pochodzić teksty:</string>
+    <string name="welcome_1962_title">Breviarium Romanum 1962 (łacina)</string>
+    <string name="welcome_1962_text">Pełny brewiarz rzymski sprzed reformy liturgicznej, według rubryk z 1960 roku: wszystkie godziny od Matutinum do Completorium, cały rok, po łacinie. Teksty projektu Divinum Officium.</string>
+    <string name="office_1962_label">Oficjum dnia</string>
     <string name="welcome_open_title">Modlitewnik brewiarzowy (teksty otwarte)</string>
     <string name="welcome_open_text">To nie jest oficjalna Liturgia Godzin: z powodów licencyjnych to modlitewnik z tekstami katolickimi po angielsku, ułożony na wzór brewiarza — teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu. Jest też przykładem, jak przygotować dla aplikacji repozytorium z tekstami oficjalnymi.</string>
     <string name="welcome_own_title">Dodaj własne źródło</string>

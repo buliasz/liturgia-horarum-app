@@ -134,6 +134,9 @@
     <string name="no_texts_message">Add a text source: scan a QR code, enter a link or import a .zip file.</string>
     <string name="welcome_title">Welcome</string>
     <string name="welcome_intro">The official translations of the Liturgy of the Hours are protected by copyright, so this app does not include them. Choose where the texts should come from:</string>
+    <string name="welcome_1962_title">Breviarium Romanum 1962 (Latin)</string>
+    <string name="welcome_1962_text">The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin. Texts of the Divinum Officium project.</string>
+    <string name="office_1962_label">Office of the day</string>
     <string name="welcome_open_title">Breviary Prayer Book (open texts)</string>
     <string name="welcome_open_text">Not the official Liturgy of the Hours: for licensing reasons, a prayer book of Catholic texts in English arranged like the breviary — public-domain texts, free translations and texts written for the project. It is also an example of how to prepare a repository of the official texts for this app.</string>
     <string name="welcome_own_title">Add your own source</string>

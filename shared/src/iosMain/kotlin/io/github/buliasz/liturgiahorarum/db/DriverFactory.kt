@@ -91,4 +91,36 @@ actual class DriverFactory : PackageStorage {
 
         return openDatabase(databaseName)
     }
+
+    /**
+     * Copies a further package shipped in the app bundle (`<name>.db` with its `.version`) to the packages
+     * directory when its version changed. False, and no copy, when the build does not ship it.
+     */
+    @OptIn(ExperimentalForeignApi::class)
+    actual fun installBundledFile(name: String): Boolean {
+        val fileManager = NSFileManager.defaultManager
+        val databaseDir = this.databaseDir
+        val dbPath = "$databaseDir/$name.db"
+        val versionUrl = NSBundle.mainBundle.URLForResource(name, "version")
+        val bundledVersion = versionUrl?.let { NSString.stringWithContentsOfURL(it, NSUTF8StringEncoding, null)?.trim() }
+        if (bundledVersion.isNullOrEmpty()) {
+            for (suffix in listOf("", "-wal", "-shm", "-journal")) fileManager.removeItemAtPath("$dbPath$suffix", null)
+            return false
+        }
+        if (!fileManager.fileExistsAtPath(databaseDir)) {
+            fileManager.createDirectoryAtPath(databaseDir, withIntermediateDirectories = true, attributes = null, error = null)
+        }
+        val userDefaults = NSUserDefaults.standardUserDefaults
+        val key = "database_version_token.$name"
+        val attributes = fileManager.attributesOfItemAtPath(dbPath, error = null)
+        val fileSize = (attributes?.get(NSFileSize) as? NSNumber)?.longValue ?: 0L
+        if (!fileManager.fileExistsAtPath(dbPath) || fileSize == 0L || userDefaults.stringForKey(key) != bundledVersion) {
+            val bundleUrl = NSBundle.mainBundle.URLForResource(name, "db")
+            check(bundleUrl != null && bundleUrl.path != null) { "Bundled package $name is missing." }
+            for (suffix in listOf("", "-wal", "-shm", "-journal")) fileManager.removeItemAtPath("$dbPath$suffix", null)
+            check(fileManager.copyItemAtPath(bundleUrl.path!!, dbPath, null)) { "Could not install the bundled package $name." }
+            userDefaults.setObject(bundledVersion, key)
+        }
+        return true
+    }
 }
