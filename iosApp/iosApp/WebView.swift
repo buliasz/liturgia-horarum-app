@@ -34,6 +34,7 @@ final class OfficeSpeechController: NSObject, ObservableObject, AVSpeechSynthesi
     private var speechLines: [SpeechLine] = []
     private var currentLineIndex = 0
     private var activeUtterance: AVSpeechUtterance?
+    private var isAudioSessionActive = false
 
     override init() {
         super.init()
@@ -127,6 +128,7 @@ final class OfficeSpeechController: NSObject, ObservableObject, AVSpeechSynthesi
         currentLineIndex = 0
         activeUtterance = nil
         clearPrayerLineHighlight()
+        deactivateAudioSession()
     }
 
     func stopAndRewind() {
@@ -177,6 +179,7 @@ final class OfficeSpeechController: NSObject, ObservableObject, AVSpeechSynthesi
                 self.speechLines = []
                 self.currentLineIndex = 0
                 self.clearPrayerLineHighlight()
+                self.deactivateAudioSession()
             } else {
                 self.speakCurrentLine()
             }
@@ -205,10 +208,31 @@ final class OfficeSpeechController: NSObject, ObservableObject, AVSpeechSynthesi
             max(AVSpeechUtteranceDefaultSpeechRate * speedMultiplier, AVSpeechUtteranceMinimumSpeechRate),
             AVSpeechUtteranceMaximumSpeechRate
         )
+        activateAudioSession()
         activeUtterance = utterance
         synthesizer.speak(utterance)
         isSpeaking = true
         isPaused = false
+    }
+
+    /// Spoken content must be audible with the ring/silent switch set to silent,
+    /// so the reader uses the playback category instead of the default soloAmbient.
+    private func activateAudioSession() {
+        guard !isAudioSessionActive else { return }
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+            try session.setActive(true)
+            isAudioSessionActive = true
+        } catch {
+            // The synthesizer still speaks through the default session.
+        }
+    }
+
+    private func deactivateAudioSession() {
+        guard isAudioSessionActive else { return }
+        isAudioSessionActive = false
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     private func highlightPrayerLine(_ lineIndex: Int) {
