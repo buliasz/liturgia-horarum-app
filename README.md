@@ -1,5 +1,8 @@
 # Liturgia Horarum — Liturgy of the Hours app
 
+**iPhone and iPad:** [Liturgia Horarum – Open Source on the App Store](https://apps.apple.com/app/id6844380742).
+**Android:** in testing on Google Play (see below); APKs in [Releases](https://github.com/buliasz/liturgia-horarum-app/releases).
+
 > **Help publish the app on Google Play — become a tester / Zostań testerem.**
 > Google requires at least 12 testers using the app for 14 days before it can be published.
 > 1. Join the group [liturgia-horarum-testers](https://groups.google.com/g/liturgia-horarum-testers)
