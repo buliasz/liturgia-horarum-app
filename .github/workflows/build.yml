@@ -18,4 +18,8 @@ jobs:
       - name: Tests
         run: ./gradlew :shared:testAndroidHostTest :content-tool:test
       - name: Android app
+        env:
+          # gh downloads the bundled packages' releases; signed in, it is not
+          # held to the 60 requests an hour GitHub allows an unsigned runner.
+          GH_TOKEN: ${{ github.token }}
         run: ./gradlew :app:assembleDebug
