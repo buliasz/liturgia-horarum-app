@@ -9,7 +9,7 @@ exports the hours to EPUB.
 
 <a href="https://apps.apple.com/app/id6844380742"><img alt="Download on the App Store" src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" height="48" align="middle"></a>
 &nbsp;
-<a href="https://github.com/buliasz/liturgia-horarum-app/releases/latest"><img alt="Get it on GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="71" align="middle"></a>
+<a href="https://github.com/buliasz/liturgia-horarum-app/releases/latest"><img alt="Get it on GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="59" align="middle"></a>
 
 Google Play: in closed testing until Google's 14-day test is complete (see below). F-Droid: planned.
 
