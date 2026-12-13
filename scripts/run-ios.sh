@@ -75,8 +75,6 @@ show_help() {
     echo "  --home                Switch to simulator home screen"
     echo "  --appearance [MODE]   Set simulator appearance: 'light' or 'dark'"
     echo "  --simctl <ARGS...>    Run an arbitrary 'xcrun simctl' command"
-    echo "  --git <ARGS...>       Run a git command cleanly"
-    echo "  --exec <CMD...>       Run any command under the runner environment"
     echo "  -h, --help            Show this help message"
     echo ""
     echo -e "${BOLD}Examples:${NC}"
@@ -123,16 +121,6 @@ while [[ $# -gt 0 ]]; do
         --simctl)
             shift
             xcrun simctl "$@"
-            exit $?
-            ;;
-        --git)
-            shift
-            git "$@"
-            exit $?
-            ;;
-        --exec)
-            shift
-            "$@"
             exit $?
             ;;
         --build-only)
