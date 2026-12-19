@@ -58,11 +58,10 @@
 "Congregation" = "Zgromadzenie";
 "Liturgical texts" = "Teksty liturgiczne";
 "Show more details\n(sigla and introductions to psalms and readings)" = "Pokaż więcej szczegółów\n(sigla i wstępy do psalmów i czytań)";
-"App theme" = "Motyw aplikacji";
-"Day/Night mode" = "Tryb Dzienny/Nocny";
+"Light/Dark mode" = "Tryb jasny/ciemny";
 "Same as system" = "Zgodnie z systemem";
-"Day" = "Dzienny";
-"Night" = "Nocny";
+"Light" = "Jasny";
+"Dark" = "Ciemny";
 "Font" = "Czcionka";
 "Typeface" = "Krój czcionki";
 "No reader voice for the language of the texts is available on this device." = "Głos lektora dla języka tekstów jest niedostępny na tym urządzeniu.";

@@ -64,6 +64,8 @@ fun SettingsDialog(
     congregationChoices: List<PlaceChoice>,
     textSourceName: String,
     onOpenSources: () -> Unit,
+    onThemeChange: (Int) -> Unit,
+    onFontChange: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
     var diocese by remember { mutableStateOf(settings.diocese) }
@@ -195,12 +197,6 @@ fun SettingsDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = stringResource(R.string.settings_theme),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -210,8 +206,8 @@ fun SettingsDialog(
                             ) {
                                 val themes = listOf(
                                     stringResource(R.string.theme_system),
-                                    stringResource(R.string.theme_day),
-                                    stringResource(R.string.theme_night)
+                                    stringResource(R.string.theme_light),
+                                    stringResource(R.string.theme_dark)
                                 )
                                 themes.forEachIndexed { index, name ->
                                     val isSelected = appTheme == index
@@ -224,7 +220,7 @@ fun SettingsDialog(
                                             )
                                             .clickable {
                                                 appTheme = index
-                                                settings.appTheme = index
+                                                onThemeChange(index)
                                             }
                                             .padding(vertical = 8.dp),
                                         contentAlignment = Alignment.Center
@@ -307,7 +303,7 @@ fun SettingsDialog(
                 val idx = fontList.indexOf(it)
                 if (idx >= 0) {
                     appFont = idx
-                    settings.appFont = idx
+                    onFontChange(idx)
                 }
                 showingFontPicker = false
             },

@@ -42,11 +42,11 @@ struct SettingsView: View {
                     Toggle("Show more details\n(sigla and introductions to psalms and readings)", isOn: $viewModel.isMoreDetailed)
                 }
                 
-                Section(header: Text("App theme")) {
-                    Picker("Day/Night mode", selection: $viewModel.appTheme) {
+                Section(header: Text("Light/Dark mode")) {
+                    Picker("Light/Dark mode", selection: $viewModel.appTheme) {
                         Text("Same as system").tag(0)
-                        Text("Day").tag(1)
-                        Text("Night").tag(2)
+                        Text("Light").tag(1)
+                        Text("Dark").tag(2)
                     }
                     .pickerStyle(.segmented)
                 }

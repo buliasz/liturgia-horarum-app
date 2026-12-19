@@ -63,8 +63,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LiturgiaHorarumTheme(
-                appTheme = settings.appTheme,
-                appFont = settings.appFont
+                appTheme = viewModel.appTheme.value,
+                appFont = viewModel.appFont.value
             ) {
                 MainScreen(viewModel = viewModel)
             }

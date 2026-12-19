@@ -53,11 +53,10 @@
     <string name="settings_text_source">Text source</string>
     <string name="settings_section_liturgical_texts">LITURGICAL TEXTS</string>
     <string name="settings_more_details">Show more details\n(sigla and introductions to psalms and readings)</string>
-    <string name="settings_section_theme">APP THEME</string>
-    <string name="settings_theme">Day/Night mode</string>
+    <string name="settings_section_theme">LIGHT/DARK MODE</string>
     <string name="theme_system">System</string>
-    <string name="theme_day">Day</string>
-    <string name="theme_night">Night</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="settings_section_font">FONT</string>
     <string name="settings_font">Typeface</string>
     <string name="settings_choose_font">Choose a typeface</string>

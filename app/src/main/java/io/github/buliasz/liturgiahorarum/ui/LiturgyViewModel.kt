@@ -68,6 +68,20 @@ class LiturgyViewModel(
     val hasEveningExtraFeasts = mutableStateOf(false)
 
 
+    /** Observable copies of the stored theme and typeface, so that a change redraws the app at once. */
+    val appTheme = mutableStateOf(settings.appTheme)
+    val appFont = mutableStateOf(settings.appFont)
+
+    fun setAppTheme(theme: Int) {
+        settings.appTheme = theme
+        appTheme.value = theme
+    }
+
+    fun setAppFont(font: Int) {
+        settings.appFont = font
+        appFont.value = font
+    }
+
     val showingSettings = mutableStateOf(false)
     val showingAbout = mutableStateOf(false)
 

@@ -53,11 +53,10 @@
     <string name="settings_text_source">Źródło tekstów</string>
     <string name="settings_section_liturgical_texts">TEKSTY LITURGICZNE</string>
     <string name="settings_more_details">Pokaż więcej szczegółów\n(sigla i wstępy do psalmów i czytań)</string>
-    <string name="settings_section_theme">MOTYW APLIKACJI</string>
-    <string name="settings_theme">Tryb Dzienny/Nocny</string>
+    <string name="settings_section_theme">TRYB JASNY/CIEMNY</string>
     <string name="theme_system">System</string>
-    <string name="theme_day">Dzienny</string>
-    <string name="theme_night">Nocny</string>
+    <string name="theme_light">Jasny</string>
+    <string name="theme_dark">Ciemny</string>
     <string name="settings_section_font">CZCIONKA</string>
     <string name="settings_font">Krój czcionki</string>
     <string name="settings_choose_font">Wybierz krój czcionki</string>
