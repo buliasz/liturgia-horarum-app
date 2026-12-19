@@ -1,0 +1,2 @@
+- Light/dark mode and typeface changes apply at once.
+- Shorter welcome screen; the "More" button shows the details.

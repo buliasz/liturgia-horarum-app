@@ -1,0 +1,2 @@
+- Zmiana trybu jasnego/ciemnego i kroju czcionki działa od razu.
+- Krótszy ekran powitalny; szczegóły pod przyciskiem „Więcej”.
