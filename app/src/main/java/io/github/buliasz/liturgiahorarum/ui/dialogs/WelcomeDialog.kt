@@ -5,6 +5,7 @@ package io.github.buliasz.liturgiahorarum.ui.dialogs
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +30,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,8 +76,9 @@ fun WelcomeDialog(
                     ChoiceCard(
                         Icons.AutoMirrored.Filled.MenuBook,
                         stringResource(R.string.welcome_open_title),
-                        stringResource(R.string.welcome_open_text),
-                        onOpenEdition
+                        stringResource(R.string.welcome_open_short),
+                        onOpenEdition,
+                        details = stringResource(R.string.welcome_open_text)
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -80,8 +86,9 @@ fun WelcomeDialog(
                     ChoiceCard(
                         Icons.Default.Church,
                         stringResource(R.string.welcome_1962_title),
-                        stringResource(R.string.welcome_1962_text),
-                        onBreviary1962
+                        stringResource(R.string.welcome_1962_short),
+                        onBreviary1962,
+                        details = stringResource(R.string.welcome_1962_text)
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -99,23 +106,31 @@ fun WelcomeDialog(
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 Spacer(Modifier.height(28.dp))
+                var invitationExpanded by rememberSaveable { mutableStateOf(false) }
                 Text(
-                    stringResource(R.string.welcome_invitation),
+                    stringResource(if (invitationExpanded) R.string.welcome_invitation else R.string.welcome_invitation_short),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                val uriHandler = LocalUriHandler.current
-                val projectUrl = stringResource(R.string.source_code_url)
-                TextButton(onClick = { uriHandler.openUri(projectUrl) }) {
-                    Text(stringResource(R.string.welcome_project_page))
+                Row {
+                    MoreButton(invitationExpanded) { invitationExpanded = !invitationExpanded }
+                    if (invitationExpanded) {
+                        val uriHandler = LocalUriHandler.current
+                        val projectUrl = stringResource(R.string.source_code_url)
+                        TextButton(onClick = { uriHandler.openUri(projectUrl) }) {
+                            Text(stringResource(R.string.welcome_project_page))
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+/** A text source to choose. With [details] a "More" button replaces the short [text] with them. */
 @Composable
-private fun ChoiceCard(icon: ImageVector, title: String, text: String, onClick: () -> Unit) {
+private fun ChoiceCard(icon: ImageVector, title: String, text: String, onClick: () -> Unit, details: String? = null) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -127,8 +142,20 @@ private fun ChoiceCard(icon: ImageVector, title: String, text: String, onClick: 
             Column {
                 Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                 Spacer(Modifier.height(4.dp))
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (expanded && details != null) details else text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (details != null) MoreButton(expanded) { expanded = !expanded }
             }
         }
+    }
+}
+
+@Composable
+private fun MoreButton(expanded: Boolean, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(0.dp)) {
+        Text(stringResource(if (expanded) R.string.welcome_less else R.string.welcome_more))
     }
 }

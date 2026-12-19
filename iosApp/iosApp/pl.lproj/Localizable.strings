@@ -122,11 +122,11 @@
 "Copyright © 2019–2026 Bartlomiej Uliasz\n\nThis program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It comes with ABSOLUTELY NO WARRANTY." = "Copyright © 2019–2026 Bartłomiej Uliasz\n\nTen program jest wolnym oprogramowaniem: możesz go rozpowszechniać i modyfikować na warunkach Powszechnej Licencji Publicznej GNU (GPL) w wersji 3 lub (według twojego wyboru) dowolnej późniejszej. Program jest rozpowszechniany BEZ JAKIEJKOLWIEK GWARANCJI.";
 "Source code" = "Kod źródłowy";
 "Welcome" = "Witaj";
-"The official translations of the Liturgy of the Hours are protected by copyright, so this app does not include them. Choose where the texts should come from:" = "Oficjalne przekłady Liturgii Godzin są chronione prawem autorskim, dlatego aplikacja ich nie zawiera. Wybierz, skąd mają pochodzić teksty:";
+"Official translations are protected by copyright and not included. Choose a text source:" = "Oficjalne przekłady są chronione prawem autorskim i nie ma ich w aplikacji. Wybierz źródło tekstów:";
 "Breviary Prayer Book (open texts)" = "Modlitewnik brewiarzowy (teksty otwarte)";
 "An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary." = "Przykład repozytorium tekstów: pokazuje, jak przygotować dla aplikacji teksty oficjalne. To nie jest oficjalny brewiarz, ale zawiera prawdziwe teksty katolickie po angielsku na wolnych licencjach — teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu — ułożone na wzór brewiarza.";
 "Add your own source" = "Dodaj własne źródło";
-"A QR code, a link or a text package file — for example texts shared by your community." = "Kod QR, link albo plik z pakietem tekstów — np. teksty udostępnione przez Twoją wspólnotę.";
+"A QR code, a link or a text package file." = "Kod QR, link albo plik z pakietem tekstów.";
 "You can change this later in Settings → Text source." = "Możesz to zmienić później w Ustawieniach → Źródło tekstów.";
 "Bishops' conferences, religious orders and publishers: if the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page." = "Konferencje episkopatów, zakony i wydawcy: jeśli licencja Waszych tekstów na to pozwala, zapraszamy do rozbudowy naszego darmowego repozytorium; jeśli nie, umieśćcie je w repozytorium prywatnym i udostępniajcie kodami QR. Szczegóły na stronie projektu.";
 "Project page" = "Strona projektu";
@@ -143,3 +143,9 @@
 "Licences" = "Licencje";
 "Source code" = "Kod źródłowy";
 "About" = "O aplikacji";
+
+"Catholic texts in English, arranged like the breviary. Not the official breviary." = "Teksty katolickie po angielsku, ułożone na wzór brewiarza. To nie jest oficjalny brewiarz.";
+"The complete Roman Breviary from before the reform, in Latin." = "Pełny brewiarz rzymski sprzed reformy, po łacinie.";
+"Do you publish liturgical texts? Share them in this app." = "Wydajesz teksty liturgiczne? Udostępnij je w tej aplikacji.";
+"More" = "Więcej";
+"Less" = "Mniej";

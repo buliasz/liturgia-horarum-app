@@ -9,78 +9,137 @@ struct WelcomeView: View {
     let onBreviary1962: (() -> Void)?
     let onOpenEdition: (() -> Void)?
     let onOwnSource: () -> Void
+    @State private var invitationExpanded = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Welcome")
                     .font(.system(.largeTitle, design: design).bold())
-                Text("The official translations of the Liturgy of the Hours are protected by copyright, so this app does not include them. Choose where the texts should come from:")
+                Text("Official translations are protected by copyright and not included. Choose a text source:")
                     .font(.system(.body, design: design))
                 if let onOpenEdition {
-                    choice(
+                    ChoiceCard(
+                        design: design,
                         icon: "book",
                         title: "Breviary Prayer Book (open texts)",
-                        text: "An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary.",
+                        text: "Catholic texts in English, arranged like the breviary. Not the official breviary.",
+                        details: "An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary.",
                         action: onOpenEdition
                     )
                 }
                 if let onBreviary1962 {
-                    choice(
+                    ChoiceCard(
+                        design: design,
                         icon: "building.columns",
                         title: "Breviarium Romanum 1962 (Latin)",
-                        text: "The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin. Texts of the Divinum Officium project.",
+                        text: "The complete Roman Breviary from before the reform, in Latin.",
+                        details: "The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin. Texts of the Divinum Officium project.",
                         action: onBreviary1962
                     )
                 }
-                choice(
+                ChoiceCard(
+                    design: design,
                     icon: "qrcode.viewfinder",
                     title: "Add your own source",
-                    text: "A QR code, a link or a text package file — for example texts shared by your community.",
+                    text: "A QR code, a link or a text package file.",
                     action: onOwnSource
                 )
                 Text("You can change this later in Settings → Text source.")
                     .font(.system(.footnote, design: design))
                     .foregroundColor(.secondary)
-                Text("Bishops' conferences, religious orders and publishers: if the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page.")
-                    .font(.system(.subheadline, design: design))
-                    .foregroundColor(.secondary)
-                    .padding(.top, 12)
-                Button("Project page") {
-                    if let url = URL(string: "https://github.com/buliasz/liturgia-horarum-app") {
-                        UIApplication.shared.open(url)
+                VStack(alignment: .leading, spacing: 8) {
+                    ExpandableText(
+                        text: "Do you publish liturgical texts? Share them in this app.",
+                        details: "Bishops' conferences, religious orders and publishers: if the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page.",
+                        expanded: invitationExpanded
+                    )
+                    HStack(spacing: 24) {
+                        MoreButton(expanded: $invitationExpanded)
+                        if invitationExpanded {
+                            Button("Project page") {
+                                if let url = URL(string: "https://github.com/buliasz/liturgia-horarum-app") {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                        }
                     }
                 }
                 .font(.system(.subheadline, design: design))
+                .padding(.top, 12)
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Color(UIColor.systemGroupedBackground).ignoresSafeArea())
     }
+}
 
-    private func choice(icon: String, title: LocalizedStringKey, text: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(alignment: .top, spacing: 16) {
-                Image(systemName: icon)
-                    .font(.title2)
-                    .foregroundColor(.accentColor)
-                    .frame(width: 32)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.system(.headline, design: design))
-                        .foregroundColor(.primary)
-                    Text(text)
-                        .font(.system(.subheadline, design: design))
-                        .foregroundColor(.secondary)
+/// A text source to choose. With `details` a "More" button replaces the short `text` with them.
+private struct ChoiceCard: View {
+    let design: Font.Design
+    let icon: String
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey
+    var details: LocalizedStringKey? = nil
+    let action: () -> Void
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button(action: action) {
+                HStack(alignment: .top, spacing: 16) {
+                    Image(systemName: icon)
+                        .font(.title2)
+                        .foregroundColor(.accentColor)
+                        .frame(width: 32)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                            .font(.system(.headline, design: design))
+                            .foregroundColor(.primary)
+                        ExpandableText(text: text, details: details, expanded: expanded)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
                 }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
+                .contentShape(Rectangle())
             }
-            .padding(16)
-            .background(Color(UIColor.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .buttonStyle(.plain)
+            // Outside the choice button, so that it does not choose the source.
+            if details != nil {
+                MoreButton(expanded: $expanded)
+                    .padding(.leading, 48)
+            }
         }
-        .buttonStyle(.plain)
+        .font(.system(.subheadline, design: design))
+        .padding(16)
+        .background(Color(UIColor.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+private struct ExpandableText: View {
+    let text: LocalizedStringKey
+    let details: LocalizedStringKey?
+    let expanded: Bool
+
+    var body: some View {
+        Text(expanded ? details ?? text : text)
+            .foregroundColor(.secondary)
+    }
+}
+
+private struct MoreButton: View {
+    @Binding var expanded: Bool
+
+    var body: some View {
+        Button {
+            withAnimation { expanded.toggle() }
+        } label: {
+            Text(expanded ? LocalizedStringKey("Less") : LocalizedStringKey("More"))
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
     }
 }
