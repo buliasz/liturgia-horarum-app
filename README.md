@@ -76,6 +76,9 @@ Requirements: JDK 17+, Android SDK; for iOS a Mac with Xcode.
 ./gradlew :shared:testAndroidHostTest :content-tool:test
 ```
 
+Android emulator: `scripts/run-android.sh` builds the app, starts an AVD if none is running, installs and
+launches it (`--help` lists the options).
+
 iOS: open `iosApp/iosApp.xcodeproj` and run the `iosApp` scheme (the build compiles the shared
 framework), or use `scripts/run-ios.sh`.
 
