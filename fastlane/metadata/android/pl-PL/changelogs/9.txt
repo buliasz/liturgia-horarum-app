@@ -1,0 +1,3 @@
+- Nowa pierwsza strona: do czego służy aplikacja, w kilku słowach.
+- Przy wyborze tekstów widać, które źródło jest polecane na początek.
+- Jaśniejsze opisy źródeł tekstów.

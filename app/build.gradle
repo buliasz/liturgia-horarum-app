@@ -14,8 +14,8 @@ android {
         applicationId "io.github.buliasz.liturgiahorarum"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 8
-        versionName "1.0.1"
+        versionCode 9
+        versionName "1.0.2"
     }
     // Release signing: the upload key lives outside the repository. Set these in ~/.gradle/gradle.properties
     // (or as ORG_GRADLE_PROJECT_<name> environment variables):

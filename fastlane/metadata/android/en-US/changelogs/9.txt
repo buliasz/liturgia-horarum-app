@@ -1,0 +1,3 @@
+- New first page: what the app is for, in a few words.
+- The choice of texts shows which source is recommended for the first visit.
+- Clearer descriptions of the text sources.
