@@ -57,6 +57,9 @@ class LiturgyViewModel(
     }
 
     val selectedDate = mutableStateOf(getToday())
+
+    fun showToday() = setDate(getToday())
+
     val showingFeastSelection = mutableStateOf(false)
     val availableFeasts = mutableStateOf<List<FeastInfo>>(emptyList())
     val pendingOfficeName = mutableStateOf<String?>(null)

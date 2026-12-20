@@ -53,6 +53,13 @@
     <string name="settings_text_source">Text source</string>
     <string name="settings_section_liturgical_texts">LITURGICAL TEXTS</string>
     <string name="settings_more_details">Show more details\n(sigla and introductions to psalms and readings)</string>
+    <string name="settings_section_reminders">REMINDERS</string>
+    <string name="reminders_title">Prayer reminders</string>
+    <string name="reminders_daytime_prayer">Daytime Prayer</string>
+    <string name="reminders_notification_text">Time for prayer</string>
+    <string name="reminders_blocked">Notifications of this app are blocked, so the reminders will not be shown.</string>
+    <string name="reminders_inexact">The system may delay the reminders, even by an hour. Allow “Alarms &amp; reminders” to get them on time.</string>
+    <string name="reminders_open_settings">Open settings</string>
     <string name="settings_section_theme">LIGHT/DARK MODE</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>

@@ -103,6 +103,11 @@ class LiturgyViewModel: ObservableObject {
         )
         sources.onActiveUpdateAvailable = { [weak self] version in self?.availableTextUpdate = version }
         sources.checkActiveSourceInBackground()
+
+        PrayerReminders.shared.onOpened = { [weak self] in
+            self?.showingContent = false
+            self?.selectedDate = Date()
+        }
     }
 
     /// False when no texts are installed (a build without a bundled package and no source added).

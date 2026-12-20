@@ -53,6 +53,13 @@
     <string name="settings_text_source">Źródło tekstów</string>
     <string name="settings_section_liturgical_texts">TEKSTY LITURGICZNE</string>
     <string name="settings_more_details">Pokaż więcej szczegółów\n(sigla i wstępy do psalmów i czytań)</string>
+    <string name="settings_section_reminders">PRZYPOMNIENIA</string>
+    <string name="reminders_title">Przypomnienia o modlitwie</string>
+    <string name="reminders_daytime_prayer">Modlitwa w ciągu dnia</string>
+    <string name="reminders_notification_text">Czas na modlitwę</string>
+    <string name="reminders_blocked">Powiadomienia tej aplikacji są zablokowane, więc przypomnienia się nie pojawią.</string>
+    <string name="reminders_inexact">System może opóźniać przypomnienia, nawet o godzinę. Zezwól na „Alarmy i przypomnienia”, aby przychodziły punktualnie.</string>
+    <string name="reminders_open_settings">Otwórz ustawienia</string>
     <string name="settings_section_theme">TRYB JASNY/CIEMNY</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Jasny</string>

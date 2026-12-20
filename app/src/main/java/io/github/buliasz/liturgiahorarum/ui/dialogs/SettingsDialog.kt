@@ -188,6 +188,12 @@ fun SettingsDialog(
                     Spacer(modifier = Modifier.height(20.dp))
                 }
 
+                // Section: Przypomnienia o modlitwie
+                item {
+                    RemindersSection(settings)
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+
                 // Section: Motyw aplikacji
                 item {
                     SettingsSectionHeader(title = stringResource(R.string.settings_section_theme))

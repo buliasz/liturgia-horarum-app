@@ -34,7 +34,7 @@ module assembles the offices; the UI is Jetpack Compose on Android and SwiftUI o
 
 **Status: preview.** The app works; the open texts it bundles give a complete prayer for every hour (see
 [liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts)). The interface is in English
-and Polish.
+and Polish. Optional prayer reminders (**Settings → Prayer reminders**) notify at the time chosen for each prayer.
 
 **This repository contains no liturgical texts.** The app reads text packages: the one bundled
 in the build (official builds bundle the open texts) and text sources the user adds in

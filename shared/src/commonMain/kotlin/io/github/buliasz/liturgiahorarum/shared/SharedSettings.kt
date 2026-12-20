@@ -75,6 +75,26 @@ class SharedSettings(private val settings: Settings) {
 		get() = settings.getString("congregation", PlaceGroupIds.ALL)
 		set(value) = settings.putString("congregation", value)
 
+	/** Main switch of the prayer reminders. */
+	var remindersEnabled: Boolean
+		get() = settings.getBoolean("reminders.enabled", false)
+		set(value) = settings.putBoolean("reminders.enabled", value)
+
+	/** Time chosen for [reminder] in minutes after midnight, or null when the user wants no reminder of that prayer. */
+	fun getReminderMinutes(reminder: PrayerReminder): Int? =
+		settings.getIntOrNull("reminders.${reminder.id}")?.takeIf { it in 0 until PrayerReminder.MINUTES_PER_DAY }
+
+	fun setReminderMinutes(reminder: PrayerReminder, minutes: Int?) {
+		val key = "reminders.${reminder.id}"
+		if (minutes == null) settings.remove(key) else settings.putInt(key, minutes)
+	}
+
+	/** Times of the reminders to schedule: empty when the main switch is off. */
+	fun activeReminders(): Map<PrayerReminder, Int> {
+		if (!remindersEnabled) return emptyMap()
+		return PrayerReminder.entries.mapNotNull { r -> getReminderMinutes(r)?.let { r to it } }.toMap()
+	}
+
 	companion object {
 		const val TEXT_ZOOM_DEFAULT = 100
 		const val TEXT_ZOOM_MIN = 80

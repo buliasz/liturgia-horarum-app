@@ -5,6 +5,10 @@ import SwiftUI
 
 @main
 struct iosApp: App {
+    init() {
+        PrayerReminders.shared.start()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

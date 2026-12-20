@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import io.github.buliasz.liturgiahorarum.content.AndroidSecretStore
 import io.github.buliasz.liturgiahorarum.content.ContentPackageManager
 import io.github.buliasz.liturgiahorarum.db.DriverFactory
+import io.github.buliasz.liturgiahorarum.reminders.ReminderScheduler
 import io.github.buliasz.liturgiahorarum.shared.SourceLink
 import io.github.buliasz.liturgiahorarum.db.openContentDatabase
 import io.github.buliasz.liturgiahorarum.shared.LiturgyService
@@ -24,6 +25,11 @@ import com.russhwolf.settings.SharedPreferencesSettings
 import kotlinx.datetime.LocalDate
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Set when the app is opened from a prayer reminder: it then shows the current day. */
+        const val EXTRA_FROM_REMINDER = "fromReminder"
+    }
+
     private lateinit var settings: SharedSettings
     private lateinit var liturgyService: LiturgyService
     private lateinit var viewModel: LiturgyViewModel
@@ -43,6 +49,7 @@ class MainActivity : ComponentActivity() {
         val breviary1962 = if (liturgyService.isBreviary1962) Breviary1962Service(database, settings) else null
         viewModel = LiturgyViewModel(liturgyService, settings, packageManager, breviary1962)
         if (savedInstanceState == null) handleViewIntent(intent)
+        ReminderScheduler.scheduleAll(this, settings)
 
         if (savedInstanceState != null) {
             val y = savedInstanceState.getInt("chosenYear", 0)
@@ -73,6 +80,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_FROM_REMINDER, false)) viewModel.showToday()
         handleViewIntent(intent)
     }
 

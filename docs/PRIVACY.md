@@ -29,6 +29,11 @@ processed on the device and are not stored or sent anywhere.
 - Android: the open-source ZXing scanner, which asks for the camera permission.
 - iOS: the system camera (AVFoundation), with your permission.
 
+## Prayer reminders
+
+If you switch on prayer reminders, their times are stored only on your device and the notifications are
+made by the device itself, without any server.
+
 ## Other features
 
 Reading aloud uses the text-to-speech engine of your device. Exported files (EPUB) and imported

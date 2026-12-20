@@ -42,6 +42,8 @@ struct SettingsView: View {
                     Toggle("Show more details\n(sigla and introductions to psalms and readings)", isOn: $viewModel.isMoreDetailed)
                 }
                 
+                RemindersSection()
+
                 Section(header: Text("Light/Dark mode")) {
                     Picker("Light/Dark mode", selection: $viewModel.appTheme) {
                         Text("Same as system").tag(0)
