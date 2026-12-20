@@ -25,6 +25,7 @@ struct WelcomeView: View {
                         title: "Breviary Prayer Book (open texts)",
                         text: "Catholic texts in English, arranged like the breviary. Not the official breviary.",
                         details: "An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary.",
+                        badge: "Recommended for your first visit",
                         action: onOpenEdition
                     )
                 }
@@ -76,12 +77,14 @@ struct WelcomeView: View {
 }
 
 /// A text source to choose. With `details` a "More" button replaces the short `text` with them.
+/// A `badge` above the title and an accent border mark the recommended choice.
 private struct ChoiceCard: View {
     let design: Font.Design
     let icon: String
     let title: LocalizedStringKey
     let text: LocalizedStringKey
     var details: LocalizedStringKey? = nil
+    var badge: LocalizedStringKey? = nil
     let action: () -> Void
     @State private var expanded = false
 
@@ -94,6 +97,15 @@ private struct ChoiceCard: View {
                         .foregroundColor(.accentColor)
                         .frame(width: 32)
                     VStack(alignment: .leading, spacing: 4) {
+                        if let badge {
+                            Text(badge)
+                                .font(.system(.caption, design: design).bold())
+                                .foregroundColor(Color(UIColor.systemBackground))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(Color.accentColor))
+                                .padding(.bottom, 2)
+                        }
                         Text(title)
                             .font(.system(.headline, design: design))
                             .foregroundColor(.primary)
@@ -115,6 +127,11 @@ private struct ChoiceCard: View {
         .padding(16)
         .background(Color(UIColor.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            if badge != nil {
+                RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, lineWidth: 1.5)
+            }
+        }
     }
 }
 

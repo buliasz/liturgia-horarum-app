@@ -3,6 +3,7 @@
 
 package io.github.buliasz.liturgiahorarum.ui.dialogs
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -78,7 +79,8 @@ fun WelcomeDialog(
                         stringResource(R.string.welcome_open_title),
                         stringResource(R.string.welcome_open_short),
                         onOpenEdition,
-                        details = stringResource(R.string.welcome_open_text)
+                        details = stringResource(R.string.welcome_open_text),
+                        badge = stringResource(R.string.welcome_recommended)
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -127,19 +129,44 @@ fun WelcomeDialog(
     }
 }
 
-/** A text source to choose. With [details] a "More" button replaces the short [text] with them. */
+/**
+ * A text source to choose. With [details] a "More" button replaces the short [text] with them. A [badge] above the title
+ * and an accent border mark the recommended choice.
+ */
 @Composable
-private fun ChoiceCard(icon: ImageVector, title: String, text: String, onClick: () -> Unit, details: String? = null) {
+private fun ChoiceCard(
+    icon: ImageVector,
+    title: String,
+    text: String,
+    onClick: () -> Unit,
+    details: String? = null,
+    badge: String? = null,
+) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = if (badge != null) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(16.dp))
             Column {
+                if (badge != null) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) {
+                        Text(
+                            badge,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
                 Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                 Spacer(Modifier.height(4.dp))
                 Text(
