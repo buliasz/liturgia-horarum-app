@@ -23,7 +23,7 @@ struct WelcomeView: View {
                         design: design,
                         icon: "book",
                         title: "Breviary Prayer Book (open texts)",
-                        text: "Catholic texts in English, arranged like the breviary. Not the official breviary.",
+                        text: "Catholic texts in English, arranged like the breviary. NOT THE OFFICIAL BREVIARY.",
                         details: "An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary.",
                         badge: "Recommended for your first visit",
                         action: onOpenEdition
@@ -33,9 +33,9 @@ struct WelcomeView: View {
                     ChoiceCard(
                         design: design,
                         icon: "building.columns",
-                        title: "Breviarium Romanum 1962 (Latin)",
+                        title: "Breviarium Romanum 1962 (Latin language)",
                         text: "The complete Roman Breviary from before the reform, in Latin.",
-                        details: "The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin. Texts of the Divinum Officium project.",
+                        details: "The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin, the language of the Church's liturgy at that time. Texts of the Divinum Officium project.",
                         action: onBreviary1962
                     )
                 }

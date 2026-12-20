@@ -132,8 +132,8 @@
 "Project page" = "Strona projektu";
 "The built-in Breviary Prayer Book (open texts) is first of all an example of a text repository: it shows how to prepare a repository of the official texts for this app. It is not the official breviary (Liturgy of the Hours) of the Church, but it holds real Catholic texts under open licences, arranged like the breviary: public-domain texts, free translations and texts written for the project. Bishops' conferences and religious organizations are welcome to extend the common repository, if the licence of their texts allows it, or to publish their texts in a private repository shared with QR codes." = "Wbudowany Modlitewnik brewiarzowy (teksty otwarte) jest przede wszystkim przykładem repozytorium tekstów: pokazuje, jak przygotować dla aplikacji repozytorium z tekstami oficjalnymi. Nie jest oficjalnym brewiarzem (Liturgią Godzin) Kościoła, ale zawiera prawdziwe teksty katolickie na wolnych licencjach, ułożone na wzór brewiarza: teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu. Zachęcamy konferencje episkopatów i organizacje religijne do rozbudowy wspólnego repozytorium, jeśli licencja ich tekstów na to pozwala, albo do umieszczenia tekstów w repozytorium prywatnym udostępnianym kodami QR.";
 
-"Breviarium Romanum 1962 (Latin)" = "Breviarium Romanum 1962 (łacina)";
-"The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin. Texts of the Divinum Officium project." = "Pełny brewiarz rzymski sprzed reformy liturgicznej, według rubryk z 1960 roku: wszystkie godziny od Matutinum do Completorium, cały rok, po łacinie. Teksty projektu Divinum Officium.";
+"Breviarium Romanum 1962 (Latin language)" = "Breviarium Romanum 1962 (język łaciński)";
+"The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin, the language of the Church's liturgy at that time. Texts of the Divinum Officium project." = "Pełny brewiarz rzymski sprzed reformy liturgicznej, według rubryk z 1960 roku: wszystkie godziny od Matutinum do Completorium, cały rok, po łacinie, bo w tym języku sprawowano wtedy liturgię. Teksty projektu Divinum Officium.";
 "Office of the day" = "Oficjum dnia";
 
 /* About */
@@ -144,7 +144,7 @@
 "Source code" = "Kod źródłowy";
 "About" = "O aplikacji";
 
-"Catholic texts in English, arranged like the breviary. Not the official breviary." = "Teksty katolickie po angielsku, ułożone na wzór brewiarza. To nie jest oficjalny brewiarz.";
+"Catholic texts in English, arranged like the breviary. NOT THE OFFICIAL BREVIARY." = "Teksty katolickie po angielsku, ułożone na wzór brewiarza. TO NIE JEST OFICJALNY BREWIARZ.";
 "The complete Roman Breviary from before the reform, in Latin." = "Pełny brewiarz rzymski sprzed reformy, po łacinie.";
 "Do you publish liturgical texts? Share them in this app." = "Wydajesz teksty liturgiczne? Udostępnij je w tej aplikacji.";
 "More" = "Więcej";

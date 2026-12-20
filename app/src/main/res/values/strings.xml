@@ -136,13 +136,13 @@
     <string name="no_texts_message">Add a text source: scan a QR code, enter a link or import a .zip file.</string>
     <string name="welcome_title">Welcome</string>
     <string name="welcome_intro">Official translations are protected by copyright and not included. Choose a text source:</string>
-    <string name="welcome_1962_title">Breviarium Romanum 1962 (Latin)</string>
+    <string name="welcome_1962_title">Breviarium Romanum 1962 (Latin language)</string>
     <string name="welcome_1962_short">The complete Roman Breviary from before the reform, in Latin.</string>
-    <string name="welcome_1962_text">The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin. Texts of the Divinum Officium project.</string>
+    <string name="welcome_1962_text">The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin, the language of the Church\'s liturgy at that time. Texts of the Divinum Officium project.</string>
     <string name="office_1962_label">Office of the day</string>
     <string name="welcome_recommended">Recommended for your first visit</string>
     <string name="welcome_open_title">Breviary Prayer Book (open texts)</string>
-    <string name="welcome_open_short">Catholic texts in English, arranged like the breviary. Not the official breviary.</string>
+    <string name="welcome_open_short">Catholic texts in English, arranged like the breviary. NOT THE OFFICIAL BREVIARY.</string>
     <string name="welcome_open_text">An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary.</string>
     <string name="welcome_own_title">Add your own source</string>
     <string name="welcome_own_text">A QR code, a link or a text package file.</string>

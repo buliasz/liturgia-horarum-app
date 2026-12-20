@@ -134,13 +134,13 @@
     <string name="no_texts_message">Dodaj źródło tekstów: zeskanuj kod QR, wpisz link albo zaimportuj plik .zip.</string>
     <string name="welcome_title">Witaj</string>
     <string name="welcome_intro">Oficjalne przekłady są chronione prawem autorskim i nie ma ich w aplikacji. Wybierz źródło tekstów:</string>
-    <string name="welcome_1962_title">Breviarium Romanum 1962 (łacina)</string>
+    <string name="welcome_1962_title">Breviarium Romanum 1962 (język łaciński)</string>
     <string name="welcome_1962_short">Pełny brewiarz rzymski sprzed reformy, po łacinie.</string>
-    <string name="welcome_1962_text">Pełny brewiarz rzymski sprzed reformy liturgicznej, według rubryk z 1960 roku: wszystkie godziny od Matutinum do Completorium, cały rok, po łacinie. Teksty projektu Divinum Officium.</string>
+    <string name="welcome_1962_text">Pełny brewiarz rzymski sprzed reformy liturgicznej, według rubryk z 1960 roku: wszystkie godziny od Matutinum do Completorium, cały rok, po łacinie, bo w tym języku sprawowano wtedy liturgię. Teksty projektu Divinum Officium.</string>
     <string name="office_1962_label">Oficjum dnia</string>
     <string name="welcome_recommended">Polecane na początek</string>
     <string name="welcome_open_title">Modlitewnik brewiarzowy (teksty otwarte)</string>
-    <string name="welcome_open_short">Teksty katolickie po angielsku, ułożone na wzór brewiarza. To nie jest oficjalny brewiarz.</string>
+    <string name="welcome_open_short">Teksty katolickie po angielsku, ułożone na wzór brewiarza. TO NIE JEST OFICJALNY BREWIARZ.</string>
     <string name="welcome_open_text">Przykład repozytorium tekstów: pokazuje, jak przygotować dla aplikacji teksty oficjalne. To nie jest oficjalny brewiarz, ale zawiera prawdziwe teksty katolickie po angielsku na wolnych licencjach — teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu — ułożone na wzór brewiarza.</string>
     <string name="welcome_own_title">Dodaj własne źródło</string>
     <string name="welcome_own_text">Kod QR, link albo plik z pakietem tekstów.</string>
