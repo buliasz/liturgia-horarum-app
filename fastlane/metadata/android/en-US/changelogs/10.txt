@@ -1,0 +1,1 @@
+- Prayer reminders: in Settings, choose the prayers and the time of a notification for each of them.
