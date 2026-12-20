@@ -3,18 +3,33 @@
 
 import SwiftUI
 
-/// First run: the choice of a text source. `onBreviary1962` and `onOpenEdition` are nil when the build does not ship that package.
+/// First run: what the app is for, then the choice of a text source.
+/// `onBreviary1962` and `onOpenEdition` are nil when the build does not ship that package.
 struct WelcomeView: View {
     let design: Font.Design
     let onBreviary1962: (() -> Void)?
     let onOpenEdition: (() -> Void)?
     let onOwnSource: () -> Void
+    @State private var introRead = false
     @State private var invitationExpanded = false
 
     var body: some View {
+        Group {
+            if introRead {
+                choicePage
+            } else {
+                IntroPage(design: design) {
+                    withAnimation { introRead = true }
+                }
+            }
+        }
+        .background(Color(UIColor.systemGroupedBackground).ignoresSafeArea())
+    }
+
+    private var choicePage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Welcome")
+                Text("Choose the texts")
                     .font(.system(.largeTitle, design: design).bold())
                 Text("Official translations are protected by copyright and not included. Choose a text source:")
                     .font(.system(.body, design: design))
@@ -23,8 +38,8 @@ struct WelcomeView: View {
                         design: design,
                         icon: "book",
                         title: "Breviary Prayer Book (open texts)",
-                        text: "Catholic texts in English, arranged like the breviary. NOT THE OFFICIAL BREVIARY.",
-                        details: "An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary.",
+                        text: "Catholic texts in English, arranged like the Breviary. NOT THE OFFICIAL BREVIARY.",
+                        details: "An example of a text repository: it shows how to prepare the official texts for this app. It is not the official Breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the Breviary.",
                         badge: "Recommended for your first visit",
                         action: onOpenEdition
                     )
@@ -72,7 +87,79 @@ struct WelcomeView: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color(UIColor.systemGroupedBackground).ignoresSafeArea())
+    }
+}
+
+/// What the app is for, in a few words. The button stays visible below the scrolled text.
+private struct IntroPage: View {
+    let design: Font.Design
+    let onContinue: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("Welcome")
+                        .font(.system(.largeTitle, design: design).bold())
+                    Text("An app for praying the Liturgy of the Hours (the Breviary): the daily prayer of the Catholic Church, made up of psalms, hymns and readings.")
+                        .font(.system(.body, design: design))
+                        .padding(.bottom, 8)
+                    IntroPoint(
+                        design: design,
+                        icon: "clock",
+                        title: "Prayer through the day",
+                        text: "In the morning, during the day, in the evening and before sleep."
+                    )
+                    IntroPoint(
+                        design: design,
+                        icon: "calendar",
+                        title: "Ready for today",
+                        text: "The app puts together the prayers for each day of the Church's year."
+                    )
+                    IntroPoint(
+                        design: design,
+                        icon: "wifi.slash",
+                        title: "Free and offline",
+                        text: "No ads, no account, no tracking."
+                    )
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button(action: onContinue) {
+                Text("Continue")
+                    .font(.system(.headline, design: design))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+    }
+}
+
+private struct IntroPoint: View {
+    let design: Font.Design
+    let icon: String
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            Image(systemName: icon)
+                .font(.title2)
+                .foregroundColor(.accentColor)
+                .frame(width: 32)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(.headline, design: design))
+                Text(text)
+                    .font(.system(.subheadline, design: design))
+                    .foregroundColor(.secondary)
+            }
+        }
     }
 }
 

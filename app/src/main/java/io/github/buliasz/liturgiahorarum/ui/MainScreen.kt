@@ -51,13 +51,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import io.github.buliasz.liturgiahorarum.ui.components.DayFeastSelector
 import io.github.buliasz.liturgiahorarum.ui.components.LiturgyButton
 import io.github.buliasz.liturgiahorarum.ui.dialogs.AboutDialog
-import io.github.buliasz.liturgiahorarum.ui.dialogs.WelcomeDialog
 import io.github.buliasz.liturgiahorarum.ui.dialogs.FeastSelectionDialog
 import io.github.buliasz.liturgiahorarum.ui.dialogs.SettingsDialog
 import io.github.buliasz.liturgiahorarum.ui.sources.SourcesDialog
@@ -147,6 +147,8 @@ fun MainScreen(viewModel: LiturgyViewModel) {
         .format(dateCalendar.time)
 
     Scaffold(
+        // Under the welcome screen: hidden from screen readers.
+        modifier = if (viewModel.showingWelcome.value) Modifier.clearAndSetSemantics { } else Modifier,
         topBar = {
             Column {
                 Row(
@@ -427,7 +429,7 @@ fun MainScreen(viewModel: LiturgyViewModel) {
     if (viewModel.showingWelcome.value) {
         val hasBundledTexts = viewModel.service.hasContent && viewModel.breviary1962 == null
         val has1962 = viewModel.bundled1962Source != null
-        WelcomeDialog(
+        WelcomeScreen(
             onBreviary1962 = if (has1962) ({ viewModel.chooseBreviary1962() }) else null,
             onOpenEdition = if (hasBundledTexts) ({ viewModel.finishWelcome() }) else null,
             onOwnSource = { viewModel.finishWelcome(openSources = true) },

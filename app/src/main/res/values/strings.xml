@@ -99,7 +99,7 @@
     <string name="sources_link_hint">E.g. liturgiahorarum://source?repo=… or https://github.com/owner/repository</string>
     <string name="sources_import_zip">Import .zip file</string>
     <string name="sources_check_updates">Check for updates</string>
-    <string name="sources_open_notice">The built-in Breviary Prayer Book (open texts) is first of all an example of a text repository: it shows how to prepare a repository of the official texts for this app. It is not the official breviary (Liturgy of the Hours) of the Church, but it holds real Catholic texts under open licences, arranged like the breviary: public-domain texts, free translations and texts written for the project. Bishops\' conferences and religious organizations are welcome to extend the common repository, if the licence of their texts allows it, or to publish their texts in a private repository shared with QR codes.</string>
+    <string name="sources_open_notice">The built-in Breviary Prayer Book (open texts) is first of all an example of a text repository: it shows how to prepare a repository of the official texts for this app. It is not the official Breviary (Liturgy of the Hours) of the Church, but it holds real Catholic texts under open licences, arranged like the Breviary: public-domain texts, free translations and texts written for the project. Bishops\' conferences and religious organizations are welcome to extend the common repository, if the licence of their texts allows it, or to publish their texts in a private repository shared with QR codes.</string>
     <string name="sources_footer">Texts come from GitHub repositories or from .zip files. The QR code of a restricted repository contains an access code — share it only with authorized people.</string>
     <string name="sources_remove_title">Remove source?</string>
     <string name="sources_remove_message">The source “%1$s” and the texts downloaded from it will be removed from this device.</string>
@@ -135,6 +135,15 @@
     <string name="no_texts_title">No liturgical texts</string>
     <string name="no_texts_message">Add a text source: scan a QR code, enter a link or import a .zip file.</string>
     <string name="welcome_title">Welcome</string>
+    <string name="welcome_about">An app for praying the Liturgy of the Hours (the Breviary): the daily prayer of the Catholic Church, made up of psalms, hymns and readings.</string>
+    <string name="welcome_hours_title">Prayer through the day</string>
+    <string name="welcome_hours_text">In the morning, during the day, in the evening and before sleep.</string>
+    <string name="welcome_today_title">Ready for today</string>
+    <string name="welcome_today_text">The app puts together the prayers for each day of the Church\'s year.</string>
+    <string name="welcome_offline_title">Free and offline</string>
+    <string name="welcome_offline_text">No ads, no account, no tracking.</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="welcome_choice_title">Choose the texts</string>
     <string name="welcome_intro">Official translations are protected by copyright and not included. Choose a text source:</string>
     <string name="welcome_1962_title">Breviarium Romanum 1962 (Latin language)</string>
     <string name="welcome_1962_short">The complete Roman Breviary from before the reform, in Latin.</string>
@@ -142,8 +151,8 @@
     <string name="office_1962_label">Office of the day</string>
     <string name="welcome_recommended">Recommended for your first visit</string>
     <string name="welcome_open_title">Breviary Prayer Book (open texts)</string>
-    <string name="welcome_open_short">Catholic texts in English, arranged like the breviary. NOT THE OFFICIAL BREVIARY.</string>
-    <string name="welcome_open_text">An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary.</string>
+    <string name="welcome_open_short">Catholic texts in English, arranged like the Breviary. NOT THE OFFICIAL BREVIARY.</string>
+    <string name="welcome_open_text">An example of a text repository: it shows how to prepare the official texts for this app. It is not the official Breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the Breviary.</string>
     <string name="welcome_own_title">Add your own source</string>
     <string name="welcome_own_text">A QR code, a link or a text package file.</string>
     <string name="welcome_invitation_short">Do you publish liturgical texts? Share them in this app.</string>

@@ -1,7 +1,7 @@
 # Liturgia Horarum
 
 A free and open-source reader of the prayer of the hours for Android and iOS: the Breviarium Romanum
-1962 in Latin and an open breviary prayer book built in, and text packages from GitHub repositories,
+1962 in Latin and an open Breviary prayer book built in, and text packages from GitHub repositories,
 added with a QR code or a link.
 
 - [Source code and documentation](https://github.com/buliasz/liturgia-horarum-app)

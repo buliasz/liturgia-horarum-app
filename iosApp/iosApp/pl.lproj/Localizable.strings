@@ -121,19 +121,28 @@
 "Copyright © 2019–2026 Bartlomiej Uliasz\n\nThis program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It comes with ABSOLUTELY NO WARRANTY." = "Copyright © 2019–2026 Bartłomiej Uliasz\n\nTen program jest wolnym oprogramowaniem: możesz go rozpowszechniać i modyfikować na warunkach Powszechnej Licencji Publicznej GNU (GPL) w wersji 3 lub (według twojego wyboru) dowolnej późniejszej. Program jest rozpowszechniany BEZ JAKIEJKOLWIEK GWARANCJI.";
 "Source code" = "Kod źródłowy";
 "Welcome" = "Witaj";
+"An app for praying the Liturgy of the Hours (the Breviary): the daily prayer of the Catholic Church, made up of psalms, hymns and readings." = "Aplikacja do odmawiania Liturgii Godzin (Brewiarza): codziennej modlitwy Kościoła katolickiego, złożonej z psalmów, hymnów i czytań.";
+"Prayer through the day" = "Modlitwa przez cały dzień";
+"In the morning, during the day, in the evening and before sleep." = "Rano, w ciągu dnia, wieczorem i przed snem.";
+"Ready for today" = "Gotowa na dziś";
+"The app puts together the prayers for each day of the Church's year." = "Aplikacja sama układa modlitwy na każdy dzień roku liturgicznego.";
+"Free and offline" = "Za darmo i bez internetu";
+"No ads, no account, no tracking." = "Bez reklam, konta i śledzenia.";
+"Continue" = "Dalej";
+"Choose the texts" = "Wybierz teksty";
 "Recommended for your first visit" = "Polecane na początek";
 "Official translations are protected by copyright and not included. Choose a text source:" = "Oficjalne przekłady są chronione prawem autorskim i nie ma ich w aplikacji. Wybierz źródło tekstów:";
 "Breviary Prayer Book (open texts)" = "Modlitewnik brewiarzowy (teksty otwarte)";
-"An example of a text repository: it shows how to prepare the official texts for this app. It is not the official breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the breviary." = "Przykład repozytorium tekstów: pokazuje, jak przygotować dla aplikacji teksty oficjalne. To nie jest oficjalny brewiarz, ale zawiera prawdziwe teksty katolickie po angielsku na wolnych licencjach — teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu — ułożone na wzór brewiarza.";
+"An example of a text repository: it shows how to prepare the official texts for this app. It is not the official Breviary, but it holds real Catholic texts in English under open licences — public-domain texts, free translations and texts written for the project — arranged like the Breviary." = "Przykład repozytorium tekstów: pokazuje, jak przygotować dla aplikacji teksty oficjalne. To nie jest oficjalny Brewiarz, ale zawiera prawdziwe teksty katolickie po angielsku na wolnych licencjach — teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu — ułożone na wzór Brewiarza.";
 "Add your own source" = "Dodaj własne źródło";
 "A QR code, a link or a text package file." = "Kod QR, link albo plik z pakietem tekstów.";
 "You can change this later in Settings → Text source." = "Możesz to zmienić później w Ustawieniach → Źródło tekstów.";
 "Bishops' conferences, religious orders and publishers: if the licence of your texts allows it, you are welcome to extend our free repository; if not, publish them in a private repository and share access with QR codes. See the project page." = "Konferencje episkopatów, zakony i wydawcy: jeśli licencja Waszych tekstów na to pozwala, zapraszamy do rozbudowy naszego darmowego repozytorium; jeśli nie, umieśćcie je w repozytorium prywatnym i udostępniajcie kodami QR. Szczegóły na stronie projektu.";
 "Project page" = "Strona projektu";
-"The built-in Breviary Prayer Book (open texts) is first of all an example of a text repository: it shows how to prepare a repository of the official texts for this app. It is not the official breviary (Liturgy of the Hours) of the Church, but it holds real Catholic texts under open licences, arranged like the breviary: public-domain texts, free translations and texts written for the project. Bishops' conferences and religious organizations are welcome to extend the common repository, if the licence of their texts allows it, or to publish their texts in a private repository shared with QR codes." = "Wbudowany Modlitewnik brewiarzowy (teksty otwarte) jest przede wszystkim przykładem repozytorium tekstów: pokazuje, jak przygotować dla aplikacji repozytorium z tekstami oficjalnymi. Nie jest oficjalnym brewiarzem (Liturgią Godzin) Kościoła, ale zawiera prawdziwe teksty katolickie na wolnych licencjach, ułożone na wzór brewiarza: teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu. Zachęcamy konferencje episkopatów i organizacje religijne do rozbudowy wspólnego repozytorium, jeśli licencja ich tekstów na to pozwala, albo do umieszczenia tekstów w repozytorium prywatnym udostępnianym kodami QR.";
+"The built-in Breviary Prayer Book (open texts) is first of all an example of a text repository: it shows how to prepare a repository of the official texts for this app. It is not the official Breviary (Liturgy of the Hours) of the Church, but it holds real Catholic texts under open licences, arranged like the Breviary: public-domain texts, free translations and texts written for the project. Bishops' conferences and religious organizations are welcome to extend the common repository, if the licence of their texts allows it, or to publish their texts in a private repository shared with QR codes." = "Wbudowany Modlitewnik brewiarzowy (teksty otwarte) jest przede wszystkim przykładem repozytorium tekstów: pokazuje, jak przygotować dla aplikacji repozytorium z tekstami oficjalnymi. Nie jest oficjalnym Brewiarzem (Liturgią Godzin) Kościoła, ale zawiera prawdziwe teksty katolickie na wolnych licencjach, ułożone na wzór Brewiarza: teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu. Zachęcamy konferencje episkopatów i organizacje religijne do rozbudowy wspólnego repozytorium, jeśli licencja ich tekstów na to pozwala, albo do umieszczenia tekstów w repozytorium prywatnym udostępnianym kodami QR.";
 
 "Breviarium Romanum 1962 (Latin language)" = "Breviarium Romanum 1962 (język łaciński)";
-"The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin, the language of the Church's liturgy at that time. Texts of the Divinum Officium project." = "Pełny brewiarz rzymski sprzed reformy liturgicznej, według rubryk z 1960 roku: wszystkie godziny od Matutinum do Completorium, cały rok, po łacinie, bo w tym języku sprawowano wtedy liturgię. Teksty projektu Divinum Officium.";
+"The complete Roman Breviary from before the liturgical reform, according to the rubrics of 1960: every hour from Matins to Compline, the whole year, in Latin, the language of the Church's liturgy at that time. Texts of the Divinum Officium project." = "Pełny Brewiarz rzymski sprzed reformy liturgicznej, według rubryk z 1960 roku: wszystkie godziny od Matutinum do Completorium, cały rok, po łacinie, bo w tym języku sprawowano wtedy liturgię. Teksty projektu Divinum Officium.";
 "Office of the day" = "Oficjum dnia";
 
 /* About */
@@ -144,8 +153,8 @@
 "Source code" = "Kod źródłowy";
 "About" = "O aplikacji";
 
-"Catholic texts in English, arranged like the breviary. NOT THE OFFICIAL BREVIARY." = "Teksty katolickie po angielsku, ułożone na wzór brewiarza. TO NIE JEST OFICJALNY BREWIARZ.";
-"The complete Roman Breviary from before the reform, in Latin." = "Pełny brewiarz rzymski sprzed reformy, po łacinie.";
+"Catholic texts in English, arranged like the Breviary. NOT THE OFFICIAL BREVIARY." = "Teksty katolickie po angielsku, ułożone na wzór Brewiarza. TO NIE JEST OFICJALNY BREWIARZ.";
+"The complete Roman Breviary from before the reform, in Latin." = "Pełny Brewiarz rzymski sprzed reformy, po łacinie.";
 "Do you publish liturgical texts? Share them in this app." = "Wydajesz teksty liturgiczne? Udostępnij je w tej aplikacji.";
 "More" = "Więcej";
 "Less" = "Mniej";

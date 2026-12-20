@@ -2,7 +2,7 @@
 
 Liturgia Horarum is a free, open-source app for praying the Liturgy of the Hours on Android and iOS. It
 works fully offline, without ads, tracking or an account. It bundles an example text repository and the
-Latin breviary of 1962, can use your own text repositories (public, or private shared with a QR code), and
+Latin Breviary of 1962, can use your own text repositories (public, or private shared with a QR code), and
 exports the hours to EPUB.
 
 ## Download
@@ -51,7 +51,7 @@ see [docs/TEXT_REPOSITORY.md](docs/TEXT_REPOSITORY.md). The open texts are an ex
 **The bundled texts are not the official Liturgy of the Hours.** The open texts bundled in the official
 builds, the *Breviary Prayer Book (open texts)*
 ([liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts)), are for licensing reasons a
-prayer book of Catholic texts arranged like the breviary — public-domain texts, free translations and texts
+prayer book of Catholic texts arranged like the Breviary — public-domain texts, free translations and texts
 written for the project — and an example of how to prepare a repository of the official texts for the app.
 Conferences of bishops and religious organizations are welcome to extend that common repository, if the
 licence of their texts allows it, or to publish their texts in a private repository shared with QR codes.
