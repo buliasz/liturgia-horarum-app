@@ -3,6 +3,7 @@
 
 package io.github.buliasz.liturgiahorarum.shared
 
+import io.github.buliasz.liturgiahorarum.content.ContentCompiler
 import io.github.buliasz.liturgiahorarum.db.*
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DayOfWeek
@@ -1456,6 +1457,60 @@ class LiturgyService(
      */
     private fun isLentCommemoration(feast: FeastInfo?, date: LocalDate): Boolean =
         feast?.rankKey == RankKeys.ADDITIONAL_MEMORIAL && SeasonKeys.isLent(calculateLiturgicalPeriodWeek(date, false))
+
+    private val commonTexts by lazy { CommonTexts(queries) }
+
+    /**
+     * What the memorial [feast] may take from the Commons at the hour [officeName] ("Invitatory", "MorningPrayer", …)
+     * in place of the texts of the weekday (General Instruction of the Liturgy of the Hours, 235). Empty for other
+     * celebrations, for hours that take nothing from the memorial, on days when it is only commemorated (238-239),
+     * and for a package without Commons.
+     */
+    fun commonChoices(officeName: String, date: LocalDate, feast: FeastInfo?): List<CommonChoice> {
+        val name = feast?.feastName ?: return emptyList()
+        if (feast.rankKey !in RankKeys.memorials || isOnlyCommemorated(date)) return emptyList()
+        val hour = ContentCompiler.hours.firstOrNull { it.second == officeName }?.first ?: return emptyList()
+        val isEvening = officeName == "EveningPrayer"
+        val dbDate = resolveFeastDbDate(date, isEvening, name)
+        val ranks = dbFeastTypes(feast.rankKey)
+        fun hasRank(rowRank: String?) = rowRank.orEmpty().split('|').any { it in ranks }
+
+        val links = queries.getFeastCommons(dbDate, name).executeAsList().filter { hasRank(it.feast_type) }
+        val link = selectFeastRow(links, feast.feastPlace) { it.feast_place } ?: return emptyList()
+        val commonIds = links.filter { it.feast_place == link.feast_place && it.feast_name_suffix == link.feast_name_suffix &&
+            it.feast_type == link.feast_type }.map { it.common_id }
+        val forms = queries.getFeastNameForms(dbDate, name).executeAsList()
+            .filter { it.feast_place == link.feast_place && it.feast_name_suffix == link.feast_name_suffix && it.feast_type == link.feast_type }
+            .associate { it.form to it.text }
+
+        fun <T> row(query: (String) -> List<T>, place: (T) -> String?): T? =
+            selectFeastRow(ranks.flatMap(query), feast.feastPlace, place)
+        val own: Map<String, String?> = when (officeName) {
+            "Invitatory" -> row({ queries.getInvitatoryFeasts(dbDate, name, it).executeAsList() }) { it.feast_place }
+                ?.let { mapOf("antiphon" to it.antiphon) }
+            "OfficeOfReadings" -> row({ queries.getOfficeOfReadingsFeasts(dbDate, name, it).executeAsList() }) { it.feast_place }
+                ?.let { mapOf("hymn" to it.hymn) }
+            "MorningPrayer" -> row({ queries.getMorningPrayerFeasts(dbDate, name, it).executeAsList() }) { it.feast_place }
+                ?.let { mapOf("hymn" to it.hymn, "reading" to it.reading, "opening_canticle_antiphon" to it.opening_canticle_antiphon,
+                    "intercessions" to it.intercessions) }
+            "EveningPrayer" -> row({ queries.getEveningPrayerFeasts(dbDate, name, it).executeAsList() }) { it.feast_place }
+                ?.let { mapOf("hymn" to it.hymn, "reading" to it.reading, "opening_canticle_antiphon" to it.opening_canticle_antiphon,
+                    "intercessions" to it.intercessions) }
+            else -> null
+        }.orEmpty()
+
+        return commonTexts.choices(
+            hour, commonIds,
+            easter = SeasonKeys.isEaster(calculateLiturgicalDayInfo(date, isEvening).liturgicalPeriodWeek),
+            ownText = { own[it] },
+            withAlleluia = ::withAlleluia,
+            fillName = { CommonTexts.fillName(it, forms, label(name)) },
+        )
+    }
+
+    /** Days when a memorial is at most commemorated: weekdays of Lent, 17-24 December and the octave of Christmas. */
+    private fun isOnlyCommemorated(date: LocalDate): Boolean =
+        SeasonKeys.isLent(calculateLiturgicalPeriodWeek(date, false)) || (date.monthNumber == 12 && date.dayOfMonth >= 17)
 
     private fun appendCommemorationTitle(sb: StringBuilder, feast: FeastInfo) {
         val title = listOfNotNull(labels["rubric.commemoration"], feast.feastName?.let { label(it) }).joinToString(": ")

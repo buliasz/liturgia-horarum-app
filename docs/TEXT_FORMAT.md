@@ -21,9 +21,10 @@ ordinary/psalms/<role>/<name>.md   fixed psalms (invitatory: invitatory psalms, 
 psalter/week-<n>/day-<d>.md        four-week psalter
 seasons/<season-week>/…md          liturgical seasons
 sanctorale/<MM>/<MM-DD>-<name>.md  celebrations of a fixed date, one file per celebration
+commons/<name>.md                  Commons of the saints (martyrs, pastors…), optional
 ```
 
-The names of the files in `psalter/`, `seasons/` and `sanctorale/` only keep them in order: what a file is
+The names of the files in `psalter/`, `seasons/`, `sanctorale/` and `commons/` only keep them in order: what a file is
 about is said by its header (front matter). Other files (for example `README.md`, `LICENSE`) are ignored.
 
 ## manifest.yaml
@@ -71,7 +72,8 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
 (The texts in the examples of this document are made up for the example.)
 
 - **Header** (between the `---` lines):
-  - `sanctorale`: `date` (MM-DD), `order`, `place`, `name`, `suffix`, `rank`.
+  - `sanctorale`: `date` (MM-DD), `order`, `place`, `name`, `suffix`, `rank`,
+    `commons` and `name-forms` (see "Commons of the saints").
     `order` sets the order of the celebrations of the day: the app offers them in this order and by
     default chooses the first one that applies. A file without `order` goes last;
   - `seasons`: `season-week`, `psalter-week`, `weekday`;
@@ -99,6 +101,58 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
   parts are left out.
 - The psalter may give the psalms and the hymn of the Daytime Prayer (`terce`, `sext`, `none`: `hymn`,
   `psalm_1.psalm_name`…); the psalms and the hymn of the season (`seasons`) take precedence.
+
+## Commons of the saints
+
+A memorial may take the parts it has no text of its own for from the Commons (the invitatory antiphon, the
+hymn, the short reading with its responsory, the antiphon of the Canticle of Zechariah or of Mary and the
+intercessions). Each Common is a file in `commons/`, with the hours and fields of an office file:
+
+```markdown
+---
+common: gardeners
+name: Common of gardeners
+order: 4
+---
+
+# invitatory
+
+## antiphon
+Praise the Maker of gardens, who gave us [TITLE:nominative] [NAME:nominative].
+
+# morning-prayer
+
+## hymn
+First hymn to choose from…
+|
+Second hymn to choose from…
+```
+
+- `common` is the id, `name` the name shown to the user, `order` the place in the list.
+- **Eastertide**: a second file with the same `common` and `season: easter` holds only the fields that differ
+  then. An empty field there means that the text is not available in Eastertide. A Common without such a file
+  is not offered in Eastertide. (`alleluia` is added to the antiphons as in the celebrations.)
+- **Celebrations** name the Commons they may use in their header, the preferred one first:
+
+```yaml
+name: SAINT FLORA, GARDENER
+rank: optional-memorial
+commons: [gardeners, holy-women]
+name-forms:
+  nominative: Flora
+  title-nominative: Saint
+```
+
+- **The saint's name** in the texts: `[NAME:<form>]` is the name and `[TITLE:<form>]` the word before it
+  ("Saint", "Blessed"), in the grammatical form the sentence needs: `nominative`, `genitive`, `dative`,
+  `accusative`, `instrumental`, `locative`, `vocative` (without `:<form>`: `nominative`). `name-forms` gives
+  them; a language without declension needs only `nominative`. When a form is missing the app shows
+  "N." and the name of the celebration in brackets.
+- A text of the celebration that is not a copy of a text of its Commons is a proper text: the app does not
+  offer to replace it. Texts written in the celebration stay in its hours as they are; the Commons only add
+  the choice.
+- Nothing is taken from the Commons on days when a memorial is only commemorated (Lent, from 17 December to
+  the end of the octave of Christmas) and in the Daytime Prayer and Compline.
 
 ## Marks in the text
 

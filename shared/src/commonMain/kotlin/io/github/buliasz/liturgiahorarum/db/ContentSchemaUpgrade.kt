@@ -19,11 +19,23 @@ internal val addedContentColumns: Map<String, List<String>> =
         "${hour}_Psalter" to (1..3).flatMap { i -> psalmFields.map { "psalm_${i}__$it" } } + "hymn"
     }
 
+/** Tables added to the content schema after packages had been compiled (as in AppDatabase.sq). */
+internal val addedContentTables: List<String> = listOf(
+    "Common (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, position INTEGER NOT NULL)",
+    "CommonText (common_id TEXT NOT NULL, season TEXT NOT NULL, hour TEXT NOT NULL, field TEXT NOT NULL, " +
+        "text TEXT NOT NULL, PRIMARY KEY (common_id, season, hour, field))",
+    "FeastCommon (date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, " +
+        "position INTEGER NOT NULL, common_id TEXT NOT NULL)",
+    "FeastNameForm (date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, " +
+        "form TEXT NOT NULL, text TEXT NOT NULL)",
+)
+
 /**
- * Adds [addedContentColumns] missing from a package compiled with an older schema, so that its rows read
+ * Adds [addedContentTables] and [addedContentColumns] missing from a package compiled with an older schema, so that its rows read
  * like new ones (the generated queries read the columns by position).
  */
 fun upgradeContentSchema(driver: SqlDriver) {
+    for (table in addedContentTables) driver.execute(null, "CREATE TABLE IF NOT EXISTS $table", 0)
     for ((table, columns) in addedContentColumns) {
         val existing = driver.executeQuery(null, "PRAGMA table_info(\"$table\")", { cursor ->
             val names = mutableListOf<String>()

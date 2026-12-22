@@ -246,6 +246,8 @@ object RankKeys {
     const val OBLIGATORY_MEMORIAL = "obligatory-memorial"
     const val OPTIONAL_MEMORIAL = "optional-memorial"
     const val ADDITIONAL_MEMORIAL = "additional-memorial"
+
+    val memorials = setOf(OBLIGATORY_MEMORIAL, OPTIONAL_MEMORIAL, ADDITIONAL_MEMORIAL)
 }
 
 /** "MM-DD" key used by the *_Feasts tables. */

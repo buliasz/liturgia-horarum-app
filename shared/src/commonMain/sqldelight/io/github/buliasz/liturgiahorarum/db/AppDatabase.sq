@@ -62,6 +62,46 @@ CREATE TABLE IF NOT EXISTS PackInfo (
     value TEXT
 );
 
+-- Commons of the saints: texts a memorial may take when it has none of its own.
+CREATE TABLE IF NOT EXISTS Common (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    position INTEGER NOT NULL
+);
+
+-- One text field of a Common. season: '' = the whole year, 'easter' = used in Eastertide in place of the '' text
+-- (an empty text there: not available in Eastertide). hour and field are named as in the source files.
+CREATE TABLE IF NOT EXISTS CommonText (
+    common_id TEXT NOT NULL,
+    season TEXT NOT NULL,
+    hour TEXT NOT NULL,
+    field TEXT NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY (common_id, season, hour, field)
+);
+
+-- The Commons a celebration may use, in the order of preference (the first columns are the key of its _Feasts rows).
+CREATE TABLE IF NOT EXISTS FeastCommon (
+    date TEXT,
+    feast_place TEXT,
+    feast_name TEXT,
+    feast_name_suffix TEXT,
+    feast_type TEXT,
+    position INTEGER NOT NULL,
+    common_id TEXT NOT NULL
+);
+
+-- The name of the saint in the grammatical forms the Commons need (form: genitive, dative, vocative, ...).
+CREATE TABLE IF NOT EXISTS FeastNameForm (
+    date TEXT,
+    feast_place TEXT,
+    feast_name TEXT,
+    feast_name_suffix TEXT,
+    feast_type TEXT,
+    form TEXT NOT NULL,
+    text TEXT NOT NULL
+);
+
 -- Invitatory
 CREATE TABLE IF NOT EXISTS Invitatory_Feasts (
     date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, psalm_name TEXT, psalm_summary TEXT, psalm_verset TEXT, psalm_verset_address TEXT, antiphon_source TEXT, psalm_source TEXT, antiphon TEXT, psalm TEXT
@@ -225,3 +265,8 @@ getAllFixedTexts: SELECT key, title, text FROM FixedText;
 getFixedPsalms: SELECT * FROM FixedPsalm WHERE role = ? ORDER BY position;
 getPlaceGroups: SELECT id, name FROM PlaceGroup WHERE kind = ? ORDER BY position;
 getPlaceTags: SELECT group_id, scope, tag FROM PlaceTag WHERE kind = ? ORDER BY group_id, scope, position;
+
+getCommons: SELECT id, name, position FROM Common ORDER BY position, id;
+getCommonTexts: SELECT season, hour, field, text FROM CommonText WHERE common_id = ?;
+getFeastCommons: SELECT * FROM FeastCommon WHERE date = ? AND feast_name = ? ORDER BY position;
+getFeastNameForms: SELECT * FROM FeastNameForm WHERE date = ? AND feast_name = ?;

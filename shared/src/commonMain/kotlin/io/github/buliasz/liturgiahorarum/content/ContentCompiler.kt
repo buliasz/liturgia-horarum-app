@@ -6,6 +6,7 @@ package io.github.buliasz.liturgiahorarum.content
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import io.github.buliasz.liturgiahorarum.db.AppDatabase
+import io.github.buliasz.liturgiahorarum.shared.COMMON_SEASON_EASTER
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlException
@@ -33,6 +34,7 @@ import com.charleskorn.kaml.YamlTaggedNode
  * psalter/…/<file>.md                  four-week psalter             (*_Psalter)
  * seasons/…/<file>.md                  seasons                       (*_Periodical)
  * sanctorale/…/<file>.md                 dated celebrations            (*_Feasts)
+ * commons/…/<file>.md                  Commons of the saints         (Common, CommonText)
  * ```
  * Celebrations of one date are stored in the order of their `order` front matter value (then path); the app
  * offers them in that order and defaults to the first applicable one.
@@ -54,6 +56,13 @@ import com.charleskorn.kaml.YamlTaggedNode
  * ```
  * Celebrations (`place`) and rules name areas by id; an empty item of a `place` list stands for the general
  * calendar (a celebration with variants for some places).
+ *
+ * Commons: a file has `common` (id), `name`, `order` and the hours and fields of an office. A second file with the
+ * same `common` and `season: easter` holds the fields that differ in Eastertide; an empty field there means that
+ * the text is not available in Eastertide, and a Common without that file is not offered then. A celebration names
+ * the Commons it may use (`commons: [martyrs, pastors]`, the preferred one first) and the saint's name in the
+ * forms they need: `name-forms:` with `genitive`, … (the name, put in place of `[NAME:genitive]` in their texts) and
+ * `title-genitive`, … ("saint" or "blessed", in place of `[TITLE:genitive]`).
  *
  * Consistency checks (reported as problems like syntax errors):
  * - every area has at least one diocese or congregation, all of them defined in the group lists;
@@ -102,6 +111,16 @@ object ContentCompiler {
 
     const val PSALM_REFERENCE = "@psalm "
 
+    internal const val COMMONS_DIRECTORY = "commons"
+
+    /** Grammatical forms of a saint's name, as in the `[NAME:<form>]` and `[TITLE:<form>]` placeholders. */
+    private val cases = listOf("nominative", "genitive", "dative", "accusative", "instrumental", "locative", "vocative")
+
+    /** Keys of `name-forms`. */
+    internal val nameForms = cases + cases.map { "title-$it" }
+
+    private val namePlaceholder = Regex("\\[(?:NAME|TITLE)(?::([^\\]]*))?]")
+
     /**
      * Creates the schema in the empty database behind [driver] and fills it from [files] (relative path → text).
      * @throws ContentCompilationException listing every problem found; nothing is guaranteed to be written then.
@@ -126,6 +145,7 @@ object ContentCompiler {
         /** Source ids from sources.yaml; null when the package has no sources.yaml. */
         private var sourceIds: Set<String>? = null
         private var requireSources = false
+        private val commonIds = mutableSetOf<String>()
 
         /** A stored `*_Feasts` row: [content] holds the hour's text fields (column → value). */
         inner class FeastRow(val path: String, val table: String, val keys: Map<String, String?>, val content: Map<String, String?>)
@@ -159,6 +179,8 @@ object ContentCompiler {
             val paths = files.keys.filter { it.endsWith(".md") }.sorted()
             paths.filter { it.startsWith("ordinary/texts/") }.forEach { compileFixedText(it) }
             paths.filter { it.startsWith("ordinary/psalms/") }.forEach { compileFixedPsalm(it) }
+            // Before the celebrations, which name the Commons they may use.
+            compileCommons(paths.filter { it.startsWith("$COMMONS_DIRECTORY/") })
             for (kind in officeKinds) {
                 // Celebrations are offered (and the first applicable one is the default) in table order.
                 paths.filter { it.startsWith(kind.directory + "/") }
@@ -422,25 +444,145 @@ object ContentCompiler {
             }, 0).value
         }
 
-        inner class OfficeFile(val doc: SourceDocument, val keyValues: List<Pair<String, String?>>, val order: Long?)
+        inner class OfficeFile(
+            val doc: SourceDocument,
+            val keyValues: List<Pair<String, String?>>,
+            val order: Long?,
+            val commons: List<String> = emptyList(),
+            val nameForms: List<Pair<String, String>> = emptyList(),
+        )
+
+        /** The front matter value of [key] as a number; reports anything else. */
+        fun number(doc: SourceDocument, meta: Map<YamlScalar, YamlNode>, key: String): Long? {
+            val text = scalar(doc.path, meta.value(key)) ?: return null
+            return text.toLongOrNull() ?: run {
+                problems += ContentProblem(doc.path, lineOf(doc, meta.value(key)), "'$key' must be a number")
+                null
+            }
+        }
+
+        fun lineOf(doc: SourceDocument, node: YamlNode?): Int? = node?.location?.line?.plus(doc.frontMatterLine - 1)
 
         fun prepareOffices(path: String, kind: OfficeKind): OfficeFile? {
             val doc = document(path) ?: return null
             val meta = frontMatter(doc)
-            val allowed = kind.keys.map { it.first } + (if (kind.ordered) listOf("order") else emptyList()) + "source"
+            val allowed = kind.keys.map { it.first } + (if (kind.ordered) listOf("order", "commons", "name-forms") else emptyList()) + "source"
             checkKeys(path, meta, allowed, doc.frontMatterLine - 1)
             checkSource(doc, meta)
-            val order = if (kind.ordered) scalar(path, meta.value("order"))?.let { text ->
-                text.toLongOrNull() ?: run {
-                    problems += ContentProblem(path, meta.value("order")?.location?.line?.plus(doc.frontMatterLine - 1), "'order' must be a number")
-                    null
-                }
-            } else null
+            val order = if (kind.ordered) number(doc, meta, "order") else null
             val keyValues = kind.keys.map { (k, column) ->
                 column to if (k == "place") placeNames(path, meta.value(k), doc.frontMatterLine - 1) else scalar(path, meta.value(k))
             }
-            return OfficeFile(doc, keyValues, order)
+            if (!kind.ordered) return OfficeFile(doc, keyValues, order)
+            return OfficeFile(doc, keyValues, order, commonsOf(doc, meta), nameFormsOf(doc, meta))
         }
+
+        fun commonsOf(doc: SourceDocument, meta: Map<YamlScalar, YamlNode>): List<String> {
+            val node = meta.value("commons") ?: return emptyList()
+            val ids = stringList(doc.path, node)
+            ids.filter { it !in commonIds }.forEach {
+                problems += ContentProblem(doc.path, lineOf(doc, node), "unknown Common '$it' (no file in $COMMONS_DIRECTORY/ has this id)")
+            }
+            if (ids.toSet().size != ids.size) problems += ContentProblem(doc.path, lineOf(doc, node), "a Common is listed twice")
+            return ids.distinct()
+        }
+
+        fun nameFormsOf(doc: SourceDocument, meta: Map<YamlScalar, YamlNode>): List<Pair<String, String>> {
+            val map = meta.value("name-forms")?.let { asMap(doc.path, it) } ?: return emptyList()
+            checkKeys(doc.path, map, nameForms, doc.frontMatterLine - 1)
+            return map.mapNotNull { (key, value) ->
+                val text = scalar(doc.path, value)
+                if (text.isNullOrBlank()) {
+                    problems += ContentProblem(doc.path, lineOf(doc, value), "name form '${key.content}' has no text")
+                    null
+                } else key.content to text
+            }
+        }
+
+        fun compileCommons(paths: List<String>) {
+            class CommonFile(val doc: SourceDocument, val meta: Map<YamlScalar, YamlNode>, val id: String, val season: String)
+
+            val files = paths.mapNotNull { path ->
+                val doc = document(path) ?: return@mapNotNull null
+                val meta = frontMatter(doc)
+                checkKeys(path, meta, listOf("common", "name", "season", "order", "source"), doc.frontMatterLine - 1)
+                checkSource(doc, meta)
+                val id = scalar(path, meta.value("common"))
+                val season = scalar(path, meta.value("season")).orEmpty()
+                if (season.isNotEmpty() && season != COMMON_SEASON_EASTER) {
+                    problems += ContentProblem(path, lineOf(doc, meta.value("season")), "unknown season '$season' (allowed: $COMMON_SEASON_EASTER)")
+                }
+                if (id.isNullOrBlank()) {
+                    problems += ContentProblem(path, null, "missing 'common' (the id of the Common)")
+                    null
+                } else CommonFile(doc, meta, id, season)
+            }
+            val seasonFiles = mutableMapOf<Pair<String, String>, String>()
+            for ((position, file) in files.filter { it.season.isEmpty() }
+                .sortedWith(compareBy({ number(it.doc, it.meta, "order") ?: Long.MAX_VALUE }, { it.doc.path })).withIndex()) {
+                currentPath = file.doc.path
+                val name = scalar(file.doc.path, file.meta.value("name"))
+                if (name.isNullOrBlank()) problems += ContentProblem(file.doc.path, null, "missing 'name'")
+                if (!commonIds.add(file.id)) {
+                    problems += ContentProblem(file.doc.path, null, "the Common '${file.id}' is also defined in another file")
+                    continue
+                }
+                insert("Common", listOf("id" to file.id, "name" to name.orEmpty(), "position" to position.toLong()))
+            }
+            for (file in files) {
+                currentPath = file.doc.path
+                val other = seasonFiles.put(file.id to file.season, file.doc.path)
+                if (other != null && file.season.isNotEmpty()) {
+                    problems += ContentProblem(file.doc.path, null, "the same Common and season are also in $other")
+                    continue
+                }
+                if (file.id !in commonIds) {
+                    problems += ContentProblem(file.doc.path, null, "no file defines the Common '${file.id}' for the whole year (without 'season')")
+                    continue
+                }
+                compileCommonTexts(file.doc, file.id, file.season)
+            }
+        }
+
+        fun compileCommonTexts(doc: SourceDocument, id: String, season: String) {
+            val path = doc.path
+            doc.preamble?.let { problems += ContentProblem(path, it.line, "text before the first '# <hour>' heading") }
+            var hour: Pair<String, String>? = null
+            val seen = mutableSetOf<Pair<String, String>>()
+            for (section in doc.sections) {
+                if (section.level == 1) {
+                    hour = hours.firstOrNull { it.first == section.title }
+                    if (hour == null) problems += unknownHour(path, section)
+                    if (section.body.isNotEmpty()) problems += ContentProblem(path, section.line, "text directly under an hour heading")
+                    continue
+                }
+                val (hourId, table) = hour ?: continue
+                val column = section.title.replace(".", "__")
+                val feasts = officeKinds.first { it.tableSuffix == "Feasts" }
+                if (column !in columns("${table}_Feasts") || feasts.keys.any { it.second == column }) {
+                    problems += ContentProblem(path, section.line, "unknown field '${section.title}' in $hourId")
+                    continue
+                }
+                if (!seen.add(hourId to column)) {
+                    problems += ContentProblem(path, section.line, "field '${section.title}' appears twice")
+                    continue
+                }
+                val text = fieldValue(path, section, column) ?: continue
+                if (text.isBlank() && season.isEmpty()) {
+                    problems += ContentProblem(path, section.line, "field '${section.title}' has no text")
+                }
+                for (match in namePlaceholder.findAll(text)) {
+                    val form = match.groups[1]?.value ?: continue
+                    if (form !in cases) {
+                        problems += ContentProblem(path, section.line, "unknown name form '$form' (allowed: ${cases.joinToString(", ")})")
+                    }
+                }
+                insert("CommonText", listOf("common_id" to id, "season" to season, "hour" to hourId, "field" to column, "text" to text))
+            }
+        }
+
+        fun unknownHour(path: String, section: SourceDocument.Section) = ContentProblem(path, section.line,
+            "unknown hour '${section.title}' (allowed: ${hours.joinToString(", ") { it.first }})")
 
         fun compileOffices(file: OfficeFile, kind: OfficeKind) {
             val doc = file.doc
@@ -448,6 +590,10 @@ object ContentCompiler {
             currentPath = path
             val keyValues = file.keyValues
             doc.preamble?.let { problems += ContentProblem(path, it.line, "text before the first '# <hour>' heading") }
+            file.commons.forEachIndexed { position, id ->
+                insert("FeastCommon", keyValues + listOf("position" to position.toLong(), "common_id" to id))
+            }
+            file.nameForms.forEach { (form, text) -> insert("FeastNameForm", keyValues + listOf("form" to form, "text" to text)) }
 
             var table: String? = null
             var row = mutableMapOf<String, String?>()
@@ -467,8 +613,7 @@ object ContentCompiler {
                     flush()
                     val prefix = hours.firstOrNull { it.first == section.title }?.second
                     if (prefix == null) {
-                        problems += ContentProblem(path, section.line,
-                            "unknown hour '${section.title}' (allowed: ${hours.joinToString(", ") { it.first }})")
+                        problems += unknownHour(path, section)
                         table = null
                         continue
                     }

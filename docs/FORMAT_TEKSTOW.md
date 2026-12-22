@@ -21,9 +21,10 @@ ordinary/psalms/<rola>/<nazwa>.md  psalmy stałe (invitatory: psalmy wezwania, c
 psalter/week-<n>/day-<d>.md        czterotygodniowy psałterz
 seasons/<okres-tydzień>/…md        okresy liturgiczne
 sanctorale/<MM>/<MM-DD>-<nazwa>.md obchody o stałej dacie — jeden plik na obchód
+commons/<nazwa>.md                 teksty wspólne o świętych (męczennicy, pasterze…), opcjonalne
 ```
 
-Nazwy plików w `psalter/`, `seasons/` i `sanctorale/` służą tylko porządkowi — o tym, czego dotyczy plik,
+Nazwy plików w `psalter/`, `seasons/`, `sanctorale/` i `commons/` służą tylko porządkowi — o tym, czego dotyczy plik,
 decyduje jego nagłówek (front matter). Pozostałe pliki (np. `README.md`, `LICENSE`) są pomijane.
 
 ## Plik oficjum
@@ -58,7 +59,8 @@ rank:
 (Teksty w przykładach są ułożone na potrzeby przykładu.)
 
 - **Nagłówek** (między liniami `---`):
-  - `sanctorale`: `date` (MM-DD), `order`, `place`, `name`, `suffix`, `rank`.
+  - `sanctorale`: `date` (MM-DD), `order`, `place`, `name`, `suffix`, `rank`,
+    `commons` i `name-forms` (zob. „Teksty wspólne o świętych”).
     `order` ustala kolejność obchodów tego dnia: w tej kolejności aplikacja pokazuje je do wyboru,
     a domyślnie wybiera pierwszy, który obowiązuje. Plik bez `order` trafia na koniec;
   - `seasons`: `season-week`, `psalter-week`, `weekday`;
@@ -77,6 +79,57 @@ rank:
   części są pomijane.
 - Psałterz może podać psalmy i hymn Modlitwy w ciągu dnia (`terce`, `sext`, `none`: `hymn`,
   `psalm_1.psalm_name`…); psalmy i hymn z okresu (`seasons`) mają pierwszeństwo.
+
+## Teksty wspólne o świętych
+
+Części, których wspomnienie nie ma własnych, można wziąć z tekstów wspólnych (antyfona wezwania, hymn, krótkie
+czytanie z responsorium, antyfona do pieśni Zachariasza lub Maryi, prośby). Każdy dział to plik w `commons/`,
+z godzinami i polami jak w pliku oficjum:
+
+```markdown
+---
+common: gardeners
+name: Teksty wspólne o ogrodnikach
+order: 4
+---
+
+# invitatory
+
+## antiphon
+Chwalmy Stwórcę ogrodów, wspominając dzieło [TITLE:genitive] [NAME:genitive].
+
+# morning-prayer
+
+## hymn
+Pierwszy hymn do wyboru…
+|
+Drugi hymn do wyboru…
+```
+
+- `common` to identyfikator, `name` to nazwa pokazywana użytkownikowi, `order` to miejsce na liście.
+- **Okres Wielkanocny**: drugi plik z tym samym `common` i z `season: easter` zawiera tylko pola, które są wtedy
+  inne. Puste pole oznacza, że tekstu na ten okres brakuje. Działu bez takiego pliku aplikacja nie proponuje
+  w Okresie Wielkanocnym. (Słowo „alleluja” dodaje do antyfon sama, tak jak w obchodach.)
+- **Obchód** wymienia w nagłówku działy, z których wolno mu korzystać, zaczynając od najlepszego:
+
+```yaml
+name: ŚW. FLORY, OGRODNICZKI
+rank: optional-memorial
+commons: [gardeners, holy-women]
+name-forms:
+  genitive: Flory
+  title-genitive: świętej
+```
+
+- **Imię świętego** w tekstach: `[NAME:<forma>]` to imię, a `[TITLE:<forma>]` to słowo przed nim („święty”,
+  „błogosławiona”), w przypadku, którego wymaga zdanie: `nominative` (mianownik), `genitive` (dopełniacz),
+  `dative` (celownik), `accusative` (biernik), `instrumental` (narzędnik), `locative` (miejscownik), `vocative`
+  (wołacz); bez `:<forma>` mianownik. Formy podaje `name-forms`. Gdy formy brakuje, aplikacja pokazuje „N.”
+  i nazwę obchodu w nawiasie.
+- Tekst obchodu, który nie jest kopią tekstu z jego działów, jest tekstem własnym: aplikacja nie proponuje jego
+  zamiany. Teksty zapisane w obchodzie pozostają w godzinach bez zmian; teksty wspólne dodają tylko wybór.
+- Z tekstów wspólnych nie bierze się nic w dni, gdy wspomnienie jest tylko komemoracją (Wielki Post, od 17 grudnia
+  do końca oktawy Bożego Narodzenia), ani w Modlitwie w ciągu dnia i Komplecie.
 
 ## Znaczniki w tekście
 
