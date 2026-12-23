@@ -6,7 +6,11 @@ package io.github.buliasz.liturgiahorarum.content
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import io.github.buliasz.liturgiahorarum.db.AppDatabase
+import io.github.buliasz.liturgiahorarum.shared.COMMON_REFERENCES_SCHEMA_VERSION
 import io.github.buliasz.liturgiahorarum.shared.COMMON_SEASON_EASTER
+import io.github.buliasz.liturgiahorarum.shared.CommonReference
+import io.github.buliasz.liturgiahorarum.shared.CommonTexts
+import io.github.buliasz.liturgiahorarum.shared.FeastRules
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlException
@@ -63,6 +67,10 @@ import com.charleskorn.kaml.YamlTaggedNode
  * the Commons it may use (`commons: [martyrs, pastors]`, the preferred one first) and the saint's name in the
  * forms they need: `name-forms:` with `genitive`, … (the name, put in place of `[NAME:genitive]` in their texts) and
  * `title-genitive`, … ("saint" or "blessed", in place of `[TITLE:genitive]`).
+ *
+ * A text of a celebration may be a reference to one of its Commons: `@common <id> <number>` stands for that variant of
+ * the same field of the same hour there, with the saint's name (each variant of the text may be a reference). In
+ * Eastertide it is the text of Eastertide. Such a package needs `schema.version: 2`.
  *
  * Consistency checks (reported as problems like syntax errors):
  * - every area has at least one diocese or congregation, all of them defined in the group lists;
@@ -146,6 +154,11 @@ object ContentCompiler {
         private var sourceIds: Set<String>? = null
         private var requireSources = false
         private val commonIds = mutableSetOf<String>()
+        /** (common, season, hour, column) → the variants of the text. */
+        private val commonVariants = mutableMapOf<List<String>, List<String>>()
+        private var schemaVersion: Int? = null
+        /** (date, name) of the rules `easter-offset` → days after Easter Sunday. */
+        private val easterOffsets = mutableMapOf<Pair<String?, String?>, Int?>()
 
         /** A stored `*_Feasts` row: [content] holds the hour's text fields (column → value). */
         inner class FeastRow(val path: String, val table: String, val keys: Map<String, String?>, val content: Map<String, String?>)
@@ -154,6 +167,7 @@ object ContentCompiler {
             val manifest = yamlFile("manifest.yaml")?.let { asMap("manifest.yaml", it) }
             if (manifest == null) problems.add(ContentProblem("manifest.yaml", null, "missing file"))
             requireSources = manifest?.value(REQUIRE_SOURCES)?.let { scalar("manifest.yaml", it) } == "true"
+            schemaVersion = manifest?.value(PackInfoKeys.SCHEMA_VERSION)?.let { scalar("manifest.yaml", it) }?.toIntOrNull()
             yamlFile("sources.yaml")?.let { compileSources(it) }
                 ?: run { if (requireSources) problems += ContentProblem("sources.yaml", null, "missing file (required by $REQUIRE_SOURCES)") }
 
@@ -263,6 +277,10 @@ object ContentCompiler {
                 if (scalar(path, map.value("rule")) == null) {
                     problem(path, item, "a rule needs a 'rule' value")
                     continue
+                }
+                if (scalar(path, map.value("rule")) == FeastRules.EASTER_OFFSET) {
+                    easterOffsets[scalar(path, map.value("date")) to scalar(path, map.value("name"))] =
+                        scalar(path, map.value("arg"))?.trim()?.toIntOrNull()
                 }
                 insert("FeastRule", keys.map { (k, column) ->
                     column to if (k == "place") placeNames(path, map.value(k)) else scalar(path, map.value(k))
@@ -577,6 +595,7 @@ object ContentCompiler {
                         problems += ContentProblem(path, section.line, "unknown name form '$form' (allowed: ${cases.joinToString(", ")})")
                     }
                 }
+                commonVariants[listOf(id, season, hourId, column)] = text.split("|")
                 insert("CommonText", listOf("common_id" to id, "season" to season, "hour" to hourId, "field" to column, "text" to text))
             }
         }
@@ -635,13 +654,65 @@ object ContentCompiler {
                     problems += ContentProblem(path, section.line, "field '${section.title}' appears twice")
                     continue
                 }
-                row[column] = fieldValue(path, section, column)
+                row[column] = if (kind.ordered && hasReference(section.body)) {
+                    referencedText(file, section, t, column)
+                } else fieldValue(path, section, column)
             }
             flush()
         }
 
+        /** Whether a line outside an exact (fenced) block starts a reference to a Common. */
+        fun hasReference(body: String) =
+            !body.startsWith("```") && body.lineSequence().any { it.trimEnd() == "@common" || it.startsWith(CommonReference.PREFIX) }
+
+        /** A text with references to the Commons: they are checked and stored as references, one in place of each variant. */
+        fun referencedText(file: OfficeFile, section: SourceDocument.Section, table: String, column: String): String? {
+            fun fail(message: String) { problems += ContentProblem(file.doc.path, section.line, message) }
+            val hour = hours.first { table.startsWith(it.second + "_") }.first
+            if ((schemaVersion ?: 0) < COMMON_REFERENCES_SCHEMA_VERSION) {
+                fail("references to the Commons need '${PackInfoKeys.SCHEMA_VERSION}: $COMMON_REFERENCES_SCHEMA_VERSION' in manifest.yaml")
+            }
+            if (CommonTexts.elementsOf(hour).none { column in it.fields }) {
+                fail("field '${section.title}' of $hour cannot be taken from the Commons")
+                return null
+            }
+            return section.body.split("\n|\n").joinToString("|") { part ->
+                if (!hasReference(part)) return@joinToString Markup.decodeField(part, Markup.modeOf(column))
+                val reference = CommonReference.parse(part)
+                if (reference == null) {
+                    fail("a reference to a Common is written '@common <id> <number>', alone in its variant")
+                    return@joinToString ""
+                }
+                val (id, number) = reference
+                fun has(season: String) = commonVariants[listOf(id, season, hour, column)]?.getOrNull(number - 1).isNullOrBlank().not()
+                val easterText = commonVariants[listOf(id, COMMON_SEASON_EASTER, hour, column)]
+                when {
+                    id !in commonIds -> fail("unknown Common '$id' (no file in $COMMONS_DIRECTORY/ has this id)")
+                    id !in file.commons -> fail("the Common '$id' is not in the 'commons' of this celebration")
+                    !has("") -> fail("the Common '$id' has no text number $number in $hour, field '${section.title}'")
+                    mayFallInEastertide(file) && (commonVariants.keys.none { it[0] == id && it[1] == COMMON_SEASON_EASTER } ||
+                        easterText != null && !has(COMMON_SEASON_EASTER)) ->
+                        fail("the Common '$id' has no text number $number for Eastertide in $hour, field '${section.title}': " +
+                            "this celebration may fall in Eastertide and needs its own text")
+                }
+                reference.toString()
+            }
+        }
+
+        /** Easter Sunday is at the earliest on 22 March, Pentecost at the latest on 13 June. */
+        fun mayFallInEastertide(file: OfficeFile): Boolean {
+            val keys = file.keyValues.toMap()
+            val key = keys["date"] to keys["feast_name"]
+            if (key in easterOffsets) return easterOffsets[key]?.let { it in 0..49 } ?: true
+            return keys["date"].orEmpty() in "03-22".."06-13"
+        }
+
         fun fieldValue(path: String, section: SourceDocument.Section, column: String): String? {
             val body = section.body
+            if (hasReference(body)) {
+                problems += ContentProblem(path, section.line, "only a celebration (sanctorale/) may refer to the Commons")
+                return null
+            }
             if (body.startsWith(PSALM_REFERENCE) && '\n' !in body) {
                 val name = body.removePrefix(PSALM_REFERENCE).trim()
                 return psalmsByName[name] ?: run {

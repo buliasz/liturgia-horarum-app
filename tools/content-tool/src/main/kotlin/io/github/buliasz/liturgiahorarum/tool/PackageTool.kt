@@ -91,7 +91,8 @@ object PackageTool {
                 }
                 if (!hasContent(driver, engine(dir))) return 1
                 val queries = AppDatabase(driver).appDatabaseQueries
-                listOf(PackInfoKeys.PACKAGE_ID, PackInfoKeys.PACKAGE_NAME, PackInfoKeys.PACKAGE_VERSION, PackInfoKeys.LANGUAGE, PackInfoKeys.ENGINE)
+                listOf(PackInfoKeys.PACKAGE_ID, PackInfoKeys.PACKAGE_NAME, PackInfoKeys.PACKAGE_VERSION, PackInfoKeys.LANGUAGE, PackInfoKeys.ENGINE,
+                    PackInfoKeys.SCHEMA_VERSION)
                     .associateWith { queries.getPackInfo(it).executeAsOneOrNull()?.value_ }
             }
             val manifest = buildString {
@@ -101,7 +102,7 @@ object PackageTool {
                 append("  \"version\": ${json(info[PackInfoKeys.PACKAGE_VERSION])},\n")
                 append("  \"language\": ${json(info[PackInfoKeys.LANGUAGE])},\n")
                 info[PackInfoKeys.ENGINE]?.let { append("  \"engine\": ${json(it)},\n") }
-                append("  \"schemaVersion\": $CONTENT_SCHEMA_VERSION,\n")
+                append("  \"schemaVersion\": ${info[PackInfoKeys.SCHEMA_VERSION]?.toIntOrNull() ?: CONTENT_SCHEMA_VERSION},\n")
                 append("  \"sha256\": \"${sha256(db)}\"\n")
                 append("}\n")
             }

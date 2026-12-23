@@ -5,7 +5,7 @@ package io.github.buliasz.liturgiahorarum.content
 
 import app.cash.sqldelight.db.SqlDriver
 import io.github.buliasz.liturgiahorarum.db.AppDatabase
-import io.github.buliasz.liturgiahorarum.shared.CONTENT_SCHEMA_VERSION
+import io.github.buliasz.liturgiahorarum.shared.isSupportedSchema
 import io.github.buliasz.liturgiahorarum.shared.ContentPackageInfo
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
 import io.github.buliasz.liturgiahorarum.shared.PackageEngine
@@ -131,7 +131,7 @@ class PackageInstaller(
         }
         fun field(name: String) = (manifest[name] as? YamlScalar)?.content
         val schema = field("schemaVersion")?.toIntOrNull()
-        if (schema != null && schema != CONTENT_SCHEMA_VERSION) throw PackageException(PackageErrorKind.UNSUPPORTED_SCHEMA)
+        if (!isSupportedSchema(schema)) throw PackageException(PackageErrorKind.UNSUPPORTED_SCHEMA)
         if (!zipFs.exists(root / "content.db")) throw PackageException(PackageErrorKind.NOT_A_PACKAGE, "content.db")
 
         val hashing = HashingSink.sha256(fileSystem.sink(target))

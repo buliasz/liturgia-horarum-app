@@ -21,6 +21,23 @@ enum class CommonElement(val fields: List<String>) {
     INTERCESSIONS(listOf("intercessions")),
 }
 
+/**
+ * `@common <id> <number>`: in a text of a celebration it stands for that variant (counted from 1) of the same field of
+ * the same hour of the Common [commonId]. The database keeps it as written; [LiturgyService] puts the text in its place.
+ */
+internal data class CommonReference(val commonId: String, val number: Int) {
+    override fun toString() = "$PREFIX$commonId $number"
+
+    companion object {
+        const val PREFIX = "@common "
+        private val syntax = Regex("@common +(\\S+) +([1-9][0-9]{0,2})")
+
+        /** The reference [text] consists of; null for any other text. */
+        fun parse(text: String): CommonReference? =
+            syntax.matchEntire(text.trim())?.destructured?.let { (id, number) -> CommonReference(id, number.toInt()) }
+    }
+}
+
 /** The texts one Common offers for a part of an hour: column → text, with the saint's name filled in. */
 data class CommonOption(val commonId: String, val commonName: String, val texts: Map<String, String>)
 
@@ -64,6 +81,19 @@ internal class CommonTexts(private val queries: AppDatabaseQueries) {
             if (main in found) CommonOption(id, names[id] ?: id, found) else null
         }
         if (options.isEmpty()) null else CommonChoice(element, options)
+    }
+
+    /**
+     * The [text] of a celebration with the texts of the Commons in place of its references; null when none of its
+     * variants has a text (a Common without a text for Eastertide): the hour then takes the text of the day.
+     */
+    fun resolve(text: String?, hour: String, field: String, easter: Boolean, fillName: (String) -> String): String? {
+        if (text == null || CommonReference.PREFIX !in text) return text
+        return text.split("|").mapNotNull { part ->
+            val reference = CommonReference.parse(part) ?: return@mapNotNull part
+            textFor(reference.commonId, hour, field, easter)?.split("|")?.getOrNull(reference.number - 1)
+                ?.takeIf { it.isNotBlank() }?.let(fillName)
+        }.takeIf { it.isNotEmpty() }?.joinToString("|")
     }
 
     private fun textFor(id: String, hour: String, field: String, easter: Boolean): String? {

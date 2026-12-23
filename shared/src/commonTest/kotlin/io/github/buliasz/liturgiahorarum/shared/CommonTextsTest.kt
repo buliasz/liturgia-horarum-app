@@ -180,4 +180,60 @@ class CommonTextsTest {
         assertTrue("field 'hymn' has no text" in problems(common("x", "$head# morning-prayer\n## hymn\n")))
         assertTrue("unknown name form 'plural'" in problems(common("x", "$head# morning-prayer\n## hymn\n[NAME:plural]\n")))
     }
+
+    private val schema2 = "manifest.yaml" to "package.id: test\npackage.name: Test\nschema.version: 2\n"
+
+    /** The hour of FLORA with the Morning Prayer texts [body]. */
+    private fun morning(date: LocalDate, body: String): LiturgyResult = service(
+        schema2, memorial(date.toString().drop(5), "FLORA", "commons: [gardeners, bakers]\n$forms", "# morning-prayer\n$body"),
+    ).generateMorningPrayer(date, selectedFeast = feast("FLORA"))
+
+    @Test
+    fun testReferencesGiveTheSameHourAsTheirTexts() {
+        val copy = "## hymn\nWarm bread.\n|\nSecond hymn of seeds.\n|\nA hymn of her own.\n## reading\nThe seed was good.\n" +
+            "## responsory\nThe seed grows. And grows.\n## opening_canticle_antiphon\nSancta Flora, * tender of roses.\n" +
+            "## intercessions\nWater our fields.\n"
+        val references = "## hymn\n@common bakers 1\n|\n@common gardeners 2\n|\nA hymn of her own.\n## reading\n@common gardeners 1\n" +
+            "## responsory\n@common gardeners 1\n## opening_canticle_antiphon\n@common gardeners 1\n" +
+            "## intercessions\n@common gardeners 1\n"
+        val day = LocalDate(2026, 6, 15)
+        val expected = morning(day, copy)
+        assertTrue("Sancta Flora" in (expected as LiturgyResult.Success).html)
+        assertEquals<LiturgyResult>(expected, morning(day, references))
+    }
+
+    @Test
+    fun testReferencesInEastertide() {
+        val references = "## reading\n@common gardeners 1\n## opening_canticle_antiphon\n@common gardeners 1\n"
+        // 1 June is in Eastertide in 2025 and after it in 2026.
+        val easter = morning(LocalDate(2025, 6, 1), references) as LiturgyResult.Success
+        assertTrue("The seed has risen." in easter.html && "tender of roses, alleluia." in easter.html, easter.html)
+        val later = morning(LocalDate(2026, 6, 1), references) as LiturgyResult.Success
+        assertTrue("The seed was good." in later.html && "alleluia." !in later.html.substringAfter("tender of roses"), later.html)
+    }
+
+    @Test
+    fun testReferenceIsNotAProperText() {
+        val service = service(schema2, memorial("06-15", "FLORA", "commons: [gardeners, bakers]\n$forms", "# morning-prayer\n## hymn\n@common bakers 1\n"))
+        val choices = service.commonChoices("MorningPrayer", LocalDate(2026, 6, 15), feast("FLORA"))
+        assertEquals(CommonElement.HYMN, choices.first().element)
+    }
+
+    @Test
+    fun testProblemsInReferencesAreReported() {
+        fun of(text: String, date: String = "06-15", field: String = "hymn", hour: String = "morning-prayer", commons: String = "gardeners, bakers") =
+            problems(schema2, memorial(date, "FLORA", "commons: [$commons]", "# $hour\n## $field\n$text\n"))
+        assertTrue("unknown Common 'sailors'" in of("@common sailors 1"))
+        assertTrue("is not in the 'commons'" in of("@common bakers 1", commons = "gardeners"))
+        assertTrue("has no text number 3" in of("@common gardeners 3"))
+        assertTrue("@common <id> <number>" in of("@common gardeners"))
+        assertTrue("@common <id> <number>" in of("@common gardeners 1\nand more"))
+        assertTrue("cannot be taken from the Commons" in of("@common gardeners 1", field = "prayer"))
+        assertTrue("cannot be taken from the Commons" in of("@common gardeners 1", field = "reading", hour = "terce"))
+        assertTrue("for Eastertide" in of("@common bakers 1", date = "05-06"), "a Common without texts for Eastertide")
+        assertTrue("for Eastertide" in of("@common gardeners 1", date = "05-06", field = "intercessions"), "an empty text")
+        val old = memorial("06-15", "FLORA", "commons: [bakers]", "# morning-prayer\n## hymn\n@common bakers 1\n")
+        assertTrue("schema.version: 2" in problems(old))
+        assertTrue("only a celebration" in problems(schema2, "commons/x.md" to "---\ncommon: x\nname: X\n---\n# morning-prayer\n## hymn\n@common bakers 1\n"))
+    }
 }

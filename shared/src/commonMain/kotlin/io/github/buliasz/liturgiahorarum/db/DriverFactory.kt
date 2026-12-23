@@ -10,7 +10,7 @@ import io.github.buliasz.liturgiahorarum.content.cleanUpPackageFiles
 import io.github.buliasz.liturgiahorarum.shared.SourceLink
 import io.github.buliasz.liturgiahorarum.shared.sameVersion
 import kotlinx.datetime.Clock
-import io.github.buliasz.liturgiahorarum.shared.CONTENT_SCHEMA_VERSION
+import io.github.buliasz.liturgiahorarum.shared.isSupportedSchema
 import io.github.buliasz.liturgiahorarum.shared.ContentSource
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
 import io.github.buliasz.liturgiahorarum.shared.PackageEngine
@@ -67,7 +67,7 @@ fun openContentDriver(factory: DriverFactory, settings: SharedSettings): SqlDriv
                 upgradeContentSchema(driver)
                 val database = AppDatabase(driver)
                 val schema = database.appDatabaseQueries.getPackInfo(PackInfoKeys.SCHEMA_VERSION).executeAsOneOrNull()?.value_
-                if ((schema == null || schema.toIntOrNull() == CONTENT_SCHEMA_VERSION) && hasPackageContent(database)) {
+                if ((schema == null || schema.toIntOrNull()?.let { isSupportedSchema(it) } == true) && hasPackageContent(database)) {
                     return driver
                 }
             } catch (_: Exception) {

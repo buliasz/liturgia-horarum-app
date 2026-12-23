@@ -3,8 +3,14 @@
 
 package io.github.buliasz.liturgiahorarum.shared
 
-/** Version of the content package schema (AppDatabase.sq) this build of the app understands. */
-const val CONTENT_SCHEMA_VERSION = 1
+/** Newest version of the content package schema (AppDatabase.sq) this build of the app understands. */
+const val CONTENT_SCHEMA_VERSION = 2
+
+/** The schema since which the texts of a celebration may be references to the Commons (`@common <id> <number>`). */
+const val COMMON_REFERENCES_SCHEMA_VERSION = 2
+
+/** Whether this build reads packages of schema [version] (null: the package does not say). */
+fun isSupportedSchema(version: Int?): Boolean = version == null || version in 1..CONTENT_SCHEMA_VERSION
 
 /** Where a content package (texts, calendars, labels, rules) comes from. */
 sealed class ContentSource(val id: String) {
@@ -143,5 +149,5 @@ data class ContentPackageInfo(
     val schemaVersion: Int?,
     val engine: String = PackageEngine.LITURGY_OF_THE_HOURS,
 ) {
-    val isSupported: Boolean get() = schemaVersion == null || schemaVersion == CONTENT_SCHEMA_VERSION
+    val isSupported: Boolean get() = isSupportedSchema(schemaVersion)
 }

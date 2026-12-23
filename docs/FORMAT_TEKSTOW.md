@@ -74,6 +74,7 @@ rank:
 - **`## pole`**: nazwa pola bazy, np. `hymn`, `prayer`, `psalm_1.opening_antiphon`, `big_reading_2.text`.
   Brak pola = tekst z okresu lub psałterza (dziedziczenie).
 - `@psalm <nazwa>` wstawia tekst psalmu stałego o tej nazwie.
+- `@common <id> <numer>` wstawia tekst z działu tekstów wspólnych (tylko w obchodach, zob. „Teksty wspólne o świętych”).
 - Etykieta `text.missing` w `labels.yaml` (opcjonalna) to tekst pokazywany zamiast brakującego hymnu,
   czytania, responsorium, prośb, modlitwy lub antyfony do pieśni ewangelicznej. Bez niej brakujące
   części są pomijane.
@@ -126,6 +127,22 @@ name-forms:
   `dative` (celownik), `accusative` (biernik), `instrumental` (narzędnik), `locative` (miejscownik), `vocative`
   (wołacz); bez `:<forma>` mianownik. Formy podaje `name-forms`. Gdy formy brakuje, aplikacja pokazuje „N.”
   i nazwę obchodu w nawiasie.
+- **Odwołanie** wstawia do godziny tekst z działu, więc obchód nie musi go powtarzać:
+
+```markdown
+# morning-prayer
+
+## hymn
+@common gardeners 2
+```
+
+  Oznacza tekst numer 2 (licząc od 1, w kolejności wariantów) z tego samego pola tej samej godziny w dziale,
+  z wstawionym imieniem świętego. Gdy pole ma kilka wariantów, każdy może być odwołaniem albo tekstem. W Okresie
+  Wielkanocnym odwołanie daje tekst o tym numerze z pliku z `season: easter`, a gdy ten plik nie ma pola, tekst
+  całoroczny. Odwołaniami mogą być tylko pola wymienione na początku rozdziału. Walidacja zgłasza dział, którego
+  nie ma lub którego obchód nie wymienia w `commons`, numer bez tekstu oraz obchód między 22 marca a 13 czerwca
+  (albo ruchomy, w Okresie Wielkanocnym), gdy brakuje tekstu na ten okres. Nowe warianty dopisuj na końcu, bo
+  odwołania je liczą. Pakiet z odwołaniami wymaga `schema.version: "2"`; starsze wersje aplikacji go nie otworzą.
 - Tekst obchodu, który nie jest kopią tekstu z jego działów, jest tekstem własnym: aplikacja nie proponuje jego
   zamiany. Teksty zapisane w obchodzie pozostają w godzinach bez zmian; teksty wspólne dodają tylko wybór.
 - Z tekstów wspólnych nie bierze się nic w dni, gdy wspomnienie jest tylko komemoracją (Wielki Post, od 17 grudnia

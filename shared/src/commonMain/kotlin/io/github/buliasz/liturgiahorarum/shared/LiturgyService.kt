@@ -240,7 +240,7 @@ class LiturgyService(
         val feastRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
             val rows = dbFeastTypes(feastType).flatMap { queries.getInvitatoryFeasts(feastDbDate, feastName, it).executeAsList() }
-            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
+            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
         } else null
         val commemoration = isLentCommemoration(activeFeast, date)
         val feast = if (commemoration) null else feastRow
@@ -404,7 +404,7 @@ class LiturgyService(
         val feastRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
             val rows = dbFeastTypes(feastType).flatMap { queries.getOfficeOfReadingsFeasts(feastDbDate, feastName, it).executeAsList() }
-            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
+            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
         } else null
         val commemoration = isLentCommemoration(activeFeast, date)
         val feast = if (commemoration) null else feastRow
@@ -517,7 +517,7 @@ class LiturgyService(
         val feastRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
             val rows = dbFeastTypes(feastType).flatMap { queries.getMorningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
-            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
+            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
         } else null
         val commemoration = isLentCommemoration(activeFeast, date)
         val feast = if (commemoration) null else feastRow
@@ -606,7 +606,7 @@ class LiturgyService(
         val feastRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, true, feastName)
             val rows = dbFeastTypes(feastType).flatMap { queries.getEveningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
-            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
+            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
         } else null
         val commemoration = isLentCommemoration(activeFeast, date)
         val feast = if (commemoration) null else feastRow
@@ -1483,28 +1483,83 @@ class LiturgyService(
             .filter { it.feast_place == link.feast_place && it.feast_name_suffix == link.feast_name_suffix && it.feast_type == link.feast_type }
             .associate { it.form to it.text }
 
+        val easter = SeasonKeys.isEaster(calculateLiturgicalDayInfo(date, isEvening).liturgicalPeriodWeek)
         fun <T> row(query: (String) -> List<T>, place: (T) -> String?): T? =
             selectFeastRow(ranks.flatMap(query), feast.feastPlace, place)
         val own: Map<String, String?> = when (officeName) {
             "Invitatory" -> row({ queries.getInvitatoryFeasts(dbDate, name, it).executeAsList() }) { it.feast_place }
-                ?.let { mapOf("antiphon" to it.antiphon) }
+                ?.withCommonTexts(easter)?.let { mapOf("antiphon" to it.antiphon) }
             "OfficeOfReadings" -> row({ queries.getOfficeOfReadingsFeasts(dbDate, name, it).executeAsList() }) { it.feast_place }
-                ?.let { mapOf("hymn" to it.hymn) }
+                ?.withCommonTexts(easter)?.let { mapOf("hymn" to it.hymn) }
             "MorningPrayer" -> row({ queries.getMorningPrayerFeasts(dbDate, name, it).executeAsList() }) { it.feast_place }
-                ?.let { mapOf("hymn" to it.hymn, "reading" to it.reading, "opening_canticle_antiphon" to it.opening_canticle_antiphon,
+                ?.withCommonTexts(easter)?.let { mapOf("hymn" to it.hymn, "reading" to it.reading, "opening_canticle_antiphon" to it.opening_canticle_antiphon,
                     "intercessions" to it.intercessions) }
             "EveningPrayer" -> row({ queries.getEveningPrayerFeasts(dbDate, name, it).executeAsList() }) { it.feast_place }
-                ?.let { mapOf("hymn" to it.hymn, "reading" to it.reading, "opening_canticle_antiphon" to it.opening_canticle_antiphon,
+                ?.withCommonTexts(easter)?.let { mapOf("hymn" to it.hymn, "reading" to it.reading, "opening_canticle_antiphon" to it.opening_canticle_antiphon,
                     "intercessions" to it.intercessions) }
             else -> null
         }.orEmpty()
 
         return commonTexts.choices(
             hour, commonIds,
-            easter = SeasonKeys.isEaster(calculateLiturgicalDayInfo(date, isEvening).liturgicalPeriodWeek),
+            easter = easter,
             ownText = { own[it] },
             withAlleluia = ::withAlleluia,
             fillName = { CommonTexts.fillName(it, forms, label(name)) },
+        )
+    }
+
+    /** Puts the texts of the Commons in place of the references of a celebration's row (its key: [date] to [type]). */
+    private fun commonResolver(
+        hour: String, easter: Boolean, date: String?, place: String?, name: String?, suffix: String?, type: String?,
+    ): (field: String, text: String?) -> String? {
+        val forms by lazy {
+            queries.getFeastNameForms(date, name).executeAsList()
+                .filter { it.feast_place == place && it.feast_name_suffix == suffix && it.feast_type == type }
+                .associate { it.form to it.text }
+        }
+        return { field, text ->
+            commonTexts.resolve(text, hour, field, easter) { CommonTexts.fillName(it, forms, label(name.orEmpty())) }
+        }
+    }
+
+    private fun Invitatory_Feasts.withCommonTexts(easter: Boolean): Invitatory_Feasts {
+        val text = commonResolver("invitatory", easter, date, feast_place, feast_name, feast_name_suffix, feast_type)
+        return copy(
+            antiphon = text("antiphon", antiphon),
+        )
+    }
+
+    private fun OfficeOfReadings_Feasts.withCommonTexts(easter: Boolean): OfficeOfReadings_Feasts {
+        val text = commonResolver("office-of-readings", easter, date, feast_place, feast_name, feast_name_suffix, feast_type)
+        return copy(
+            hymn = text("hymn", hymn),
+        )
+    }
+
+    private fun MorningPrayer_Feasts.withCommonTexts(easter: Boolean): MorningPrayer_Feasts {
+        val text = commonResolver("morning-prayer", easter, date, feast_place, feast_name, feast_name_suffix, feast_type)
+        return copy(
+            hymn = text("hymn", hymn),
+            reading = text("reading", reading),
+            reading_address = text("reading_address", reading_address),
+            responsory = text("responsory", responsory),
+            opening_canticle_antiphon = text("opening_canticle_antiphon", opening_canticle_antiphon),
+            closing_canticle_antiphon = text("closing_canticle_antiphon", closing_canticle_antiphon),
+            intercessions = text("intercessions", intercessions),
+        )
+    }
+
+    private fun EveningPrayer_Feasts.withCommonTexts(easter: Boolean): EveningPrayer_Feasts {
+        val text = commonResolver("evening-prayer", easter, date, feast_place, feast_name, feast_name_suffix, feast_type)
+        return copy(
+            hymn = text("hymn", hymn),
+            reading = text("reading", reading),
+            reading_address = text("reading_address", reading_address),
+            responsory = text("responsory", responsory),
+            opening_canticle_antiphon = text("opening_canticle_antiphon", opening_canticle_antiphon),
+            closing_canticle_antiphon = text("closing_canticle_antiphon", closing_canticle_antiphon),
+            intercessions = text("intercessions", intercessions),
         )
     }
 

@@ -33,7 +33,7 @@ about is said by its header (front matter). Other files (for example `README.md`
 package.id: my-texts                 # short, unique id of the package
 package.name: Liturgy of the Hours — my texts
 package.language: en                 # language of the texts (ISO 639-1)
-schema.version: "1"                  # version of this format the package is written for
+schema.version: "2"                  # version of this format the package is written for (1, or 2 with `@common`)
 package.require-sources: "true"      # optional: every text file must name its source
 package.repository: owner/name       # optional: the GitHub repository whose releases update the package
 last-sunday-of-october.feria-place: <area id>   # optional, see "Places of celebrations"
@@ -96,6 +96,7 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
   `big_reading_2.text` (the columns of the tables in `shared/src/commonMain/sqldelight`, with `.` in place
   of `__`). A missing field means the text of the season or of the psalter (inheritance).
 - `@psalm <name>` inserts the text of the fixed psalm of that name.
+- `@common <id> <number>` inserts a text of a Common (celebrations only, see "Commons of the saints").
 - The label `text.missing` in `labels.yaml` (optional) is the text shown in place of a missing hymn,
   reading, responsory, intercessions, prayer or antiphon of the gospel canticle. Without it the missing
   parts are left out.
@@ -148,6 +149,23 @@ name-forms:
   `accusative`, `instrumental`, `locative`, `vocative` (without `:<form>`: `nominative`). `name-forms` gives
   them; a language without declension needs only `nominative`. When a form is missing the app shows
   "N." and the name of the celebration in brackets.
+- **A reference** takes a text of a Common into the hour, so that the celebration does not repeat it:
+
+```markdown
+# morning-prayer
+
+## hymn
+@common gardeners 2
+```
+
+  It stands for text number 2 (counted from 1, in the order of the variants) of the same field of the same hour
+  of the Common, with the saint's name filled in. When a field has several variants, each may be a reference or
+  a text. In Eastertide the reference gives the text with that number from the file with `season: easter`, or
+  the text of the whole year when that file does not have the field. Only the fields listed at the beginning of
+  this chapter may be references. The validation reports a Common that does not exist or is not in `commons` of
+  the celebration, a number without a text, and a celebration between 22 March and 13 June (or moveable, in
+  Eastertide) whose reference has no text for Eastertide. Add new variants at the end: references count them.
+  A package with references needs `schema.version: "2"`; older versions of the app do not open it.
 - A text of the celebration that is not a copy of a text of its Commons is a proper text: the app does not
   offer to replace it. Texts written in the celebration stay in its hours as they are; the Commons only add
   the choice.
