@@ -70,7 +70,10 @@ struct SourcesView: View {
             }
         }
         .onAppear { model.refresh() }
-        .background(ScreenVisibility { model.isOnScreen = $0 })
+        .background(ScreenState(model: model) {
+            showingScanner = false
+            showingImporter = false
+        })
         .alert(item: $model.alert, content: alert)
         .sheet(isPresented: $showingScanner, onDismiss: {
             if let text = scannedText {
@@ -169,31 +172,45 @@ struct SourcesView: View {
     }
 }
 
-/// Reports when the screen is fully shown (`onAppear` comes already before the opening animation).
-private struct ScreenVisibility: UIViewControllerRepresentable {
-    let onChange: (Bool) -> Void
+/// Tells the model when the screen is fully shown (`onAppear` comes already before the opening animation)
+/// and closes what covers it.
+private struct ScreenState: UIViewControllerRepresentable {
+    let model: SourcesModel
+    let onCoverClosed: () -> Void
 
     func makeUIViewController(context: Context) -> Controller {
         let controller = Controller()
-        controller.onChange = onChange
+        controller.model = model
+        controller.onCoverClosed = onCoverClosed
+        model.closeCover = { [weak controller] in controller?.closeCover(then: $0) ?? false }
         return controller
     }
 
     func updateUIViewController(_ controller: Controller, context: Context) {
-        controller.onChange = onChange
+        controller.onCoverClosed = onCoverClosed
     }
 
     final class Controller: UIViewController {
-        var onChange: ((Bool) -> Void)?
+        weak var model: SourcesModel?
+        var onCoverClosed: (() -> Void)?
 
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
-            onChange?(true)
+            model?.isOnScreen = true
         }
 
         override func viewWillDisappear(_ animated: Bool) {
             super.viewWillDisappear(animated)
-            onChange?(false)
+            model?.isOnScreen = false
+        }
+
+        func closeCover(then completion: @escaping () -> Void) -> Bool {
+            guard let cover = presentedViewController, let presenter = cover.presentingViewController else { return false }
+            presenter.dismiss(animated: true) { [weak self] in
+                self?.onCoverClosed?()
+                completion()
+            }
+            return true
         }
     }
 }

@@ -44,12 +44,11 @@ final class SourcesModel: ObservableObject {
     private var pendingAlert: SourcesAlert?
     /// Whether the screen is fully shown (set by the view).
     var isOnScreen = false {
-        didSet {
-            guard isOnScreen, let pending = pendingAlert else { return }
-            pendingAlert = nil
-            alert = pending
-        }
+        didSet { showPendingAlert() }
     }
+    /// Closes what covers the screen (QR scanner, file picker, another alert) and then calls back; false when
+    /// nothing does. Set by the view.
+    var closeCover: ((@escaping () -> Void) -> Bool)?
 
     private let manager: ContentPackageManager
     /// Name of the bundled package (from the open database when it is the active one).
@@ -67,9 +66,21 @@ final class SourcesModel: ObservableObject {
 
     var activeSource: ContentSource { manager.activeSource }
 
-    /// Shows [newAlert] now or, when the screen is only being opened, as soon as it is shown.
+    /// Shows [newAlert] now or as soon as the screen is shown and not covered.
     func showAlert(_ newAlert: SourcesAlert) {
-        if isOnScreen { alert = newAlert } else { pendingAlert = newAlert }
+        pendingAlert = newAlert
+        let closing = closeCover? { [weak self] in
+            self?.alert = nil
+            // SwiftUI has to notice first that the closed sheet or alert is gone.
+            DispatchQueue.main.async { self?.showPendingAlert() }
+        } ?? false
+        if !closing { showPendingAlert() }
+    }
+
+    private func showPendingAlert() {
+        guard isOnScreen, let pending = pendingAlert else { return }
+        pendingAlert = nil
+        alert = pending
     }
 
     func refresh() {
