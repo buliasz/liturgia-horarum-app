@@ -146,14 +146,9 @@ class LiturgyViewModel: ObservableObject {
             guard let self else { return }
             self.showingSettings = true
             self.showingSources = true
-            if let alert {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.sources.alert = alert }
-            }
         }
-        if showingSettings && showingSources {
-            sources.alert = alert ?? sources.alert
-            return
-        }
+        if let alert { sources.showAlert(alert) }
+        if showingSettings && showingSources { return }
         let covered = showingContent || otherSheetsClosed
         showingContent = false
         showingFeastSelection = false

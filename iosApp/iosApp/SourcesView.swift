@@ -70,6 +70,7 @@ struct SourcesView: View {
             }
         }
         .onAppear { model.refresh() }
+        .background(ScreenVisibility { model.isOnScreen = $0 })
         .alert(item: $model.alert, content: alert)
         .sheet(isPresented: $showingScanner, onDismiss: {
             if let text = scannedText {
@@ -164,6 +165,35 @@ struct SourcesView: View {
             return Alert(title: Text("Something went wrong"), message: Text(message), dismissButton: .default(Text("OK")))
         case .info(let message):
             return Alert(title: Text(message), dismissButton: .default(Text("OK")))
+        }
+    }
+}
+
+/// Reports when the screen is fully shown (`onAppear` comes already before the opening animation).
+private struct ScreenVisibility: UIViewControllerRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> Controller {
+        let controller = Controller()
+        controller.onChange = onChange
+        return controller
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.onChange = onChange
+    }
+
+    final class Controller: UIViewController {
+        var onChange: ((Bool) -> Void)?
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            onChange?(true)
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            onChange?(false)
         }
     }
 }

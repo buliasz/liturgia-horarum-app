@@ -40,6 +40,16 @@ final class SourcesModel: ObservableObject {
     @Published private(set) var activeSourceId: String = ""
     @Published private(set) var busyMessage: String?
     @Published var alert: SourcesAlert?
+    /// Waits for the screen: an alert set during the opening animation is refused by UIKit and blocks the next ones.
+    private var pendingAlert: SourcesAlert?
+    /// Whether the screen is fully shown (set by the view).
+    var isOnScreen = false {
+        didSet {
+            guard isOnScreen, let pending = pendingAlert else { return }
+            pendingAlert = nil
+            alert = pending
+        }
+    }
 
     private let manager: ContentPackageManager
     /// Name of the bundled package (from the open database when it is the active one).
@@ -56,6 +66,11 @@ final class SourcesModel: ObservableObject {
     }
 
     var activeSource: ContentSource { manager.activeSource }
+
+    /// Shows [newAlert] now or, when the screen is only being opened, as soon as it is shown.
+    func showAlert(_ newAlert: SourcesAlert) {
+        if isOnScreen { alert = newAlert } else { pendingAlert = newAlert }
+    }
 
     func refresh() {
         let bundled = String(localized: "Built into the app")
@@ -199,7 +214,7 @@ final class SourcesModel: ObservableObject {
             }
             self.refresh()
             if let failed = result as? SourceResult.Failed {
-                self.alert = .error(Self.errorMessage(kind: failed.kind, detail: failed.detail))
+                self.showAlert(.error(Self.errorMessage(kind: failed.kind, detail: failed.detail)))
             } else {
                 completion?()
             }
