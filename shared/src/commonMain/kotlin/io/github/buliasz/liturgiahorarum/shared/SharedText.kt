@@ -33,6 +33,14 @@ object SharedText {
         if (end == null) "Liturgy of the Hours for $start" else "Liturgy of the Hours from $start to $end"
     }
 
+    /** The options of a memorial that are not a Common, in the [language] of the texts. */
+    fun weekdayText(language: String?): String = if (isPolish(language)) "Dzień powszedni" else "Weekday"
+
+    /** Tells apart the hymns that begin with the same words: "st. 2: <line>". */
+    fun stanzaText(language: String?, stanza: Int, line: String): String = if (isPolish(language)) "zwr. $stanza: $line" else "st. $stanza: $line"
+
+    fun memorialText(language: String?): String = if (isPolish(language)) "Tekst podany we wspomnieniu" else "Text given in the memorial"
+
     fun fontName(font: AppFont): String = when (font) {
         AppFont.SYSTEM -> if (pl) "Domyślna (systemowa)" else "Default (system)"
         AppFont.SERIF -> if (pl) "Szeryfowa (Serif)" else "Serif"

@@ -9,6 +9,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 import java.util.zip.ZipInputStream
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.github.buliasz.liturgiahorarum.db.AppDatabase
+import io.github.buliasz.liturgiahorarum.db.upgradeContentSchema
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -73,7 +74,11 @@ class EpubArchiveTest {
 /** Exports one day (and a date beyond the texts) as EPUB from a content database and validates the chapters. */
 internal object EpubExportCheck {
     fun checkOneDay(databaseFile: File) {
-        val driver = JdbcSqliteDriver("jdbc:sqlite:${databaseFile.absolutePath}")
+        // A copy, brought to the current schema as the app does when it opens a package.
+        val copy = File.createTempFile("epub-", ".db").apply { deleteOnExit() }
+        databaseFile.copyTo(copy, overwrite = true)
+        val driver = JdbcSqliteDriver("jdbc:sqlite:${copy.absolutePath}")
+        upgradeContentSchema(driver)
         val service = LiturgyService(
             AppDatabase(driver),
             SharedSettings(FakeSettings())

@@ -904,7 +904,8 @@ struct OfficeContentView: View {
                 textZoom: viewModel.textZoom,
                 fontFamilyCss: viewModel.fontFamilyCss,
                 dynamicTypeScale: dynamicTypeScale,
-                speechController: speechController
+                speechController: speechController,
+                onTextChoice: { key, option in viewModel.settings.setTextChoice(key: key, optionId: option) }
             )
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)

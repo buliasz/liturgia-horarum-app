@@ -144,7 +144,11 @@ name-forms:
   (albo ruchomy, w Okresie Wielkanocnym), gdy brakuje tekstu na ten okres. Nowe warianty dopisuj na końcu, bo
   odwołania je liczą. Pakiet z odwołaniami wymaga `schema.version: "2"`; starsze wersje aplikacji go nie otworzą.
 - Tekst obchodu, który nie jest kopią tekstu z jego działów, jest tekstem własnym: aplikacja nie proponuje jego
-  zamiany. Teksty zapisane w obchodzie pozostają w godzinach bez zmian; teksty wspólne dodają tylko wybór.
+  zamiany.
+- W modlitwie użytkownik wybiera dla każdej części między działami wspomnienia a dniem powszednim; wybór jest
+  pamiętany na ten dzień. O tym, co jest wybrane na początku, decydują Ustawienia. Przy „Teksty wspólne o świętych”
+  (wartość domyślna) jest to tekst albo odwołanie zapisane we wspomnieniu, a dla pustego pola pierwszy dział
+  z `commons`; przy „Dzień powszedni” tekst dnia.
 - Z tekstów wspólnych nie bierze się nic w dni, gdy wspomnienie jest tylko komemoracją (Wielki Post, od 17 grudnia
   do końca oktawy Bożego Narodzenia), ani w Modlitwie w ciągu dnia i Komplecie.
 

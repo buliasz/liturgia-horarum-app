@@ -72,10 +72,12 @@ class CommonTextsTest {
         "commons/2-bakers.md" to "---\ncommon: bakers\nname: Common of bakers\norder: 2\n---\n# morning-prayer\n## hymn\nWarm bread.\n",
     )
 
+    private val settings = SharedSettings(FakeSettings())
+
     private fun service(vararg files: Pair<String, String>): LiturgyService {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         ContentCompiler.compile(base + files, driver)
-        return LiturgyService(AppDatabase(driver), SharedSettings(FakeSettings()))
+        return LiturgyService(AppDatabase(driver), settings)
     }
 
     private fun feast(name: String, rank: String = RankKeys.OPTIONAL_MEMORIAL) =
@@ -155,10 +157,15 @@ class CommonTextsTest {
     }
 
     @Test
-    fun testCommonsDoNotChangeTheHours() {
+    fun testCommonsDoNotChangeTheHoursWithTheTextsOfTheWeekdayPreferred() {
+        val weekdays = (1..4).map { week ->
+            "psalter/week-$week/day-5.md" to "---\npsalter-week: $week\nweekday: 5\n---\n\n# morning-prayer\n## reading\nDay reading.\n" +
+                "## responsory\nDay responsory.\n## opening_canticle_antiphon\nDay antiphon.\n## closing_canticle_antiphon\nDay antiphon.\n## intercessions\nDay prayers.\n"
+        }.toTypedArray()
         val body = "# morning-prayer\n## hymn\nA hymn of her own.\n"
-        val with = service(memorial("06-12", "FLORA", "commons: [gardeners]\n$forms", body))
-        val without = service(memorial("06-12", "FLORA", "", body))
+        val with = service(memorial("06-12", "FLORA", "commons: [gardeners]\n$forms", body), *weekdays).also { it.interactive = false }
+        settings.preferCommonTexts = false
+        val without = service(memorial("06-12", "FLORA", "", body), *weekdays).also { it.interactive = false }
         val day = LocalDate(2026, 6, 12)
         assertEquals(without.generateMorningPrayer(day, selectedFeast = feast("FLORA")), with.generateMorningPrayer(day, selectedFeast = feast("FLORA")))
     }

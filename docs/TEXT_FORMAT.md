@@ -167,8 +167,11 @@ name-forms:
   Eastertide) whose reference has no text for Eastertide. Add new variants at the end: references count them.
   A package with references needs `schema.version: "2"`; older versions of the app do not open it.
 - A text of the celebration that is not a copy of a text of its Commons is a proper text: the app does not
-  offer to replace it. Texts written in the celebration stay in its hours as they are; the Commons only add
-  the choice.
+  offer to replace it.
+- In the prayer the user chooses, for each part, between the Commons of the memorial and the weekday; the choice is
+  kept for that day. The settings decide what is chosen first. With "Commons of the saints" (the default) it is the text
+  or the reference written in the memorial, and for an empty field the first Common in `commons`; with "Weekday" the
+  text of the weekday.
 - Nothing is taken from the Commons on days when a memorial is only commemorated (Lent, from 17 December to
   the end of the octave of Christmas) and in the Daytime Prayer and Compline.
 

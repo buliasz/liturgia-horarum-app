@@ -256,8 +256,11 @@ struct WebView: UIViewRepresentable {
     let fontFamilyCss: String
     let dynamicTypeScale: CGFloat
     let speechController: OfficeSpeechController
+    /// Remembers the text chosen in a list of the prayer: the key of the choice and the id of the option.
+    let onTextChoice: (String, String) -> Void
     
-    class Coordinator: NSObject, WKNavigationDelegate {
+    class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+        var onTextChoice: ((String, String) -> Void)? = nil
         var currentHtml: String? = nil
         var currentZoom: Int? = nil
         var currentFontCss: String? = nil
@@ -280,6 +283,11 @@ struct WebView: UIViewRepresentable {
             webView.evaluateJavaScript(js, completionHandler: nil)
         }
         
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let choice = message.body as? [String: String], let key = choice["key"], let option = choice["option"] else { return }
+            onTextChoice?(key, option)
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             if let zoom = currentZoom,
                let fontCss = currentFontCss,
@@ -295,6 +303,7 @@ struct WebView: UIViewRepresentable {
     
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(context.coordinator, name: "textChoice")
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.isOpaque = false
         webView.backgroundColor = .clear
@@ -305,6 +314,7 @@ struct WebView: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {
         let coordinator = context.coordinator
         speechController.webView = uiView
+        coordinator.onTextChoice = onTextChoice
         
         if coordinator.currentHtml != htmlContent || coordinator.currentFontCss != fontFamilyCss {
             if coordinator.currentHtml != nil {
@@ -357,6 +367,9 @@ struct WebView: UIViewRepresentable {
         window.Android = {
             showToast: function(msg) {
                 console.log("Toast: " + msg);
+            },
+            saveTextChoice: function(key, option) {
+                window.webkit.messageHandlers.textChoice.postMessage({ key: key, option: option });
             }
         };
         </script>

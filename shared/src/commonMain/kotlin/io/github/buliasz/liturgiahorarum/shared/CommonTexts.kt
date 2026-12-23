@@ -10,15 +10,16 @@ const val COMMON_SEASON_EASTER = "easter"
 
 /**
  * A part of an hour that a memorial without a text of its own may take from the Commons
- * (General Instruction of the Liturgy of the Hours, 235). [fields] are the columns of the part, the main one first.
+ * (General Instruction of the Liturgy of the Hours, 235). [fields] are the columns of the part, the main one first;
+ * [id] names the part in the saved choices, so it must never change.
  */
-enum class CommonElement(val fields: List<String>) {
-    INVITATORY_ANTIPHON(listOf("antiphon")),
-    HYMN(listOf("hymn")),
+enum class CommonElement(val id: String, val fields: List<String>) {
+    INVITATORY_ANTIPHON("invitatory-antiphon", listOf("antiphon")),
+    HYMN("hymn", listOf("hymn")),
     /** The short reading together with the responsory that answers it. */
-    SHORT_READING(listOf("reading", "reading_address", "responsory")),
-    CANTICLE_ANTIPHON(listOf("opening_canticle_antiphon", "closing_canticle_antiphon")),
-    INTERCESSIONS(listOf("intercessions")),
+    SHORT_READING("short-reading", listOf("reading", "reading_address", "responsory")),
+    CANTICLE_ANTIPHON("canticle-antiphon", listOf("opening_canticle_antiphon", "closing_canticle_antiphon")),
+    INTERCESSIONS("intercessions", listOf("intercessions")),
 }
 
 /**
@@ -43,6 +44,11 @@ data class CommonOption(val commonId: String, val commonName: String, val texts:
 
 /** A part of the hour with the Commons to choose from, the preferred one first. */
 data class CommonChoice(val element: CommonElement, val options: List<CommonOption>)
+
+/** One text of a Common for a part of an hour: its [number] (from 1) and the main text as in the package. */
+internal data class CommonVariant(
+    val commonId: String, val commonName: String, val number: Int, val source: String, val texts: Map<String, String>,
+)
 
 /** Reads the Commons of a package. [LiturgyService.commonChoices] knows when they may be used. */
 internal class CommonTexts(private val queries: AppDatabaseQueries) {
@@ -83,6 +89,24 @@ internal class CommonTexts(private val queries: AppDatabaseQueries) {
         if (options.isEmpty()) null else CommonChoice(element, options)
     }
 
+    /** Every text the Commons [commonIds] offer for [element] of [hour]; the texts of one variant belong together. */
+    fun variants(
+        hour: String, element: CommonElement, commonIds: List<String>, easter: Boolean, fillName: (String) -> String,
+    ): List<CommonVariant> = commonIds.flatMap { id ->
+        val parts = element.fields.associateWith { textFor(id, hour, it, easter)?.split("|").orEmpty() }
+        val main = parts.getValue(element.fields.first())
+        main.mapIndexedNotNull { i, source ->
+            if (source.isBlank()) return@mapIndexedNotNull null
+            val found = parts.mapNotNull { (field, texts) ->
+                (texts.getOrNull(i) ?: texts.firstOrNull())?.takeIf { it.isNotBlank() }?.let { field to fillName(it.trim()) }
+            }.toMap()
+            CommonVariant(id, names[id] ?: id, i + 1, source, found)
+        }
+    }
+
+    /** True when [own], a text of a celebration, is a copy of [source], a text of a Common with its placeholders. */
+    fun isCopyOf(own: String, source: String): Boolean = copyPattern(source).matches(plain(own))
+
     /**
      * The [text] of a celebration with the texts of the Commons in place of its references; null when none of its
      * variants has a text (a Common without a text for Eastertide): the hour then takes the text of the day.
@@ -104,7 +128,8 @@ internal class CommonTexts(private val queries: AppDatabaseQueries) {
         return texts[Triple(COMMON_SEASON_EASTER, hour, field)] ?: texts[Triple("", hour, field)]
     }
 
-    private fun isCopy(own: String, commonIds: List<String>, hour: String, field: String): Boolean {
+    /** True when each variant of [own] is a copy of a text of the Commons [commonIds], of any season. */
+    fun isCopy(own: String, commonIds: List<String>, hour: String, field: String): Boolean {
         val patterns = commonIds.flatMap { id -> listOf("", COMMON_SEASON_EASTER).mapNotNull { textsOf(id)[Triple(it, hour, field)] } }
             .flatMap { it.split("|") }.filter { it.isNotBlank() }.map { copyPattern(it) }
         return own.split("|").filter { it.isNotBlank() }.all { part -> patterns.any { it.matches(plain(part)) } }

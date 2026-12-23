@@ -40,6 +40,12 @@ struct SettingsView: View {
                         }
                     }
                     Toggle("Show more details\n(sigla and introductions to psalms and readings)", isOn: $viewModel.isMoreDetailed)
+                    if viewModel.hasCommons {
+                        Picker("Chosen first in memorials", selection: $viewModel.preferCommonTexts) {
+                            Text("Commons of the saints").tag(true)
+                            Text("Weekday").tag(false)
+                        }
+                    }
                 }
                 
                 RemindersSection()

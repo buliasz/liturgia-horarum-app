@@ -63,6 +63,8 @@ fun SettingsDialog(
     dioceseChoices: List<PlaceChoice>,
     congregationChoices: List<PlaceChoice>,
     textSourceName: String,
+    /** The texts have Commons of the saints: only then a memorial has texts to choose from. */
+    hasCommons: Boolean,
     onOpenSources: () -> Unit,
     onThemeChange: (Int) -> Unit,
     onFontChange: (Int) -> Unit,
@@ -71,12 +73,16 @@ fun SettingsDialog(
     var diocese by remember { mutableStateOf(settings.diocese) }
     var congregation by remember { mutableStateOf(settings.congregation) }
     var isMoreDetailed by remember { mutableStateOf(settings.isMoreDetailed) }
+    var preferCommonTexts by remember { mutableStateOf(settings.preferCommonTexts) }
     var appTheme by remember { mutableStateOf(settings.appTheme) }
     var appFont by remember { mutableStateOf(settings.appFont) }
 
     var showingDiocesePicker by remember { mutableStateOf(false) }
     var showingCongregationPicker by remember { mutableStateOf(false) }
     var showingFontPicker by remember { mutableStateOf(false) }
+    var showingMemorialTextsPicker by remember { mutableStateOf(false) }
+    val memorialTexts = listOf(stringResource(R.string.memorial_texts_commons), stringResource(R.string.memorial_texts_weekday))
+    val memorialTextsChoice = memorialTexts[if (preferCommonTexts) 0 else 1]
 
     val dioceseList = remember { dioceseChoices.map { it.name } }
     val congregationList = remember { congregationChoices.map { it.name } }
@@ -183,6 +189,17 @@ fun SettingsDialog(
                                     settings.isMoreDetailed = it
                                 }
                             )
+                            if (hasCommons) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 16.dp),
+                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                                )
+                                SettingsClickableRow(
+                                    title = stringResource(R.string.settings_memorial_texts),
+                                    value = memorialTextsChoice,
+                                    onClick = { showingMemorialTextsPicker = true }
+                                )
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(20.dp))
@@ -296,6 +313,21 @@ fun SettingsDialog(
                 showingCongregationPicker = false
             },
             onDismiss = { showingCongregationPicker = false }
+        )
+    }
+
+    // Texts of memorials
+    if (showingMemorialTextsPicker) {
+        SingleChoiceListDialog(
+            title = stringResource(R.string.settings_memorial_texts),
+            items = memorialTexts,
+            selectedItem = memorialTextsChoice,
+            onSelect = {
+                preferCommonTexts = it == memorialTexts.first()
+                settings.preferCommonTexts = preferCommonTexts
+                showingMemorialTextsPicker = false
+            },
+            onDismiss = { showingMemorialTextsPicker = false }
         )
     }
 

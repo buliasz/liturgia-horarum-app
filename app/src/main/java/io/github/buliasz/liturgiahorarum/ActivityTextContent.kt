@@ -320,7 +320,7 @@ class ActivityTextContent : ComponentActivity() {
                             WebView(ctx).apply {
                                 webViewClient = WebViewClient()
                                 this.settings.javaScriptEnabled = true
-                                addJavascriptInterface(WebAppInterface(this@ActivityTextContent), "Android")
+                                addJavascriptInterface(WebAppInterface(this@ActivityTextContent, settings), "Android")
                                 this.settings.textZoom = textZoom
                                 when (settings.appFont) {
                                     1 -> this.settings.standardFontFamily = "serif"

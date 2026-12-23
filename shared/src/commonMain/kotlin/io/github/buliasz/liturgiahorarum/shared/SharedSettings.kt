@@ -95,6 +95,23 @@ class SharedSettings(private val settings: Settings) {
 		return PrayerReminder.entries.mapNotNull { r -> getReminderMinutes(r)?.let { r to it } }.toMap()
 	}
 
+	/**
+	 * What a memorial takes when it has no text of its own and the user has not chosen in the prayer:
+	 * the texts of the Commons (true) or of the weekday (false).
+	 */
+	var preferCommonTexts: Boolean
+		get() = settings.getBoolean("memorials.preferCommonTexts", true)
+		set(value) = settings.putBoolean("memorials.preferCommonTexts", value)
+
+	/** The option chosen in a prayer under [key] (a [TextChoice.key]), or null when the user has not chosen. */
+	fun getTextChoice(key: String): String? =
+		if (key.startsWith(TextChoice.KEY_PREFIX)) settings.getStringOrNull(key) else null
+
+	/** Remembers a choice made in a prayer. Called by the page of the prayer, so other keys are ignored. */
+	fun setTextChoice(key: String, optionId: String) {
+		if (key.startsWith(TextChoice.KEY_PREFIX)) settings.putString(key, optionId)
+	}
+
 	companion object {
 		const val TEXT_ZOOM_DEFAULT = 100
 		const val TEXT_ZOOM_MIN = 80

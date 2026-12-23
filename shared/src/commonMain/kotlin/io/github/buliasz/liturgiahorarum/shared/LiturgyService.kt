@@ -10,10 +10,13 @@ import kotlinx.datetime.DayOfWeek
 
 
 class LiturgyService(
-    database: AppDatabase,
+    private val database: AppDatabase,
     private val settings: SharedSettings
 ) {
     private val queries = database.appDatabaseQueries
+
+    /** False for a book: only the chosen texts are written, without the lists to choose from. */
+    internal var interactive = true
 
     private val labels: Map<String, String> by lazy {
         queries.getAllLabels().executeAsList().associate { it.key to it.text }
@@ -287,10 +290,21 @@ class LiturgyService(
         combinedText.append("</select>\n")
         combinedText.append("<br/><br/></div>\n")
 
-        val antiphonRaw = contentOf({ it.antiphon }, { it.antiphon }, { it.antiphon }, ant = true) ?: ""
-        val antiphonVariants = antiphonRaw.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+        val texts = HourTexts(
+            own = mapOf("antiphon" to feast?.antiphon), day = mapOf("antiphon" to (periodical?.antiphon ?: psalter?.antiphon)), paschal = paschal,
+        )
+        val choice = textChoices("Invitatory", date, activeFeast, texts)[CommonElement.INVITATORY_ANTIPHON]
+        val antiphonVariants = when {
+            choice == null -> texts["antiphon"].orEmpty().split("|").map { it.trim() }.filter { it.isNotEmpty() }
+            interactive -> choice.options.map { it.texts["antiphon"].orEmpty() }
+            else -> listOf(choice.options[choice.selected].texts["antiphon"].orEmpty())
+        }
+        val defaultAntiphon = if (choice != null && interactive) choice.selected else 0
 
-        if (antiphonVariants.size > 1) {
+        if (choice != null && antiphonVariants.size > 1) {
+            combinedText.append("<div><span class=\"red\">${label("rubric.antiphon")}</span></div>\n")
+            appendChoiceList(combinedText, choice)
+        } else if (antiphonVariants.size > 1) {
             combinedText.append("<div>\n")
             combinedText.append("<span class=\"red\">${label("rubric.antiphon")}</span> ")
             combinedText.append("<select id=\"selectInvitatory\" onChange=\"invitatorySelected(this.selectedIndex);\">\n")
@@ -304,6 +318,8 @@ class LiturgyService(
 
         val dbPsalmName = contentOf({ it.psalm_name }, { it.psalm_name }, { null })
         val dbPsalmText = contentOf({ it.psalm }, { it.psalm }, { null })
+
+        fun antiphonClass(idx: Int) = if (choice != null) choice.cssClass(idx) else "invitatory_ant_$idx"
 
         fun renderInvitatoryPsalmBody(pInfo: PsalmInfo, includeAntiphonIds: Boolean): String {
             val sb = StringBuilder()
@@ -339,9 +355,9 @@ class LiturgyService(
                     val nextAnt = "<div><span class=\"red\">${label("rubric.ant")}</span> $antText<br/><br/></div>"
                     var text = firstAnt + if (pText.length > 5) pText.substring(5) else pText
                     text = text.replace("[ANT]", nextAnt)
-                    val displayStyle = if (idx == 0) "block" else "none"
+                    val displayStyle = if (idx == defaultAntiphon) "block" else "none"
                     val idAttr = if (includeAntiphonIds) "id=\"invitatory_$idx\" " else ""
-                    sb.append("<div ${idAttr}class=\"invitatory_ant_$idx\" style=\"display:$displayStyle;\">\n$text\n</div>\n")
+                    sb.append("<div ${idAttr}class=\"${antiphonClass(idx)}\" style=\"display:$displayStyle;\">\n$text\n</div>\n")
                 }
             }
             return sb.toString()
@@ -361,7 +377,7 @@ class LiturgyService(
         combinedText.append("    }\n")
         combinedText.append("  }\n")
         combinedText.append("  document.getElementById('selectInvitatoryPsalm').selectedIndex = $defaultPsalmIdx;\n")
-        if (antiphonVariants.size > 1) {
+        if (choice == null && antiphonVariants.size > 1) {
             combinedText.append("  function invitatorySelected(idx) {\n")
             combinedText.append("    for (var i = 0; i < ${antiphonVariants.size}; i++) {\n")
             combinedText.append("      var els = document.getElementsByClassName('invitatory_ant_' + i);\n")
@@ -373,6 +389,7 @@ class LiturgyService(
         }
         combinedText.append("</script>\n")
 
+        appendChoiceScript(combinedText, listOfNotNull(choice).associateBy { it.element })
         return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
     }
 
@@ -428,7 +445,11 @@ class LiturgyService(
         combinedText.append("<h2>${label("office.office-of-readings")}</h2>")
 
         appendOGodCome(combinedText, isLentVal)
-        appendHymn(combinedText, contentOf({ it.hymn }, { it.hymn }, { it.hymn }))
+        val texts = HourTexts(
+            own = mapOf("hymn" to feast?.hymn), day = mapOf("hymn" to (periodical?.hymn ?: psalter?.hymn)), paschal = paschal,
+        )
+        val choices = textChoices("OfficeOfReadings", date, activeFeast, texts)
+        appendHymn(combinedText, texts["hymn"], choices[CommonElement.HYMN])
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
         appendPsalms(combinedText, 
@@ -497,6 +518,7 @@ class LiturgyService(
         combinedText.append("<div class=\"aka\">${prayer ?: missingText}<br/><br/></div>\n")
         combinedText.append(fixedText("dismissal"))
 
+        appendChoiceScript(combinedText, choices)
         return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
     }
 
@@ -538,7 +560,9 @@ class LiturgyService(
 
         appendOGodCome(combinedText, SeasonKeys.isLent(activeFeast?.periodKey ?: dayInfo.liturgicalPeriodWeek))
         
-        appendHymn(combinedText, contentOf({ it.hymn }, { it.hymn }, { it.hymn }))
+        val texts = HourTexts(own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal)
+        val choices = textChoices("MorningPrayer", date, activeFeast, texts)
+        appendHymn(combinedText, texts["hymn"], choices[CommonElement.HYMN])
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
         appendPsalms(combinedText, 
@@ -551,26 +575,10 @@ class LiturgyService(
             { i: Int -> contentOf({ getPsalmColMFeast(it, i, "closing_antiphon") }, { getPsalmColMPeriod(it, i, "closing_antiphon") }, { getPsalmColMPsalter(it, i, "closing_antiphon") }, ant = true) }
         )
 
-        combinedText.append("<table style=\"width:100%\"><tr>\n<td><span class=\"red\">${label("rubric.short-reading")}</span></td>\n")
-        if (settings.isMoreDetailed) {
-            contentOf({ it.reading_address }, { it.reading_address }, { it.reading_address })?.let {
-                combinedText.append("<td align=\"right\"><font color=\"red\">$it</font></td>\n")
-            }
-        }
-        combinedText.append("</tr></table><br/>\n")
-        combinedText.append("<div class=\"aka\">${contentOf({ it.reading }, { it.reading }, { it.reading }) ?: missingText}<br/><br/></div>\n")
-
-        combinedText.append("<div><span class=\"red\">${label("rubric.short-responsory")}</span><br/><br/></div>\n")
-        combinedText.append("<div>${contentOf({ it.responsory }, { it.responsory }, { it.responsory }) ?: missingText}<br/><br/></div>\n")
-
-        appendCanticle(combinedText, fixedText("canticle-of-zechariah"), false, 
-            contentOf({ it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, ant = true),
-            contentOf({ it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, ant = true),
-            date, false
-        )
-
-        combinedText.append("<div><span class=\"red\">${label("rubric.intercessions")}</span><br/><br/></div>\n")
-        combinedText.append("<div>${contentOf({ it.intercessions }, { it.intercessions }, { it.intercessions }) ?: missingText}<br/><br/></div>\n")
+        appendShortReading(combinedText, texts, choices[CommonElement.SHORT_READING])
+        appendCanticle(combinedText, fixedText("canticle-of-zechariah"), false,
+            texts["opening_canticle_antiphon"], texts["closing_canticle_antiphon"], date, false, choices[CommonElement.CANTICLE_ANTIPHON])
+        appendIntercessions(combinedText, texts, choices[CommonElement.INTERCESSIONS])
 
         combinedText.append(fixedText("our-father"))
 
@@ -586,6 +594,7 @@ class LiturgyService(
             feastRow.prayer?.let { combinedText.append("<div class=\"aka\">$it<br/><br/></div>\n") }
         }
 
+        appendChoiceScript(combinedText, choices)
         return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
     }
 
@@ -627,7 +636,9 @@ class LiturgyService(
 
         appendOGodCome(combinedText, SeasonKeys.isLent(activeFeast?.periodKey ?: dayInfo.liturgicalPeriodWeek))
         
-        appendHymn(combinedText, contentOf({ it.hymn }, { it.hymn }, { it.hymn }))
+        val texts = HourTexts(own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal)
+        val choices = textChoices("EveningPrayer", date, activeFeast, texts)
+        appendHymn(combinedText, texts["hymn"], choices[CommonElement.HYMN])
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
         appendPsalms(combinedText, 
@@ -640,26 +651,10 @@ class LiturgyService(
             { i: Int -> contentOf({ getPsalmColEFeast(it, i, "closing_antiphon") }, { getPsalmColEPeriod(it, i, "closing_antiphon") }, { getPsalmColEPsalter(it, i, "closing_antiphon") }, ant = true) }
         )
 
-        combinedText.append("<table style=\"width:100%\"><tr>\n<td><span class=\"red\">${label("rubric.short-reading")}</span></td>\n")
-        if (settings.isMoreDetailed) {
-            contentOf({ it.reading_address }, { it.reading_address }, { it.reading_address })?.let {
-                combinedText.append("<td align=\"right\"><font color=\"red\">$it</font></td>\n")
-            }
-        }
-        combinedText.append("</tr></table><br/>\n")
-        combinedText.append("<div class=\"aka\">${contentOf({ it.reading }, { it.reading }, { it.reading }) ?: missingText}<br/><br/></div>\n")
-
-        combinedText.append("<div><span class=\"red\">${label("rubric.short-responsory")}</span><br/><br/></div>\n")
-        combinedText.append("<div>${contentOf({ it.responsory }, { it.responsory }, { it.responsory }) ?: missingText}<br/><br/></div>\n")
-
-        appendCanticle(combinedText, fixedText("canticle-of-mary"), true, 
-            contentOf({ it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, { it.opening_canticle_antiphon }, ant = true),
-            contentOf({ it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, { it.closing_canticle_antiphon }, ant = true),
-            date, false
-        )
-
-        combinedText.append("<div><span class=\"red\">${label("rubric.intercessions")}</span><br/><br/></div>\n")
-        combinedText.append("<div>${contentOf({ it.intercessions }, { it.intercessions }, { it.intercessions }) ?: missingText}<br/><br/></div>\n")
+        appendShortReading(combinedText, texts, choices[CommonElement.SHORT_READING])
+        appendCanticle(combinedText, fixedText("canticle-of-mary"), true,
+            texts["opening_canticle_antiphon"], texts["closing_canticle_antiphon"], date, false, choices[CommonElement.CANTICLE_ANTIPHON])
+        appendIntercessions(combinedText, texts, choices[CommonElement.INTERCESSIONS])
 
         combinedText.append(fixedText("our-father"))
 
@@ -675,6 +670,7 @@ class LiturgyService(
             feastRow.prayer?.let { combinedText.append("<div class=\"aka\">$it<br/><br/></div>\n") }
         }
 
+        appendChoiceScript(combinedText, choices)
         return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
     }
 
@@ -1250,6 +1246,7 @@ class LiturgyService(
             return EpubGenerationResult.Error(SharedText.endDateBeforeStart)
         }
 
+        val book = LiturgyService(database, settings).also { it.interactive = false }
         val offices = listOf(
             "Invitatory",
             "OfficeOfReadings",
@@ -1269,12 +1266,12 @@ class LiturgyService(
                     is FeastResolution.SelectionRequired -> resolution.feasts.firstOrNull()
                 }
                 val result = when (office) {
-                    "Invitatory" -> generateInvitatory(date, formatDate(date), feast)
-                    "OfficeOfReadings" -> generateOfficeOfReadings(date, formatDate(date), feast)
-                    "MorningPrayer" -> generateMorningPrayer(date, formatDate(date), feast)
-                    "Terce", "Sext", "None" -> generateMinorOffice(date, formatDate(date), office, feast)
-                    "EveningPrayer" -> generateEveningPrayer(date, formatDate(date), feast)
-                    else -> generateNightPrayer(date, formatDate(date), feast)
+                    "Invitatory" -> book.generateInvitatory(date, formatDate(date), feast)
+                    "OfficeOfReadings" -> book.generateOfficeOfReadings(date, formatDate(date), feast)
+                    "MorningPrayer" -> book.generateMorningPrayer(date, formatDate(date), feast)
+                    "Terce", "Sext", "None" -> book.generateMinorOffice(date, formatDate(date), office, feast)
+                    "EveningPrayer" -> book.generateEveningPrayer(date, formatDate(date), feast)
+                    else -> book.generateNightPrayer(date, formatDate(date), feast)
                 }
                 val success = result as? LiturgyResult.Success ?: return EpubGenerationResult.Error(
                     (result as? LiturgyResult.Error)?.message ?: SharedText.officeGenerationFailed
@@ -1467,21 +1464,11 @@ class LiturgyService(
      * and for a package without Commons.
      */
     fun commonChoices(officeName: String, date: LocalDate, feast: FeastInfo?): List<CommonChoice> {
+        val commons = commonsOf(officeName, date, feast) ?: return emptyList()
         val name = feast?.feastName ?: return emptyList()
-        if (feast.rankKey !in RankKeys.memorials || isOnlyCommemorated(date)) return emptyList()
-        val hour = ContentCompiler.hours.firstOrNull { it.second == officeName }?.first ?: return emptyList()
         val isEvening = officeName == "EveningPrayer"
         val dbDate = resolveFeastDbDate(date, isEvening, name)
         val ranks = dbFeastTypes(feast.rankKey)
-        fun hasRank(rowRank: String?) = rowRank.orEmpty().split('|').any { it in ranks }
-
-        val links = queries.getFeastCommons(dbDate, name).executeAsList().filter { hasRank(it.feast_type) }
-        val link = selectFeastRow(links, feast.feastPlace) { it.feast_place } ?: return emptyList()
-        val commonIds = links.filter { it.feast_place == link.feast_place && it.feast_name_suffix == link.feast_name_suffix &&
-            it.feast_type == link.feast_type }.map { it.common_id }
-        val forms = queries.getFeastNameForms(dbDate, name).executeAsList()
-            .filter { it.feast_place == link.feast_place && it.feast_name_suffix == link.feast_name_suffix && it.feast_type == link.feast_type }
-            .associate { it.form to it.text }
 
         val easter = SeasonKeys.isEaster(calculateLiturgicalDayInfo(date, isEvening).liturgicalPeriodWeek)
         fun <T> row(query: (String) -> List<T>, place: (T) -> String?): T? =
@@ -1501,12 +1488,234 @@ class LiturgyService(
         }.orEmpty()
 
         return commonTexts.choices(
-            hour, commonIds,
+            commons.hour, commons.ids,
             easter = easter,
             ownText = { own[it] },
             withAlleluia = ::withAlleluia,
-            fillName = { CommonTexts.fillName(it, forms, label(name)) },
+            fillName = commons.fillName,
         )
+    }
+
+    /** The Commons a memorial may use at an hour, the preferred one first. */
+    private class MemorialCommons(val hour: String, val ids: List<String>, val fillName: (String) -> String)
+
+    /** Null when the celebration takes nothing from the Commons (see [commonChoices]). */
+    private fun commonsOf(officeName: String, date: LocalDate, feast: FeastInfo?): MemorialCommons? {
+        val name = feast?.feastName ?: return null
+        if (feast.rankKey !in RankKeys.memorials || isOnlyCommemorated(date)) return null
+        val hour = ContentCompiler.hours.firstOrNull { it.second == officeName }?.first ?: return null
+        val dbDate = resolveFeastDbDate(date, officeName == "EveningPrayer", name)
+        val ranks = dbFeastTypes(feast.rankKey)
+        fun hasRank(rowRank: String?) = rowRank.orEmpty().split('|').any { it in ranks }
+
+        val links = queries.getFeastCommons(dbDate, name).executeAsList().filter { hasRank(it.feast_type) }
+        val link = selectFeastRow(links, feast.feastPlace) { it.feast_place } ?: return null
+        val ids = links.filter { it.feast_place == link.feast_place && it.feast_name_suffix == link.feast_name_suffix &&
+            it.feast_type == link.feast_type }.map { it.common_id }
+        val forms = queries.getFeastNameForms(dbDate, name).executeAsList()
+            .filter { it.feast_place == link.feast_place && it.feast_name_suffix == link.feast_name_suffix && it.feast_type == link.feast_type }
+            .associate { it.form to it.text }
+        return MemorialCommons(hour, ids) { CommonTexts.fillName(it, forms, label(name)) }
+    }
+
+    /** True when the package has Commons, so that memorials have texts to choose from. */
+    val hasCommons: Boolean by lazy { queries.getCommons().executeAsList().isNotEmpty() }
+
+    /** Texts of the parts of an hour by column: of the celebration ([own]) and of the weekday ([day]). */
+    private inner class HourTexts(own: Map<String, String?>, val day: Map<String, String?>, val paschal: Boolean) {
+        val own: Map<String, String?> = own.mapValues { (field, text) -> alleluia(field, text) }
+
+        /** What the hour has without any choice: the text of the celebration, or else of the weekday. */
+        operator fun get(field: String): String? = own[field] ?: day[field]
+
+        fun alleluia(field: String, text: String?): String? =
+            if (text != null && paschal && field.endsWith("antiphon")) withAlleluia(text) else text
+    }
+
+    private fun partsOf(row: MorningPrayer_Feasts): Map<String, String?> = mapOf(
+        "hymn" to row.hymn, "reading" to row.reading, "reading_address" to row.reading_address, "responsory" to row.responsory,
+        "opening_canticle_antiphon" to row.opening_canticle_antiphon, "closing_canticle_antiphon" to row.closing_canticle_antiphon,
+        "intercessions" to row.intercessions,
+    )
+
+    private fun partsOf(row: EveningPrayer_Feasts): Map<String, String?> = mapOf(
+        "hymn" to row.hymn, "reading" to row.reading, "reading_address" to row.reading_address, "responsory" to row.responsory,
+        "opening_canticle_antiphon" to row.opening_canticle_antiphon, "closing_canticle_antiphon" to row.closing_canticle_antiphon,
+        "intercessions" to row.intercessions,
+    )
+
+    private fun partsOf(season: MorningPrayer_Periodical?, psalter: MorningPrayer_Psalter?): Map<String, String?> = mapOf(
+        "hymn" to (season?.hymn ?: psalter?.hymn),
+        "reading" to (season?.reading ?: psalter?.reading),
+        "reading_address" to (season?.reading_address ?: psalter?.reading_address),
+        "responsory" to (season?.responsory ?: psalter?.responsory),
+        "opening_canticle_antiphon" to (season?.opening_canticle_antiphon ?: psalter?.opening_canticle_antiphon),
+        "closing_canticle_antiphon" to (season?.closing_canticle_antiphon ?: psalter?.closing_canticle_antiphon),
+        "intercessions" to (season?.intercessions ?: psalter?.intercessions),
+    )
+
+    private fun partsOf(season: EveningPrayer_Periodical?, psalter: EveningPrayer_Psalter?): Map<String, String?> = mapOf(
+        "hymn" to (season?.hymn ?: psalter?.hymn),
+        "reading" to (season?.reading ?: psalter?.reading),
+        "reading_address" to (season?.reading_address ?: psalter?.reading_address),
+        "responsory" to (season?.responsory ?: psalter?.responsory),
+        "opening_canticle_antiphon" to (season?.opening_canticle_antiphon ?: psalter?.opening_canticle_antiphon),
+        "closing_canticle_antiphon" to (season?.closing_canticle_antiphon ?: psalter?.closing_canticle_antiphon),
+        "intercessions" to (season?.intercessions ?: psalter?.intercessions),
+    )
+
+    /**
+     * The parts of the hour the user may choose for the memorial [feast]: from its Commons or from the weekday
+     * (General Instruction of the Liturgy of the Hours, 235). A part with a proper text is left out. The text given in
+     * the memorial stands for the text of the Common it is a copy of; when it differs from what the Common has in this
+     * season, it is an option of its own, so that nothing changes until the user chooses.
+     */
+    private fun textChoices(officeName: String, date: LocalDate, feast: FeastInfo?, texts: HourTexts): Map<CommonElement, TextChoice> {
+        val commons = commonsOf(officeName, date, feast) ?: return emptyMap()
+        fun isProper(field: String): Boolean =
+            texts.own[field]?.takeIf { it.isNotBlank() }?.let { !commonTexts.isCopy(it, commons.ids, commons.hour, field) } ?: false
+
+        return CommonTexts.elementsOf(commons.hour).mapNotNull { element ->
+            val main = element.fields.first()
+            if (isProper(main)) return@mapNotNull null
+            val hasVariants = element == CommonElement.HYMN || element == CommonElement.INVITATORY_ANTIPHON
+            /** The texts of the part as they are [of] the celebration or the weekday, one map for each variant. */
+            fun variantsOf(of: (String) -> String?): List<Map<String, String>> {
+                val text = of(main)?.takeIf { it.isNotBlank() } ?: return emptyList()
+                return if (hasVariants) text.split("|").map { it.trim() }.filter { it.isNotEmpty() }.map { mapOf(main to it) }
+                else listOf(element.fields.mapNotNull { field -> of(field)?.let { field to it } }.toMap())
+            }
+
+            val fromCommons = commonTexts.variants(commons.hour, element, commons.ids, texts.paschal, commons.fillName)
+            val options = fromCommons.map { variant ->
+                val found = variant.texts.mapValues { (field, text) -> texts.alleluia(field, text).orEmpty() }.toMutableMap()
+                if (element == CommonElement.CANTICLE_ANTIPHON) found.getOrPut("closing_canticle_antiphon") { found.getValue(main) }
+                val number = if (variant.number == 1) "" else "/${variant.number}"
+                TextOption("${TextOption.COMMON_PREFIX}${variant.commonId}$number", variant.commonName, found)
+            }.toMutableList()
+
+            var given: String? = null
+            val inMemorial = mutableListOf<TextOption>()
+            if (!texts.own[main].isNullOrBlank()) variantsOf { texts[it] }.forEach { written ->
+                val copied = fromCommons.indexOfFirst { commonTexts.isCopyOf(written.getValue(main), it.source) }
+                val option = if (copied >= 0) options[copied].copy(texts = written).also { options[copied] = it }
+                    else numbered(TextOption.MEMORIAL, SharedText.memorialText(contentLanguage), inMemorial.size, written).also { inMemorial += it }
+                if (given == null) given = option.id
+            }
+            if (options.isEmpty() && inMemorial.isEmpty()) return@mapNotNull null
+            options.addAll(0, inMemorial)
+            val ofDay = variantsOf { texts.day[it] }
+            ofDay.forEachIndexed { i, day -> options += numbered(TextOption.WEEKDAY, SharedText.weekdayText(contentLanguage), i, day) }
+
+            // A proper responsory stays with whichever reading is chosen.
+            val responsory = texts.own["responsory"].takeIf { element == CommonElement.SHORT_READING && isProper("responsory") }
+            val all = titled(if (responsory == null) options else options.map { it.copy(texts = it.texts + ("responsory" to responsory)) }, main)
+
+            val key = TextChoice.key(date, commons.hour, feast?.feastPlace, feast?.feastName.orEmpty(), element)
+            fun indexOf(id: String?) = all.indexOfFirst { it.id == id }.takeIf { it >= 0 }
+            val selected = indexOf(settings.getTextChoice(key))
+                ?: indexOf(TextOption.WEEKDAY).takeIf { !settings.preferCommonTexts }
+                ?: indexOf(given) ?: 0
+            element to TextChoice(key, element, all, selected)
+        }.toMap()
+    }
+
+    private fun numbered(id: String, name: String, index: Int, texts: Map<String, String>) =
+        TextOption(if (index == 0) id else "$id/${index + 1}", name, texts)
+
+    /** [options] with a title for each of the texts that come from one source; the same beginnings get the line that differs. */
+    private fun titled(options: List<TextOption>, main: String): List<TextOption> =
+        options.groupBy { it.id.substringBefore('/') }.values.flatMap { group ->
+            if (group.size == 1) return@flatMap group
+            fun tidy(title: String) = title.replace(Regex("[ ,;*/]+\\.\\.\\.$"), "...")
+            val titles = group.associate { it.id to tidy(getOptionTitle(it.texts.getValue(main), it.number - 1)) }.toMutableMap()
+            group.groupBy { titles.getValue(it.id).substringAfter(". ") }.values.filter { it.size > 1 }.forEach { same ->
+                TextTitles.differences(same.map { it.texts.getValue(main) }).forEachIndexed { i, difference ->
+                    if (difference == null) return@forEachIndexed
+                    val line = tidy(shortened(difference.line, 25))
+                    val told = difference.stanza?.let { SharedText.stanzaText(contentLanguage, it, line) } ?: line
+                    titles[same[i].id] = "${tidy(getOptionTitle(same[i].texts.getValue(main), same[i].number - 1, maxLength = 18))} ($told)"
+                }
+            }
+            group.map { it.copy(title = titles.getValue(it.id)) }
+        }
+
+    /** The list of the options of [choice]; the closed list always shows the chosen one. */
+    private fun appendChoiceList(sb: StringBuilder, choice: TextChoice?) {
+        if (choice == null || !interactive || choice.options.size < 2) return
+        sb.append("<div><select class=\"text-choice\" style=\"max-width:100%;\" data-key=\"${escapeAttribute(choice.key)}\" ")
+        sb.append("data-part=\"${choice.element.id}\" onChange=\"textChoiceSelected(this, true);\">\n")
+        choice.options.forEachIndexed { i, option ->
+            val grouped = option.title != null
+            if (grouped && choice.options.getOrNull(i - 1)?.name != option.name) sb.append("  <optgroup label=\"${escapeAttribute(option.name)}\">\n")
+            val selected = if (i == choice.selected) " selected=\"selected\"" else ""
+            sb.append("  <option value=\"${escapeAttribute(option.id)}\"$selected>${(option.title ?: option.name).replace("<", "&lt;")}</option>\n")
+            if (grouped && choice.options.getOrNull(i + 1)?.name != option.name) sb.append("  </optgroup>\n")
+        }
+        sb.append("</select><br/><br/></div>\n")
+    }
+
+    /** [render] with the texts of every option of [choice], the chosen one shown; without a choice, with [texts]. */
+    private fun choiceHtml(choice: TextChoice?, texts: (String) -> String?, render: ((String) -> String?) -> String): String = when {
+        choice == null -> render(texts)
+        !interactive || choice.options.size < 2 -> render { choice.options[choice.selected].texts[it] }
+        else -> choice.options.withIndex().joinToString("") { (i, option) ->
+            val display = if (i == choice.selected) "block" else "none"
+            "<div class=\"${choice.cssClass(i)}\" style=\"display:$display;\">\n${render { option.texts[it] }}</div>\n"
+        }
+    }
+
+    /**
+     * Shows the option chosen in a list and gives it to the app to remember. A page opened again by the system
+     * (e.g. after the screen is turned) first asks the app for the choices made since it was written.
+     */
+    private fun appendChoiceScript(sb: StringBuilder, choices: Map<CommonElement, TextChoice>) {
+        if (!interactive || choices.values.none { it.options.size > 1 }) return
+        sb.append("""
+            <script type="text/javascript">
+              function textChoiceSelected(list, save) {
+                for (var i = 0; i < list.options.length; i++) {
+                  var parts = document.getElementsByClassName('choice-' + list.getAttribute('data-part') + '-' + i);
+                  for (var j = 0; j < parts.length; j++) parts[j].style.display = (i === list.selectedIndex) ? 'block' : 'none';
+                }
+                if (save && window.Android && Android.saveTextChoice) Android.saveTextChoice(list.getAttribute('data-key'), list.value);
+              }
+              (function() {
+                if (!window.Android || !Android.getTextChoice) return;
+                var lists = document.getElementsByClassName('text-choice');
+                for (var i = 0; i < lists.length; i++) {
+                  var saved = Android.getTextChoice(lists[i].getAttribute('data-key'));
+                  for (var j = 0; j < lists[i].options.length; j++) {
+                    if (saved && lists[i].options[j].value === saved) { lists[i].selectedIndex = j; textChoiceSelected(lists[i], false); }
+                  }
+                }
+              })();
+            </script>
+        """.trimIndent() + "\n")
+    }
+
+    private fun escapeAttribute(text: String): String =
+        text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+
+    private fun appendShortReading(sb: StringBuilder, texts: HourTexts, choice: TextChoice?) {
+        sb.append("<table style=\"width:100%\"><tr>\n<td><span class=\"red\">${label("rubric.short-reading")}</span></td>\n")
+        if (settings.isMoreDetailed) {
+            val address = choiceHtml(choice, texts::get) { text -> text("reading_address")?.let { "<font color=\"red\">$it</font>" }.orEmpty() }
+            if (address.isNotEmpty()) sb.append("<td align=\"right\">$address</td>\n")
+        }
+        sb.append("</tr></table><br/>\n")
+        appendChoiceList(sb, choice)
+        sb.append(choiceHtml(choice, texts::get) { text ->
+            "<div class=\"aka\">${text("reading") ?: missingText}<br/><br/></div>\n" +
+                "<div><span class=\"red\">${label("rubric.short-responsory")}</span><br/><br/></div>\n" +
+                "<div>${text("responsory") ?: missingText}<br/><br/></div>\n"
+        })
+    }
+
+    private fun appendIntercessions(sb: StringBuilder, texts: HourTexts, choice: TextChoice?) {
+        sb.append("<div><span class=\"red\">${label("rubric.intercessions")}</span><br/><br/></div>\n")
+        appendChoiceList(sb, choice)
+        sb.append(choiceHtml(choice, texts::get) { text -> "<div>${text("intercessions") ?: missingText}<br/><br/></div>\n" })
     }
 
     /** Puts the texts of the Commons in place of the references of a celebration's row (its key: [date] to [type]). */
@@ -1624,23 +1833,20 @@ class LiturgyService(
         }
     }
 
-    private fun getOptionTitle(htmlText: String, index: Int, defaultPrefix: String = label("rubric.variant-option")): String {
+    /** [text] cut after a whole word when it is longer than [maxLength]. */
+    private fun shortened(text: String, maxLength: Int): String {
+        if (text.length <= maxLength) return text
+        val truncated = text.substring(0, maxLength)
+        val lastSpace = truncated.lastIndexOf(' ')
+        return (if (lastSpace > 10) truncated.substring(0, lastSpace) else truncated) + "..."
+    }
+
+    private fun getOptionTitle(htmlText: String, index: Int, defaultPrefix: String = label("rubric.variant-option"), maxLength: Int = 35): String {
         var clean = htmlText.replace(Regex("<[^>]+>"), " ")
         clean = clean.replace("\u00A0", " ").replace("&nbsp;", " ")
         clean = clean.replace(Regex("\\s+"), " ").trim()
         clean = clean.replace(Regex("^[0-9]+[\\.\\s]*"), "").trim()
-        val maxLength = 35
-        val incipit = if (clean.length > maxLength) {
-            val truncated = clean.substring(0, maxLength)
-            val lastSpace = truncated.lastIndexOf(' ')
-            if (lastSpace > 10) {
-                truncated.substring(0, lastSpace) + "..."
-            } else {
-                truncated + "..."
-            }
-        } else {
-            clean
-        }
+        val incipit = shortened(clean, maxLength)
         return if (incipit.isNotBlank()) {
             "${index + 1}. $incipit"
         } else {
@@ -1648,7 +1854,13 @@ class LiturgyService(
         }
     }
 
-    private fun appendHymn(sb: StringBuilder, hymnRaw: String?) {
+    private fun appendHymn(sb: StringBuilder, hymnRaw: String?, choice: TextChoice? = null) {
+        if (choice != null) {
+            sb.append("<div> <span class=\"red\">${label("rubric.hymn")}</span><br/><br/></div>\n")
+            appendChoiceList(sb, choice)
+            sb.append(choiceHtml(choice, { null }) { text -> "<div>${text("hymn")}</div>\n" })
+            return
+        }
         if (hymnRaw.isNullOrBlank()) {
             if (missingText.isNotEmpty()) sb.append("<div> <span class=\"red\">${label("rubric.hymn")}</span><br/><br/></div>\n<div>$missingText</div>\n")
             return
@@ -1690,13 +1902,17 @@ class LiturgyService(
         sb.append("</script>\n")
     }
 
-    private fun appendCanticle(sb: StringBuilder, ct: String, isE: Boolean, oa: String?, ca: String?, date: LocalDate, isN: Boolean) {
+    private fun appendCanticle(
+        sb: StringBuilder, ct: String, isE: Boolean, oa: String?, ca: String?, date: LocalDate, isN: Boolean, choice: TextChoice? = null,
+    ) {
         sb.append("<div><span class=\"red\">${label(if (isE) "rubric.canticle-of-mary" else if (isN) "rubric.canticle-of-simeon" else "rubric.canticle-of-zechariah")}</span><br/><br/></div>\n")
-        val a1 = getAbcValue(oa ?: "", date, isE).ifBlank { missingText }
-        sb.append("<div><span class=\"red\">${label("rubric.ant")} </span>$a1<br/><br/></div>\n")
+        appendChoiceList(sb, choice)
+        fun antiphon(field: String, text: String?) = choiceHtml(choice, { text }) { of ->
+            "<div><span class=\"red\">${label("rubric.ant")} </span>${getAbcValue(of(field) ?: "", date, isE).ifBlank { missingText }}<br/><br/></div>\n"
+        }
+        sb.append(antiphon("opening_canticle_antiphon", oa))
         sb.append(ct)
-        val a2 = getAbcValue(ca ?: "", date, isE).ifBlank { missingText }
-        sb.append("<div><span class=\"red\">${label("rubric.ant")} </span>$a2<br/><br/></div>\n")
+        sb.append(antiphon("closing_canticle_antiphon", ca))
     }
 
     private fun getAbcValue(ants: String, date: LocalDate, isE: Boolean): String {

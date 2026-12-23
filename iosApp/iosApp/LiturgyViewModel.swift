@@ -60,6 +60,10 @@ class LiturgyViewModel: ObservableObject {
     @Published var isMoreDetailed: Bool {
         didSet { settings.isMoreDetailed = isMoreDetailed }
     }
+    /// What a memorial without a text of its own takes first: the Commons (true) or the weekday.
+    @Published var preferCommonTexts: Bool {
+        didSet { settings.preferCommonTexts = preferCommonTexts }
+    }
     @Published var appTheme: Int {
         didSet { settings.appTheme = Int32(appTheme) }
     }
@@ -87,6 +91,7 @@ class LiturgyViewModel: ObservableObject {
         self.diocese = s.diocese
         self.congregation = s.congregation
         self.isMoreDetailed = s.isMoreDetailed
+        self.preferCommonTexts = s.preferCommonTexts
         self.appTheme = Int(s.appTheme)
         self.appFont = Int(s.appFont)
         self.showingWelcome = s.needsWelcome
@@ -112,6 +117,9 @@ class LiturgyViewModel: ObservableObject {
 
     /// False when no texts are installed (a build without a bundled package and no source added).
     var hasContent: Bool { service.hasContent }
+
+    /// The texts have Commons of the saints: only then a memorial has texts to choose from.
+    var hasCommons: Bool { service.hasCommons }
 
     /// Language of the texts, for the text-to-speech voice.
     var contentLanguage: String { service.contentLanguage }

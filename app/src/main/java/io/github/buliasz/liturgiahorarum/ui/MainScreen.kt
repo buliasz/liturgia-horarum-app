@@ -419,6 +419,7 @@ fun MainScreen(viewModel: LiturgyViewModel) {
             dioceseChoices = viewModel.service.dioceseChoices(),
             congregationChoices = viewModel.service.congregationChoices(),
             textSourceName = viewModel.activeSourceName ?: stringResource(R.string.sources_bundled),
+            hasCommons = viewModel.service.hasCommons,
             onOpenSources = { viewModel.showingSources.value = true },
             onThemeChange = viewModel::setAppTheme,
             onFontChange = viewModel::setAppFont,
