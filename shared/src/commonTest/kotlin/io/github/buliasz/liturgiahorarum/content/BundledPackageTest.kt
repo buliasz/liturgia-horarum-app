@@ -95,6 +95,22 @@ class BundledPackageTest {
     }
 
     @Test
+    fun testAdoptedSourceTakesOverFromTheBundledOneAtTheNextStart() {
+        val settings = SharedSettings(FakeSettings())
+        adoptBundledPackage(storage, openTexts("1.1.1"), settings, now = { 1L })
+
+        settings.contentSourceId = ContentSource.Bundled.id
+        adoptBundledPackage(storage, openTexts("1.1.1"), settings, now = { 2L })
+        assertEquals(origin.id, settings.contentSourceId)
+
+        // Removed by the user: the bundled package stays active as itself.
+        settings.sources.remove(origin)
+        settings.contentSourceId = ContentSource.Bundled.id
+        adoptBundledPackage(storage, openTexts("1.1.1"), settings, now = { 3L })
+        assertEquals(ContentSource.Bundled.id, settings.contentSourceId)
+    }
+
+    @Test
     fun testDownloadedSameVersionIsKept() {
         val settings = SharedSettings(FakeSettings())
         settings.sources.put(

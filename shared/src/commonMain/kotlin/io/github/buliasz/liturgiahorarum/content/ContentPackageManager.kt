@@ -58,17 +58,25 @@ class ContentPackageManager(
      */
     val showsBundled: Boolean
         get() = activeSource == ContentSource.Bundled ||
-            settings.bundledOriginId?.let { ContentSource.parse(it) }?.let { !registry.contains(it) } ?: true
+            registeredBundled == null
+
+    /** The repository source the bundled package is registered as, while it is on the list. */
+    private val registeredBundled: ContentSource?
+        get() = settings.bundledOriginId?.let { ContentSource.parse(it) }?.takeIf { registry.contains(it) }
 
     fun activate(source: ContentSource) {
         settings.contentSourceId = source.id
     }
 
-    /** Removes an added source and its files; the bundled package becomes active if it was the active one. */
+    /**
+     * Removes an added source and its files. If it was the active one, the bundled package becomes active: as the
+     * source of its repository, which gets updates, when that one is on the list.
+     */
     fun remove(source: ContentSource) {
         if (source == ContentSource.Bundled) return
-        if (activeSource == source) settings.contentSourceId = ContentSource.Bundled.id
+        val wasActive = activeSource == source
         registry.remove(source)
+        if (wasActive) activate(registeredBundled ?: ContentSource.Bundled)
         secrets.put(tokenKey(source), null)
         // Files are deleted by cleanUp() at the next start, when no database is open.
     }

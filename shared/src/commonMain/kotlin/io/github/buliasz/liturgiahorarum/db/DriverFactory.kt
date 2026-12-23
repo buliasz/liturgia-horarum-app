@@ -160,9 +160,13 @@ internal fun adoptBundledPackage(
         return
     }
     slot.setOrigin(settings, origin.id)
-    if (slot.adoptedVersion(settings) == version) return
-
     val registry = settings.sources
+    if (slot.adoptedVersion(settings) == version) {
+        // Back from the bundled package itself (chosen when another source was removed or could not be opened).
+        if (registry.contains(origin)) activateAdopted(slot, settings, origin)
+        return
+    }
+
     val current = if (registry.contains(origin)) registry.get(origin) else null
     if (current?.databaseFile == null || !sameVersion(current.version, version)) {
         val dir = storage.packagesDirectory.toPath()
@@ -184,8 +188,13 @@ internal fun adoptBundledPackage(
             )
         )
     }
-    if (slot.activates && settings.contentSourceId == ContentSource.Bundled.id) settings.contentSourceId = origin.id
+    activateAdopted(slot, settings, origin)
     slot.setAdoptedVersion(settings, version)
+}
+
+/** The source a bundled package is registered as takes over when the bundled package was the active one. */
+private fun activateAdopted(slot: BundledSlot, settings: SharedSettings, origin: ContentSource) {
+    if (slot.activates && settings.contentSourceId == ContentSource.Bundled.id) settings.contentSourceId = origin.id
 }
 
 /** The open database of the active content package; [close] it before opening another one (used by iOS). */

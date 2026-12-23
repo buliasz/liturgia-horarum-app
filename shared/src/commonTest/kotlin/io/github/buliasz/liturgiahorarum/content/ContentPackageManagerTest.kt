@@ -24,6 +24,7 @@ import okio.Path.Companion.toPath
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -215,6 +216,23 @@ class ContentPackageManagerTest {
         assertTrue(m.sources().isEmpty())
         m.cleanUp()
         assertEquals(0, java.io.File(storage.packagesDirectory).listFiles()!!.count { it.name.startsWith("pkg-") })
+    }
+
+    @Test
+    fun testRemoveFallsBackToTheRepositoryOfTheBundledPackage() = runBlocking {
+        val m = manager()
+        val origin = ContentSource.GitHubRepository("owner", "texts")
+        settings.bundledOriginId = origin.id
+        settings.sources.put(InstalledSource(origin, "Open texts", "1", "en", "pkg-bundled-1.db", null, 1L, null, null, null))
+        val entry = assertIs<SourceResult.Installed>(m.importZip(writeTemp(sourceZip()))).entry
+
+        m.remove(entry.source)
+        assertEquals(origin, m.activeSource)
+        assertFalse(m.showsBundled)
+
+        m.remove(origin)
+        assertEquals(ContentSource.Bundled, m.activeSource)
+        assertTrue(m.showsBundled)
     }
 
     @Test
