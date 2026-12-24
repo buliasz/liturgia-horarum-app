@@ -100,7 +100,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --testflight|--appstore)
             shift
-            exec "$SCRIPT_DIR/scripts/upload_to_app_store.sh" "$@"
+            exec "$SCRIPT_DIR/upload_to_app_store.sh" "$@"
             ;;
         --home)
             xcrun simctl terminate booted "$BUNDLE_ID" 2>/dev/null || true
