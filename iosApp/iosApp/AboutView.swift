@@ -21,7 +21,12 @@ struct AboutView: View {
                     .foregroundColor(.secondary)
             }
             Section {
-                Link("Licences", destination: URL(string: "https://github.com/buliasz/liturgia-horarum-app/blob/main/NOTICE")!)
+                Text("Code\n\nThe engine of the Breviary of 1962 is a port of the code of the Divinum Officium project, MIT License, Copyright (c) 2026 Divinum Officium.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            }
+            Section {
+                NavigationLink("Licences") { LicensesView() }
                 Link("Source code", destination: URL(string: "https://github.com/buliasz/liturgia-horarum-app")!)
             }
         }

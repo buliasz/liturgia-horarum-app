@@ -94,7 +94,19 @@ def bundleBreviary1962 = tasks.register('bundleBreviary1962', Exec) {
     environment 'CONTENT_TOOL_INSTALLED', '1'
     commandLine 'bash', 'tools/fetch-bundled-package.sh', '--breviary-1962', '--if-changed'
 }
-tasks.named('preBuild') { dependsOn bundleOpenTexts, bundleBreviary1962 }
+// The licence texts of the "Licences" page (LicenseDocument.kt). The iOS build copies the same files.
+def licenseAssets = layout.buildDirectory.dir('generated/licenseAssets')
+def bundleLicenses = tasks.register('bundleLicenses', Sync) {
+    description = 'Puts the licence texts into the assets of the app.'
+    into licenseAssets
+    into('licenses') {
+        from(rootProject.file('NOTICE')) { rename { 'NOTICE.txt' } }
+        from(rootProject.file('LICENSE')) { rename { 'GPL-3.0.txt' } }
+        from rootProject.file('licenses')
+    }
+}
+android.sourceSets.main.assets.srcDir licenseAssets.get().asFile
+tasks.named('preBuild') { dependsOn bundleOpenTexts, bundleBreviary1962, bundleLicenses }
 
 // A release package without the upload key would be unsigned; stop early with a clear message. F-Droid builds
 // and signs the fdroid release itself, so fdroidRelease is exempt.

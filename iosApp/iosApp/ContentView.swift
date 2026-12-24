@@ -316,19 +316,18 @@ struct ContentView: View {
             }
             .background(
                 EmptyView()
-                    .alert(isPresented: $viewModel.showingAbout) {
-                        Alert(
-                            title: Text("About"),
-                            message: Text("I dedicate this app to my father.\n\"Eternal rest grant unto him, O Lord…\"\n\nThe app is still being developed. If you notice any errors, please contact the author.")
-                                + Text(verbatim: "\n\n")
-                                + Text("Copyright © 2019–2026 Bartlomiej Uliasz\n\nThis program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It comes with ABSOLUTELY NO WARRANTY."),
-                            primaryButton: .default(Text("Source code")) {
-                                if let url = URL(string: "https://github.com/buliasz/liturgia-horarum-app") {
-                                    UIApplication.shared.open(url)
+                    .sheet(isPresented: $viewModel.showingAbout) {
+                        NavigationView {
+                            AboutView()
+                                .toolbar {
+                                    ToolbarItem(placement: .navigationBarTrailing) {
+                                        Button("OK") { viewModel.showingAbout = false }
+                                            .font(.headline)
+                                    }
                                 }
-                            },
-                            secondaryButton: .cancel(Text("OK"))
-                        )
+                        }
+                        .navigationViewStyle(.stack)
+                        .applyAppFontDesign(viewModel.fontDesign)
                     }
             )
             .background(

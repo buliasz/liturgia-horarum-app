@@ -452,7 +452,19 @@ fun MainScreen(viewModel: LiturgyViewModel) {
     }
 
     if (viewModel.showingAbout.value) {
-        AboutDialog(onDismiss = { viewModel.showingAbout.value = false })
+        AboutDialog(
+            onLicenses = {
+                viewModel.showingAbout.value = false
+                viewModel.showingLicenses.value = true
+            },
+            onDismiss = { viewModel.showingAbout.value = false }
+        )
+    }
+    if (viewModel.showingLicenses.value) {
+        LicensesScreen(onClose = {
+            viewModel.showingLicenses.value = false
+            viewModel.showingAbout.value = true
+        })
     }
 
     if (showingEpubExport.value) {

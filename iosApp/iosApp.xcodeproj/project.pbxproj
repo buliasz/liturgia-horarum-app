@@ -20,6 +20,7 @@
 		CCCCCCCC2222222233333333 /* SourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCCCCCCC2222222233333333 /* SourcesView.swift */; };
 		C0E1C0DE2222222233333333 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0E1C0DE2222222233333333 /* WelcomeView.swift */; };
 		C0AB0A112222222233333333 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0AB0A112222222233333333 /* AboutView.swift */; };
+		C0AB0A212222222233333333 /* LicensesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0AB0A212222222233333333 /* LicensesView.swift */; };
 		CDDDDDDD2222222233333333 /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDDDDDDD2222222233333333 /* QRScannerView.swift */; };
 		C1A10C012222222233333333 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = V1A10C012222222233333333 /* Localizable.strings */; };
 		C1A10C022222222233333333 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = V1A10C022222222233333333 /* InfoPlist.strings */; };
@@ -40,6 +41,7 @@
 		FCCCCCCC2222222233333333 /* SourcesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesView.swift; sourceTree = "<group>"; };
 		F0E1C0DE2222222233333333 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		F0AB0A112222222233333333 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		F0AB0A212222222233333333 /* LicensesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicensesView.swift; sourceTree = "<group>"; };
 		FDDDDDDD2222222233333333 /* QRScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerView.swift; sourceTree = "<group>"; };
 		FEEEEEEE2222222233333333 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F1A10C112222222233333333 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -83,6 +85,7 @@
 				FCCCCCCC2222222233333333 /* SourcesView.swift */,
 				F0E1C0DE2222222233333333 /* WelcomeView.swift */,
 				F0AB0A112222222233333333 /* AboutView.swift */,
+				F0AB0A212222222233333333 /* LicensesView.swift */,
 				FDDDDDDD2222222233333333 /* QRScannerView.swift */,
 				FEEEEEEE2222222233333333 /* Info.plist */,
 				V1A10C012222222233333333 /* Localizable.strings */,
@@ -200,7 +203,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "SRC=\"$SRCROOT/../app/src/main/assets/databases/lh_base_u.db\"\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n# The bundled content package is optional and shared with Android (see tools/fetch-bundled-package.sh).\nif [ -f \"$SRC\" ]; then\n  cp \"$SRC\" \"$DEST/lh_base_u.db\"\n  cp \"${SRC%.db}.version\" \"$DEST/lh_base_u.version\"\nelse\n  rm -f \"$DEST/lh_base_u.db\" \"$DEST/lh_base_u.version\"\n  echo \"No bundled content package: the app starts without texts.\"\nfi\n# The second bundled package, the Breviarium Romanum 1962 (optional too).\nSRC1962=\"$SRCROOT/../app/src/main/assets/databases/br1962.db\"\nif [ -f \"$SRC1962\" ]; then\n  cp \"$SRC1962\" \"$DEST/br1962.db\"\n  cp \"${SRC1962%.db}.version\" \"$DEST/br1962.version\"\nelse\n  rm -f \"$DEST/br1962.db\" \"$DEST/br1962.version\"\nfi\n";
+			shellScript = "SRC=\"$SRCROOT/../app/src/main/assets/databases/lh_base_u.db\"\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n# The bundled content package is optional and shared with Android (see tools/fetch-bundled-package.sh).\nif [ -f \"$SRC\" ]; then\n  cp \"$SRC\" \"$DEST/lh_base_u.db\"\n  cp \"${SRC%.db}.version\" \"$DEST/lh_base_u.version\"\nelse\n  rm -f \"$DEST/lh_base_u.db\" \"$DEST/lh_base_u.version\"\n  echo \"No bundled content package: the app starts without texts.\"\nfi\n# The second bundled package, the Breviarium Romanum 1962 (optional too).\nSRC1962=\"$SRCROOT/../app/src/main/assets/databases/br1962.db\"\nif [ -f \"$SRC1962\" ]; then\n  cp \"$SRC1962\" \"$DEST/br1962.db\"\n  cp \"${SRC1962%.db}.version\" \"$DEST/br1962.version\"\nelse\n  rm -f \"$DEST/br1962.db\" \"$DEST/br1962.version\"\nfi\n# The licence texts of the \"Licences\" page (LicenseDocument.kt).\nmkdir -p \"$DEST/licenses\"\ncp \"$SRCROOT/../NOTICE\" \"$DEST/licenses/NOTICE.txt\"\ncp \"$SRCROOT/../LICENSE\" \"$DEST/licenses/GPL-3.0.txt\"\ncp \"$SRCROOT/../licenses/\"*.txt \"$DEST/licenses/\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -221,6 +224,7 @@
 				CCCCCCCC2222222233333333 /* SourcesView.swift in Sources */,
 				C0E1C0DE2222222233333333 /* WelcomeView.swift in Sources */,
 				C0AB0A112222222233333333 /* AboutView.swift in Sources */,
+				C0AB0A212222222233333333 /* LicensesView.swift in Sources */,
 				CDDDDDDD2222222233333333 /* QRScannerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

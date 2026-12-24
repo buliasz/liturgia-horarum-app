@@ -87,6 +87,7 @@ class LiturgyViewModel(
 
     val showingSettings = mutableStateOf(false)
     val showingAbout = mutableStateOf(false)
+    val showingLicenses = mutableStateOf(false)
 
     /** First run: the choice of a text source. */
     val showingWelcome = mutableStateOf(settings.needsWelcome)
