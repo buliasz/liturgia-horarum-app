@@ -75,7 +75,8 @@ general calendar, keeping its structure and the order of its conditions so that 
 The 1962 package (`br1962.db`, built by `tools/fetch-bundled-package.sh --breviary-1962`, from a checkout next to
 the app or from the latest release; `-PnoBundled1962` leaves it out) is bundled beside the open edition. It is
 registered as installed from its repository, like the bundled open edition, but it does not become active on its
-own. The welcome screen offers it first, and closing the screen chooses it. When the active package has
+own. The welcome screen offers it after the open edition. On Android, going back from that screen
+without a choice selects the open edition, or the 1962 breviary in a build without it. When the active package has
 `package.engine: rubrics-1962`, the main screen shows the office of the day with its commemorations and the eight
 hours with their Latin names; EPUB export and the choice of feasts are not offered.
 
