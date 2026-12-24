@@ -164,14 +164,17 @@ name-forms:
   the text of the whole year when that file does not have the field. Only the fields listed at the beginning of
   this chapter may be references. The validation reports a Common that does not exist or is not in `commons` of
   the celebration, a number without a text, and a celebration between 22 March and 13 June (or moveable, in
-  Eastertide) whose reference has no text for Eastertide. Add new variants at the end: references count them.
+  Eastertide) whose reference has no text for Eastertide. A memorial may have such a reference in the main field of a part
+  (hymn, short reading, antiphon of the Gospel canticle, intercessions, antiphon of the invitatory), together with the other
+  fields of that part: in Eastertide the app then chooses the text of the weekday for the whole part.
+  Add new variants at the end: references count them.
   A package with references needs `schema.version: "2"`; older versions of the app do not open it.
 - A text of the celebration that is not a copy of a text of its Commons is a proper text: the app does not
   offer to replace it.
 - In the prayer the user chooses, for each part, between the Commons of the memorial and the weekday; the choice is
   kept for that day. The settings decide what is chosen first. With "Commons of the saints" (the default) it is the text
-  or the reference written in the memorial, and for an empty field the first Common in `commons`; with "Weekday" the
-  text of the weekday.
+  or the reference written in the memorial, and for an empty field the first Common in `commons` (the weekday where
+  the reference has no text for Eastertide); with "Weekday" the text of the weekday.
 - Nothing is taken from the Commons on days when a memorial is only commemorated (Lent, from 17 December to
   the end of the octave of Christmas) and in the Daytime Prayer and Compline.
 

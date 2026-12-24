@@ -141,14 +141,16 @@ name-forms:
   Wielkanocnym odwołanie daje tekst o tym numerze z pliku z `season: easter`, a gdy ten plik nie ma pola, tekst
   całoroczny. Odwołaniami mogą być tylko pola wymienione na początku rozdziału. Walidacja zgłasza dział, którego
   nie ma lub którego obchód nie wymienia w `commons`, numer bez tekstu oraz obchód między 22 marca a 13 czerwca
-  (albo ruchomy, w Okresie Wielkanocnym), gdy brakuje tekstu na ten okres. Nowe warianty dopisuj na końcu, bo
-  odwołania je liczą. Pakiet z odwołaniami wymaga `schema.version: "2"`; starsze wersje aplikacji go nie otworzą.
+  (albo ruchomy, w Okresie Wielkanocnym), gdy brakuje tekstu na ten okres. We wspomnieniu takie odwołanie jest dozwolone
+  w głównym polu części (hymn, krótkie czytanie, antyfona do pieśni Zachariasza lub Maryi, prośby, antyfona Wezwania) razem
+  z pozostałymi polami tej części: w Okresie Wielkanocnym aplikacja wybiera wtedy dla całej części tekst dnia.
+  Nowe warianty dopisuj na końcu, bo odwołania je liczą. Pakiet z odwołaniami wymaga `schema.version: "2"`; starsze wersje aplikacji go nie otworzą.
 - Tekst obchodu, który nie jest kopią tekstu z jego działów, jest tekstem własnym: aplikacja nie proponuje jego
   zamiany.
 - W modlitwie użytkownik wybiera dla każdej części między działami wspomnienia a dniem powszednim; wybór jest
   pamiętany na ten dzień. O tym, co jest wybrane na początku, decydują Ustawienia. Przy „Teksty wspólne o świętych”
   (wartość domyślna) jest to tekst albo odwołanie zapisane we wspomnieniu, a dla pustego pola pierwszy dział
-  z `commons`; przy „Dzień powszedni” tekst dnia.
+  z `commons` (tekst dnia, gdy odwołanie nie ma tekstu na Okres Wielkanocny); przy „Dzień powszedni” tekst dnia.
 - Z tekstów wspólnych nie bierze się nic w dni, gdy wspomnienie jest tylko komemoracją (Wielki Post, od 17 grudnia
   do końca oktawy Bożego Narodzenia), ani w Modlitwie w ciągu dnia i Komplecie.
 

@@ -240,11 +240,12 @@ class LiturgyService(
 
         val psalter = queries.getInvitatoryPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getInvitatoryPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-        val feastRow = if (feastName != null) {
+        val writtenRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
             val rows = dbFeastTypes(feastType).flatMap { queries.getInvitatoryFeasts(feastDbDate, feastName, it).executeAsList() }
-            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
+            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
+        val feastRow = writtenRow?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
         val commemoration = isLentCommemoration(activeFeast, date)
         val feast = if (commemoration) null else feastRow
         val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
@@ -292,6 +293,7 @@ class LiturgyService(
 
         val texts = HourTexts(
             own = mapOf("antiphon" to feast?.antiphon), day = mapOf("antiphon" to (periodical?.antiphon ?: psalter?.antiphon)), paschal = paschal,
+            written = mapOf("antiphon" to writtenRow?.antiphon),
         )
         val choice = textChoices("Invitatory", date, activeFeast, texts)[CommonElement.INVITATORY_ANTIPHON]
         val antiphonVariants = when {
@@ -418,11 +420,12 @@ class LiturgyService(
 
         val psalter = queries.getOfficeOfReadingsPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getOfficeOfReadingsPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-        val feastRow = if (feastName != null) {
+        val writtenRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
             val rows = dbFeastTypes(feastType).flatMap { queries.getOfficeOfReadingsFeasts(feastDbDate, feastName, it).executeAsList() }
-            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
+            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
+        val feastRow = writtenRow?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
         val commemoration = isLentCommemoration(activeFeast, date)
         val feast = if (commemoration) null else feastRow
         val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
@@ -447,6 +450,7 @@ class LiturgyService(
         appendOGodCome(combinedText, isLentVal)
         val texts = HourTexts(
             own = mapOf("hymn" to feast?.hymn), day = mapOf("hymn" to (periodical?.hymn ?: psalter?.hymn)), paschal = paschal,
+            written = mapOf("hymn" to writtenRow?.hymn),
         )
         val choices = textChoices("OfficeOfReadings", date, activeFeast, texts)
         appendHymn(combinedText, texts["hymn"], choices[CommonElement.HYMN])
@@ -536,11 +540,12 @@ class LiturgyService(
 
         val psalter = queries.getMorningPrayerPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getMorningPrayerPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-        val feastRow = if (feastName != null) {
+        val writtenRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName)
             val rows = dbFeastTypes(feastType).flatMap { queries.getMorningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
-            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
+            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
+        val feastRow = writtenRow?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
         val commemoration = isLentCommemoration(activeFeast, date)
         val feast = if (commemoration) null else feastRow
         val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
@@ -560,7 +565,10 @@ class LiturgyService(
 
         appendOGodCome(combinedText, SeasonKeys.isLent(activeFeast?.periodKey ?: dayInfo.liturgicalPeriodWeek))
         
-        val texts = HourTexts(own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal)
+        val texts = HourTexts(
+            own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal,
+            written = writtenRow?.let(::partsOf).orEmpty(),
+        )
         val choices = textChoices("MorningPrayer", date, activeFeast, texts)
         appendHymn(combinedText, texts["hymn"], choices[CommonElement.HYMN])
 
@@ -612,11 +620,12 @@ class LiturgyService(
 
         val psalter = queries.getEveningPrayerPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getEveningPrayerPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-        val feastRow = if (feastName != null) {
+        val writtenRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, true, feastName)
             val rows = dbFeastTypes(feastType).flatMap { queries.getEveningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
-            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
+            selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
+        val feastRow = writtenRow?.withCommonTexts(SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek))
         val commemoration = isLentCommemoration(activeFeast, date)
         val feast = if (commemoration) null else feastRow
         val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
@@ -636,7 +645,10 @@ class LiturgyService(
 
         appendOGodCome(combinedText, SeasonKeys.isLent(activeFeast?.periodKey ?: dayInfo.liturgicalPeriodWeek))
         
-        val texts = HourTexts(own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal)
+        val texts = HourTexts(
+            own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal,
+            written = writtenRow?.let(::partsOf).orEmpty(),
+        )
         val choices = textChoices("EveningPrayer", date, activeFeast, texts)
         appendHymn(combinedText, texts["hymn"], choices[CommonElement.HYMN])
 
@@ -1521,12 +1533,20 @@ class LiturgyService(
     /** True when the package has Commons, so that memorials have texts to choose from. */
     val hasCommons: Boolean by lazy { queries.getCommons().executeAsList().isNotEmpty() }
 
-    /** Texts of the parts of an hour by column: of the celebration ([own]) and of the weekday ([day]). */
-    private inner class HourTexts(own: Map<String, String?>, val day: Map<String, String?>, val paschal: Boolean) {
+    /**
+     * Texts of the parts of an hour by column: of the celebration ([own]) and of the weekday ([day]). [written] are those of
+     * the celebration as they are in the package, with the references to the Commons.
+     */
+    private inner class HourTexts(
+        own: Map<String, String?>, val day: Map<String, String?>, val paschal: Boolean, private val written: Map<String, String?>,
+    ) {
         val own: Map<String, String?> = own.mapValues { (field, text) -> alleluia(field, text) }
 
         /** What the hour has without any choice: the text of the celebration, or else of the weekday. */
         operator fun get(field: String): String? = own[field] ?: day[field]
+
+        /** Whether the celebration refers here to a text its Common does not have in this season. */
+        fun isMissingInCommon(field: String): Boolean = own[field] == null && CommonReference.PREFIX in written[field].orEmpty()
 
         fun alleluia(field: String, text: String?): String? =
             if (text != null && paschal && field.endsWith("antiphon")) withAlleluia(text) else text
@@ -1568,7 +1588,8 @@ class LiturgyService(
      * The parts of the hour the user may choose for the memorial [feast]: from its Commons or from the weekday
      * (General Instruction of the Liturgy of the Hours, 235). A part with a proper text is left out. The text given in
      * the memorial stands for the text of the Common it is a copy of; when it differs from what the Common has in this
-     * season, it is an option of its own, so that nothing changes until the user chooses.
+     * season, it is an option of its own, so that nothing changes until the user chooses. Where the memorial refers to a text
+     * its Common does not have in this season, the text of the weekday comes first.
      */
     private fun textChoices(officeName: String, date: LocalDate, feast: FeastInfo?, texts: HourTexts): Map<CommonElement, TextChoice> {
         val commons = commonsOf(officeName, date, feast) ?: return emptyMap()
@@ -1614,7 +1635,7 @@ class LiturgyService(
             val key = TextChoice.key(date, commons.hour, feast?.feastPlace, feast?.feastName.orEmpty(), element)
             fun indexOf(id: String?) = all.indexOfFirst { it.id == id }.takeIf { it >= 0 }
             val selected = indexOf(settings.getTextChoice(key))
-                ?: indexOf(TextOption.WEEKDAY).takeIf { !settings.preferCommonTexts }
+                ?: indexOf(TextOption.WEEKDAY).takeIf { !settings.preferCommonTexts || texts.isMissingInCommon(main) }
                 ?: indexOf(given) ?: 0
             element to TextChoice(key, element, all, selected)
         }.toMap()

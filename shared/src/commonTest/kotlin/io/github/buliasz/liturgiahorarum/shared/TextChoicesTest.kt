@@ -163,6 +163,25 @@ class TextChoicesTest {
     }
 
     @Test
+    fun testAReferenceWithoutATextForEastertideGivesTheWeekday() {
+        val noReading = mapOf("commons/1-easter.md" to "---\ncommon: gardeners\nseason: easter\n---\n# morning-prayer\n## reading\n## responsory\n")
+        val body = "# morning-prayer\n## hymn\n@common bakers 1\n## reading\n@common gardeners 1\n## responsory\n@common gardeners 1\n"
+        val service = service(body, easter, more = noReading)
+        val html = service.html("MorningPrayer", easter)
+        // The other Common has hymns for Eastertide: they are offered, but not chosen.
+        assertEquals(listOf("common:gardeners", "common:gardeners/2", "weekday") to "weekday", options(html, "hymn")!!.let { it.first.keys.toList() to it.second })
+        assertTrue("Day hymn." in shown(html, "hymn"))
+        assertTrue("Day reading." in html && "Day responsory." in html && "Good seed." !in html && "It grows." !in html)
+        assertEquals("common:gardeners", options(html, "canticle-antiphon")!!.second, "an empty field takes the first Common")
+
+        settings.setTextChoice(key(html, "hymn"), "common:gardeners/2")
+        assertEquals("common:gardeners/2", options(service.html("MorningPrayer", easter), "hymn")!!.second)
+        val inYear = service(body, more = noReading).html("MorningPrayer", ordinary)
+        assertEquals("common:bakers", options(inYear, "hymn")!!.second)
+        assertTrue("Good seed." in shown(inYear, "short-reading"))
+    }
+
+    @Test
     fun testEastertideUsesItsOwnTexts() {
         val html = service("# morning-prayer\n", easter).html("MorningPrayer", easter)
         assertTrue("Risen seed." in shown(html, "short-reading") && "Good seed." !in html)

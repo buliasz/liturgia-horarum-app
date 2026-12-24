@@ -12,6 +12,7 @@ import io.github.buliasz.liturgiahorarum.shared.CommonReference
 import io.github.buliasz.liturgiahorarum.shared.CommonTexts
 import io.github.buliasz.liturgiahorarum.shared.FeastRules
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
+import io.github.buliasz.liturgiahorarum.shared.RankKeys
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlException
 import com.charleskorn.kaml.YamlList
@@ -70,7 +71,8 @@ import com.charleskorn.kaml.YamlTaggedNode
  *
  * A text of a celebration may be a reference to one of its Commons: `@common <id> <number>` stands for that variant of
  * the same field of the same hour there, with the saint's name (each variant of the text may be a reference). In
- * Eastertide it is the text of Eastertide. Such a package needs `schema.version: 2`.
+ * Eastertide it is the text of Eastertide; where the Common has none then, a memorial takes the whole part of the hour
+ * from the weekday, and any other celebration needs its own text. Such a package needs `schema.version: 2`.
  *
  * Consistency checks (reported as problems like syntax errors):
  * - every area has at least one diocese or congregation, all of them defined in the group lists;
@@ -685,18 +687,37 @@ object ContentCompiler {
                 }
                 val (id, number) = reference
                 fun has(season: String) = commonVariants[listOf(id, season, hour, column)]?.getOrNull(number - 1).isNullOrBlank().not()
-                val easterText = commonVariants[listOf(id, COMMON_SEASON_EASTER, hour, column)]
                 when {
                     id !in commonIds -> fail("unknown Common '$id' (no file in $COMMONS_DIRECTORY/ has this id)")
                     id !in file.commons -> fail("the Common '$id' is not in the 'commons' of this celebration")
                     !has("") -> fail("the Common '$id' has no text number $number in $hour, field '${section.title}'")
-                    mayFallInEastertide(file) && (commonVariants.keys.none { it[0] == id && it[1] == COMMON_SEASON_EASTER } ||
-                        easterText != null && !has(COMMON_SEASON_EASTER)) ->
+                    mayFallInEastertide(file) && !hasInEastertide(reference, hour, column) && !isPartOfWeekday(file, section, hour, column) ->
                         fail("the Common '$id' has no text number $number for Eastertide in $hour, field '${section.title}': " +
                             "this celebration may fall in Eastertide and needs its own text")
                 }
                 reference.toString()
             }
+        }
+
+        fun hasInEastertide(reference: CommonReference, hour: String, column: String): Boolean {
+            val (id, number) = reference
+            if (commonVariants.keys.none { it[0] == id && it[1] == COMMON_SEASON_EASTER }) return false
+            val texts = commonVariants[listOf(id, COMMON_SEASON_EASTER, hour, column)] ?: commonVariants[listOf(id, "", hour, column)]
+            return !texts?.getOrNull(number - 1).isNullOrBlank()
+        }
+
+        /**
+         * Whether the part of the hour with the field [column] comes from the weekday in Eastertide: in a memorial whose main
+         * field of that part consists of references without a text for Eastertide. A responsory alone would answer another reading.
+         */
+        fun isPartOfWeekday(file: OfficeFile, section: SourceDocument.Section, hour: String, column: String): Boolean {
+            val ranks = file.keyValues.toMap()["feast_type"].orEmpty().split("|")
+            if (ranks.any { it !in RankKeys.memorials }) return false
+            val main = CommonTexts.elementsOf(hour).first { column in it.fields }.fields.first()
+            val sections = file.doc.sections
+            val start = sections.subList(0, sections.indexOf(section)).indexOfLast { it.level == 1 }
+            val body = sections.drop(start + 1).takeWhile { it.level != 1 }.firstOrNull { it.title == main }?.body ?: return false
+            return body.split("\n|\n").all { part -> CommonReference.parse(part)?.let { !hasInEastertide(it, hour, main) } ?: false }
         }
 
         /** Easter Sunday is at the earliest on 22 March, Pentecost at the latest on 13 June. */

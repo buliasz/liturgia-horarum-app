@@ -228,8 +228,9 @@ class CommonTextsTest {
 
     @Test
     fun testProblemsInReferencesAreReported() {
-        fun of(text: String, date: String = "06-15", field: String = "hymn", hour: String = "morning-prayer", commons: String = "gardeners, bakers") =
-            problems(schema2, memorial(date, "FLORA", "commons: [$commons]", "# $hour\n## $field\n$text\n"))
+        fun of(text: String, date: String = "06-15", field: String = "hymn", hour: String = "morning-prayer", commons: String = "gardeners, bakers",
+               rank: String = "optional-memorial") =
+            problems(schema2, memorial(date, "FLORA", "commons: [$commons]", "# $hour\n## $field\n$text\n", rank))
         assertTrue("unknown Common 'sailors'" in of("@common sailors 1"))
         assertTrue("is not in the 'commons'" in of("@common bakers 1", commons = "gardeners"))
         assertTrue("has no text number 3" in of("@common gardeners 3"))
@@ -237,8 +238,12 @@ class CommonTextsTest {
         assertTrue("@common <id> <number>" in of("@common gardeners 1\nand more"))
         assertTrue("cannot be taken from the Commons" in of("@common gardeners 1", field = "prayer"))
         assertTrue("cannot be taken from the Commons" in of("@common gardeners 1", field = "reading", hour = "terce"))
-        assertTrue("for Eastertide" in of("@common bakers 1", date = "05-06"), "a Common without texts for Eastertide")
-        assertTrue("for Eastertide" in of("@common gardeners 1", date = "05-06", field = "intercessions"), "an empty text")
+        assertTrue("for Eastertide" in of("@common bakers 1", date = "05-06", rank = "feast"), "a Common without texts for Eastertide")
+        assertTrue("for Eastertide" in of("@common gardeners 1", date = "05-06", field = "intercessions", rank = "feast"), "an empty text")
+        val noReading = "commons/1-gardeners-easter.md" to "---\ncommon: gardeners\nseason: easter\n---\n# morning-prayer\n## responsory\n"
+        val body = "# morning-prayer\n## reading\n@common gardeners 1\n## responsory\n@common gardeners 1\n"
+        assertTrue("for Eastertide" in problems(schema2, noReading, memorial("05-06", "FLORA", "commons: [gardeners]", body)),
+            "a responsory without a text beside a reading that has one")
         val old = memorial("06-15", "FLORA", "commons: [bakers]", "# morning-prayer\n## hymn\n@common bakers 1\n")
         assertTrue("schema.version: 2" in problems(old))
         assertTrue("only a celebration" in problems(schema2, "commons/x.md" to "---\ncommon: x\nname: X\n---\n# morning-prayer\n## hymn\n@common bakers 1\n"))
