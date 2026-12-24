@@ -23,9 +23,11 @@ final class OfficeSpeechController: NSObject, ObservableObject, AVSpeechSynthesi
     /// Language of the texts (BCP 47, e.g. "pl"); the voice is chosen for it.
     var language = "pl"
 
+    /// Voice chosen in the settings for that language; nil for the default one.
+    var voiceIdentifier: String?
+
     private var voice: AVSpeechSynthesisVoice? {
-        AVSpeechSynthesisVoice(language: language)
-            ?? AVSpeechSynthesisVoice.speechVoices().first { $0.language.lowercased().hasPrefix(language.lowercased()) }
+        ReaderVoiceModel.voice(language: language, identifier: voiceIdentifier)
     }
 
     private let synthesizer = AVSpeechSynthesizer()

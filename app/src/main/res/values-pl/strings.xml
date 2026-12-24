@@ -56,6 +56,13 @@
     <string name="settings_memorial_texts">Wybrane na początku we wspomnieniach</string>
     <string name="memorial_texts_commons">Teksty wspólne o świętych</string>
     <string name="memorial_texts_weekday">Dzień powszedni</string>
+    <string name="settings_section_reader">LEKTOR</string>
+    <string name="reader_voice">Głos czytający</string>
+    <string name="reader_voice_default">Domyślny systemowy</string>
+    <string name="reader_voice_number">Głos %1$d</string>
+    <string name="reader_voice_listen">Posłuchaj</string>
+    <string name="reader_voice_hint">Język tekstów: %1$s. Więcej głosów możesz pobrać w systemowych ustawieniach zamiany tekstu na mowę.</string>
+    <string name="reader_voice_none">System nie ma głosów offline do wyboru dla języka: %1$s. Możesz je pobrać w systemowych ustawieniach zamiany tekstu na mowę.</string>
     <string name="settings_section_reminders">PRZYPOMNIENIA</string>
     <string name="reminders_title">Przypomnienia o modlitwie</string>
     <string name="reminders_daytime_prayer">Modlitwa w ciągu dnia</string>

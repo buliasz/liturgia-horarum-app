@@ -961,6 +961,7 @@ struct OfficeContentView: View {
         .applyAppFontDesign(viewModel.fontDesign)
         .onAppear {
             speechController.language = viewModel.contentLanguage
+            speechController.voiceIdentifier = viewModel.settings.getReaderVoice(language: viewModel.contentLanguage)
         }
         .onDisappear {
             speechController.stop()

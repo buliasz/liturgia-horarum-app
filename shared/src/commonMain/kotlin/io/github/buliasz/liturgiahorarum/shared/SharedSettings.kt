@@ -75,6 +75,15 @@ class SharedSettings(private val settings: Settings) {
 		get() = settings.getString("congregation", PlaceGroupIds.ALL)
 		set(value) = settings.putString("congregation", value)
 
+	/** The system's id of the voice chosen to read texts in [language], or null for the default voice. */
+	fun getReaderVoice(language: String): String? =
+		settings.getStringOrNull("reader.voice.${ReaderVoice.baseLanguage(language)}")
+
+	fun setReaderVoice(language: String, voiceId: String?) {
+		val key = "reader.voice.${ReaderVoice.baseLanguage(language)}"
+		if (voiceId == null) settings.remove(key) else settings.putString(key, voiceId)
+	}
+
 	/** Main switch of the prayer reminders. */
 	var remindersEnabled: Boolean
 		get() = settings.getBoolean("reminders.enabled", false)

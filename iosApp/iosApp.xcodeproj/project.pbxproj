@@ -16,6 +16,7 @@
 		CAAAAAAA2222222233333333 /* KeychainSecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAAAAAAA2222222233333333 /* KeychainSecretStore.swift */; };
 		CBBBBBBB2222222233333333 /* SourcesModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBBBBBBB2222222233333333 /* SourcesModel.swift */; };
 		CEEEEEEE7777777A33333333 /* PrayerReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEEEEEEE7777777A33333333 /* PrayerReminders.swift */; };
+		CEEEEEEE7777777A44444444 /* ReaderVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEEEEEEE7777777A44444444 /* ReaderVoiceSettings.swift */; };
 		CCCCCCCC2222222233333333 /* SourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCCCCCCC2222222233333333 /* SourcesView.swift */; };
 		C0E1C0DE2222222233333333 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0E1C0DE2222222233333333 /* WelcomeView.swift */; };
 		C0AB0A112222222233333333 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0AB0A112222222233333333 /* AboutView.swift */; };
@@ -35,6 +36,7 @@
 		FAAAAAAA2222222233333333 /* KeychainSecretStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainSecretStore.swift; sourceTree = "<group>"; };
 		FBBBBBBB2222222233333333 /* SourcesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesModel.swift; sourceTree = "<group>"; };
 		FEEEEEEE7777777A33333333 /* PrayerReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerReminders.swift; sourceTree = "<group>"; };
+		FEEEEEEE7777777A44444444 /* ReaderVoiceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderVoiceSettings.swift; sourceTree = "<group>"; };
 		FCCCCCCC2222222233333333 /* SourcesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesView.swift; sourceTree = "<group>"; };
 		F0E1C0DE2222222233333333 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		F0AB0A112222222233333333 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
@@ -77,6 +79,7 @@
 				FAAAAAAA2222222233333333 /* KeychainSecretStore.swift */,
 				FBBBBBBB2222222233333333 /* SourcesModel.swift */,
 				FEEEEEEE7777777A33333333 /* PrayerReminders.swift */,
+				FEEEEEEE7777777A44444444 /* ReaderVoiceSettings.swift */,
 				FCCCCCCC2222222233333333 /* SourcesView.swift */,
 				F0E1C0DE2222222233333333 /* WelcomeView.swift */,
 				F0AB0A112222222233333333 /* AboutView.swift */,
@@ -214,6 +217,7 @@
 				CAAAAAAA2222222233333333 /* KeychainSecretStore.swift in Sources */,
 				CBBBBBBB2222222233333333 /* SourcesModel.swift in Sources */,
 				CEEEEEEE7777777A33333333 /* PrayerReminders.swift in Sources */,
+				CEEEEEEE7777777A44444444 /* ReaderVoiceSettings.swift in Sources */,
 				CCCCCCCC2222222233333333 /* SourcesView.swift in Sources */,
 				C0E1C0DE2222222233333333 /* WelcomeView.swift in Sources */,
 				C0AB0A112222222233333333 /* AboutView.swift in Sources */,

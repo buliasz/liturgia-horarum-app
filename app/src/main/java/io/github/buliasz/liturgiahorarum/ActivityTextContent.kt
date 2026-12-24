@@ -83,6 +83,8 @@ class ActivityTextContent : ComponentActivity() {
     private var speechRate = 1f
     /** Language of the texts, for the text-to-speech voice. */
     private var contentLocale: Locale = Locale.forLanguageTag("pl")
+    /** Voice chosen in the settings for that language; null for the default one. */
+    private var readerVoice: String? = null
     private var speechRequestToken = 0
     private var activeWebView: WebView? = null
 
@@ -96,6 +98,7 @@ class ActivityTextContent : ComponentActivity() {
 
         SharedText.uiLanguage = getString(R.string.ui_language)
         contentLocale = Locale.forLanguageTag(intent.getStringExtra("ContentLanguage") ?: "pl")
+        readerVoice = settings.getReaderVoice(contentLocale.language)
         val title = intent.getStringExtra("OfficeTitle") ?: getString(R.string.office_text_default_title)
         val html = intent.getStringExtra("LiturgyText") ?: ""
         initializeSpeechEngine()
@@ -393,7 +396,7 @@ class ActivityTextContent : ComponentActivity() {
             val languageStatus = engine.isLanguageAvailable(contentLocale)
             voiceAvailable.value = languageStatus >= TextToSpeech.LANG_AVAILABLE
             if (voiceAvailable.value) {
-                engine.language = contentLocale
+                engine.useReaderVoice(contentLocale, readerVoice)
             }
             speechReady.value = true
         }

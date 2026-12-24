@@ -420,6 +420,7 @@ fun MainScreen(viewModel: LiturgyViewModel) {
             congregationChoices = viewModel.service.congregationChoices(),
             textSourceName = viewModel.activeSourceName ?: stringResource(R.string.sources_bundled),
             hasCommons = viewModel.service.hasCommons,
+            contentLanguage = if (viewModel.breviary1962 != null) "la" else viewModel.service.contentLanguage,
             onOpenSources = { viewModel.showingSources.value = true },
             onThemeChange = viewModel::setAppTheme,
             onFontChange = viewModel::setAppFont,

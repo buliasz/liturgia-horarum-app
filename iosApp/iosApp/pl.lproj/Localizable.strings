@@ -166,3 +166,11 @@
 "Do you publish liturgical texts? Share them in this app." = "Wydajesz teksty liturgiczne? Udostępnij je w tej aplikacji.";
 "More" = "Więcej";
 "Less" = "Mniej";
+
+/* Reader voice */
+"Reader voice" = "Głos czytający";
+"System default" = "Domyślny systemowy";
+"Listen" = "Posłuchaj";
+"enhanced" = "rozszerzony";
+"premium" = "premium";
+"Language of the texts: %@. You can download more voices in system Settings > Accessibility > Spoken Content > Voices. Siri voices are not available to other apps." = "Język tekstów: %@. Więcej głosów możesz pobrać w Ustawieniach systemowych > Dostępność > Czytana zawartość > Głosy. Głosy Siri nie są dostępne dla innych aplikacji.";

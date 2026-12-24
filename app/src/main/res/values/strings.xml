@@ -56,6 +56,13 @@
     <string name="settings_memorial_texts">Chosen first in memorials</string>
     <string name="memorial_texts_commons">Commons of the saints</string>
     <string name="memorial_texts_weekday">Weekday</string>
+    <string name="settings_section_reader">READER</string>
+    <string name="reader_voice">Reader voice</string>
+    <string name="reader_voice_default">System default</string>
+    <string name="reader_voice_number">Voice %1$d</string>
+    <string name="reader_voice_listen">Listen</string>
+    <string name="reader_voice_hint">Language of the texts: %1$s. You can download more voices in the text-to-speech settings of the system.</string>
+    <string name="reader_voice_none">The system has no offline voices to choose from for this language: %1$s. You can download them in the text-to-speech settings of the system.</string>
     <string name="settings_section_reminders">REMINDERS</string>
     <string name="reminders_title">Prayer reminders</string>
     <string name="reminders_daytime_prayer">Daytime Prayer</string>

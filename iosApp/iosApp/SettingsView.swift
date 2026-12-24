@@ -48,6 +48,13 @@ struct SettingsView: View {
                     }
                 }
                 
+                ReaderVoiceSection(
+                    settings: viewModel.settings,
+                    language: viewModel.contentLanguage,
+                    design: viewModel.fontDesign
+                )
+                .id(viewModel.contentLanguage)
+
                 RemindersSection()
 
                 Section(header: Text("Light/Dark mode")) {

@@ -67,6 +67,8 @@ fun SettingsDialog(
     textSourceName: String,
     /** The texts have Commons of the saints: only then a memorial has texts to choose from. */
     hasCommons: Boolean,
+    /** Language of the texts, for the voice of the reader. */
+    contentLanguage: String,
     onOpenSources: () -> Unit,
     onThemeChange: (Int) -> Unit,
     onFontChange: (Int) -> Unit,
@@ -206,6 +208,12 @@ fun SettingsDialog(
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+
+                // Section: Lektor
+                item {
+                    ReaderVoiceSection(settings, contentLanguage)
                     Spacer(modifier = Modifier.height(20.dp))
                 }
 
