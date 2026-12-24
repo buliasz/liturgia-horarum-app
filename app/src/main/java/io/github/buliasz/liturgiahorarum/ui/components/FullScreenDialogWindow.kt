@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 Bartlomiej Uliasz
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package io.github.buliasz.liturgiahorarum.ui.components
+
+import android.view.WindowManager
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+
+/**
+ * Call it first in a [androidx.compose.ui.window.Dialog] which looks like a whole screen. Its window starts below the
+ * status bar, so the dimming of what is behind it would show only there, as a grey bar with white icons.
+ */
+@Composable
+fun FullScreenDialogWindow() {
+    val view = LocalView.current
+    val lightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = lightTheme
+            isAppearanceLightNavigationBars = lightTheme
+        }
+    }
+}

@@ -55,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.buliasz.liturgiahorarum.R
 import io.github.buliasz.liturgiahorarum.shared.PlaceChoice
 import io.github.buliasz.liturgiahorarum.shared.SharedSettings
+import io.github.buliasz.liturgiahorarum.ui.components.FullScreenDialogWindow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +96,7 @@ fun SettingsDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        FullScreenDialogWindow()
         Scaffold(
             topBar = {
                 TopAppBar(
