@@ -56,6 +56,7 @@ import io.github.buliasz.liturgiahorarum.R
 import io.github.buliasz.liturgiahorarum.shared.PlaceChoice
 import io.github.buliasz.liturgiahorarum.shared.SharedSettings
 import io.github.buliasz.liturgiahorarum.ui.components.FullScreenDialogWindow
+import io.github.buliasz.liturgiahorarum.ui.components.fitFullScreenDialogWindow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,6 +99,7 @@ fun SettingsDialog(
     ) {
         FullScreenDialogWindow()
         Scaffold(
+            modifier = Modifier.fitFullScreenDialogWindow(),
             topBar = {
                 TopAppBar(
                     title = {

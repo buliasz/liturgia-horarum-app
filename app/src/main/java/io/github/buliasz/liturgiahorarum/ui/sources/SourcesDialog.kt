@@ -64,6 +64,7 @@ import io.github.buliasz.liturgiahorarum.R
 import io.github.buliasz.liturgiahorarum.shared.ContentSource
 import io.github.buliasz.liturgiahorarum.shared.SourceLink
 import io.github.buliasz.liturgiahorarum.ui.components.FullScreenDialogWindow
+import io.github.buliasz.liturgiahorarum.ui.components.fitFullScreenDialogWindow
 import io.github.buliasz.liturgiahorarum.ui.dialogs.SettingsSectionHeader
 
 /** "Text source" screen: added sources, the active one, updates, adding from QR code / link / zip file. */
@@ -89,6 +90,7 @@ fun SourcesDialog(controller: SourcesController, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         FullScreenDialogWindow()
         Scaffold(
+            modifier = Modifier.fitFullScreenDialogWindow(),
             topBar = {
                 TopAppBar(
                     title = {
