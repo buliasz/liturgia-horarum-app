@@ -7,8 +7,9 @@ import kotlinx.datetime.LocalDate
 
 /**
  * One of the texts the user may take for a part of an hour. The [id] is the same on every device with the same texts:
- * `common:<id of the Common>`, [WEEKDAY] or [MEMORIAL], followed by `/2`, `/3`… for the further texts of the same source.
- * [name] is the source; when it has more texts, it is the heading of the group and [title] tells the text.
+ * `common:<id of the Common>`, [WEEKDAY], [MEMORIAL] or [PROPER], followed by `/2`, `/3`… for the further texts of the same
+ * source; for a fixed text it is its key, for an invitatory psalm its name. [name] is the source; when it has more texts,
+ * it is the heading of the group and [title] tells the text. An empty [name] gives a list without headings.
  */
 internal data class TextOption(val id: String, val name: String, val texts: Map<String, String>, val title: String? = null) {
     /** Position of the text in its source, from 1. */
@@ -19,20 +20,27 @@ internal data class TextOption(val id: String, val name: String, val texts: Map<
         const val WEEKDAY = "weekday"
         /** The text given in the memorial, when it differs from the text its Common has in the season. */
         const val MEMORIAL = "memorial"
+        /** The celebration's own text, one of several it offers. */
+        const val PROPER = "proper"
     }
 }
 
-/** A part of an hour of a memorial with its [options]; [key] is the name under which the settings keep the choice. */
-internal data class TextChoice(val key: String, val element: CommonElement, val options: List<TextOption>, val selected: Int) {
+/**
+ * A part of an hour with the [options] to choose from; [key] is the name under which the settings keep the choice.
+ * [part] is [CommonElement.id] or one of the parts below; it names the part in the saved choices, so it must never change.
+ */
+internal data class TextChoice(val key: String, val part: String, val options: List<TextOption>, val selected: Int) {
     /** Class of the parts of the page that belong to the option number [index]. */
-    fun cssClass(index: Int) = "choice-${element.id}-$index"
+    fun cssClass(index: Int) = "choice-$part-$index"
 
     companion object {
         const val KEY_PREFIX = "text_choice_"
+        const val INVITATORY_PSALM = "invitatory-psalm"
+        const val MARIAN_ANTHEM = "marian-anthem"
 
         /** A choice counts for one part of one hour of one celebration on one day. */
-        fun key(date: LocalDate, hour: String, place: String?, name: String, element: CommonElement) =
-            "$KEY_PREFIX${date}_${hour}_${element.id}_${place.orEmpty()}_$name"
+        fun key(date: LocalDate, hour: String, place: String?, name: String, part: String) =
+            "$KEY_PREFIX${date}_${hour}_${part}_${place.orEmpty()}_$name"
     }
 }
 

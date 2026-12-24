@@ -259,11 +259,11 @@ class LiturgyServiceTest {
 
         assertTrue(result is LiturgyResult.Success, "Expected Success")
         val html = result.html
-        assertTrue(html.contains("<select id=\"selectHymn\""), "Should contain hymn dropdown selector")
+        assertTrue(html.contains("data-part=\"hymn\""), "Should contain hymn dropdown selector")
         assertTrue(html.contains("Pierwszy wariant hymnu"), "Should contain first hymn title")
         assertTrue(html.contains("Drugi wariant hymnu"), "Should contain second hymn title")
-        assertTrue(html.contains("id=\"hymn_0\""), "Should contain container for hymn variant 0")
-        assertTrue(html.contains("id=\"hymn_1\""), "Should contain container for hymn variant 1")
+        assertTrue(html.contains("class=\"choice-hymn-0\" style=\"display:block;\""), "Should show hymn variant 0")
+        assertTrue(html.contains("class=\"choice-hymn-1\" style=\"display:none;\""), "Should hide hymn variant 1")
     }
 
     @Test
@@ -285,11 +285,9 @@ class LiturgyServiceTest {
 
         assertTrue(result is LiturgyResult.Success, "Expected Success")
         val html = result.html
-        assertTrue(html.contains("<select id=\"selectInvitatory\""), "Should contain invitatory antiphon dropdown selector")
+        assertTrue(html.contains("data-part=\"invitatory-antiphon\""), "Should contain invitatory antiphon dropdown selector")
         assertTrue(html.contains("Chrystus zmartwychwstał"), "Should contain first antiphon title")
         assertTrue(html.contains("Uwielbiajmy Chrystusa"), "Should contain second antiphon title")
-        assertTrue(html.contains("id=\"invitatory_0\""), "Should contain container for invitatory variant 0")
-        assertTrue(html.contains("id=\"invitatory_1\""), "Should contain container for invitatory variant 1")
     }
 
     @Test

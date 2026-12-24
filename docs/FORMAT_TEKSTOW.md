@@ -16,7 +16,7 @@ places/dioceses.yaml               diecezje do wyboru w ustawieniach (id, nazwa)
 places/congregations.yaml          zgromadzenia zakonne do wyboru w ustawieniach (id, nazwa)
 places/areas.yaml                  miejsca obchodów (kraj, diecezja, miejscowość, kościół, zakon) i ich diecezje/zgromadzenia
 sources.yaml                       źródła tekstów (id, tytuł, autor, licencja, link, uwagi)
-ordinary/texts/<klucz>.md          części stałe (Ojcze nasz, Te Deum, kantyki ewangeliczne…)
+ordinary/texts/<klucz>.md          części stałe (Ojcze nasz, Te Deum, kantyki ewangeliczne, antyfony maryjne…)
 ordinary/psalms/<rola>/<nazwa>.md  psalmy stałe (invitatory: psalmy wezwania, complementary: psalmodia uzupełniająca)
 psalter/week-<n>/day-<d>.md        czterotygodniowy psałterz
 seasons/<okres-tydzień>/…md        okresy liturgiczne
@@ -78,6 +78,11 @@ rank:
 - Etykieta `text.missing` w `labels.yaml` (opcjonalna) to tekst pokazywany zamiast brakującego hymnu,
   czytania, responsorium, prośb, modlitwy lub antyfony do pieśni ewangelicznej. Bez niej brakujące
   części są pomijane.
+- Kilka wariantów hymnu lub antyfony wezwania rozdziela linia z `|`; użytkownik wybiera jeden, a wybór jest
+  pamiętany na dany dzień.
+- Antyfony maryjne po Komplecie to teksty stałe `marian-anthem.1`, `marian-anthem.2`… z tytułem (`title`) na
+  listę do wyboru. `marian-anthem-easter` (Regina caeli) zastępuje je od Niedzieli Zmartwychwstania do Zesłania
+  Ducha Świętego; bez niej lista jest taka sama przez cały rok.
 - Psałterz może podać psalmy i hymn Modlitwy w ciągu dnia (`terce`, `sext`, `none`: `hymn`,
   `psalm_1.psalm_name`…); psalmy i hymn z okresu (`seasons`) mają pierwszeństwo.
 

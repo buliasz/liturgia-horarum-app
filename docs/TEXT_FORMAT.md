@@ -16,7 +16,7 @@ places/dioceses.yaml               dioceses offered in the settings (id, name)
 places/congregations.yaml          religious congregations offered in the settings (id, name)
 places/areas.yaml                  places of celebrations (country, diocese, town, church, order) and their dioceses/congregations
 sources.yaml                       sources of the texts (id, title, author, licence, link, notes)
-ordinary/texts/<key>.md            fixed texts (Our Father, Te Deum, gospel canticles…)
+ordinary/texts/<key>.md            fixed texts (Our Father, Te Deum, gospel canticles, Marian anthems…)
 ordinary/psalms/<role>/<name>.md   fixed psalms (invitatory: invitatory psalms, complementary: complementary psalmody)
 psalter/week-<n>/day-<d>.md        four-week psalter
 seasons/<season-week>/…md          liturgical seasons
@@ -100,6 +100,11 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
 - The label `text.missing` in `labels.yaml` (optional) is the text shown in place of a missing hymn,
   reading, responsory, intercessions, prayer or antiphon of the gospel canticle. Without it the missing
   parts are left out.
+- Several variants of a hymn or of the invitatory antiphon are separated by a line with `|`; the user chooses one,
+  and the choice is kept for that day.
+- The Marian anthems after Night Prayer are the fixed texts `marian-anthem.1`, `marian-anthem.2`…, with a `title`
+  for the list to choose from. `marian-anthem-easter` (Regina caeli) is shown in their place from Easter Sunday to
+  Pentecost; without it the list stays the same all year.
 - The psalter may give the psalms and the hymn of the Daytime Prayer (`terce`, `sext`, `none`: `hymn`,
   `psalm_1.psalm_name`…); the psalms and the hymn of the season (`seasons`) take precedence.
 

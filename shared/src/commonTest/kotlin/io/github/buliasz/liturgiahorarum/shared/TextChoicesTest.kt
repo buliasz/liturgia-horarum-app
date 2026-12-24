@@ -206,9 +206,85 @@ class TextChoicesTest {
     @Test
     fun testABookHasOnlyTheChosenTexts() {
         val service = service("# morning-prayer\n").also { it.interactive = false }
-        settings.setTextChoice(TextChoice.key(ordinary, "morning-prayer", null, "FLORA", CommonElement.INTERCESSIONS), "weekday")
+        settings.setTextChoice(TextChoice.key(ordinary, "morning-prayer", null, "FLORA", CommonElement.INTERCESSIONS.id), "weekday")
         val html = service.html("MorningPrayer", ordinary)
         assertTrue("Green hymn." in html && "Day prayers." in html)
         assertFalse("Seed hymn." in html || "Day hymn." in html || "Water us." in html || "text-choice" in html || "textChoiceSelected" in html)
+    }
+
+    private fun nightPrayer(service: LiturgyService, date: LocalDate) = (service.generateNightPrayer(date) as LiturgyResult.Success).html
+
+    private val anthems = listOf("1" to "First anthem", "2" to "Second anthem", "3" to "Third anthem").associate { (number, title) ->
+        "ordinary/texts/marian-anthem.$number.md" to "---\nkey: marian-anthem.$number\ntitle: $title\n---\n\nText of the ${title.lowercase()}.\n"
+    } + (1..4).flatMap { week -> (0..6).map { day ->
+        "psalter/week-$week/night-$day.md" to "---\npsalter-week: $week\nweekday: $day\n---\n\n# night-prayer\n## hymn\nOne night hymn.\n|\nOther night hymn.\n## reading\nReading.\n"
+    } }
+    private val easterAnthem = mapOf(
+        "ordinary/texts/marian-anthem-easter.md" to "---\nkey: marian-anthem-easter\ntitle: Easter anthem\n---\n\nText for Eastertide.\n")
+
+    @Test
+    fun testTheMarianAnthemIsRememberedForTheDay() {
+        val service = service("# morning-prayer\n", more = anthems + easterAnthem)
+        val html = nightPrayer(service, ordinary)
+        val (all, first) = options(html, "marian-anthem")!!
+        assertEquals(mapOf("marian-anthem.1" to "First anthem", "marian-anthem.2" to "Second anthem", "marian-anthem.3" to "Third anthem"), all)
+        assertFalse("Text for Eastertide." in html)
+        val other = all.keys.first { it != first }
+        settings.setTextChoice(key(html, "marian-anthem"), other)
+        val again = nightPrayer(service, ordinary)
+        assertEquals(other, options(again, "marian-anthem")!!.second)
+        assertTrue("Text of the ${all.getValue(other).lowercase()}." in shown(again, "marian-anthem"))
+        assertEquals("marian-anthem.${ordinary.dayOfYear % 3 + 1}", first)
+        assertEquals("marian-anthem.${(ordinary.dayOfYear + 1) % 3 + 1}", options(nightPrayer(service, ordinary.plusDays(1)), "marian-anthem")!!.second)
+    }
+
+    @Test
+    fun testEastertideHasItsOwnMarianAnthem() {
+        val service = service("# morning-prayer\n", more = anthems + easterAnthem)
+        val html = nightPrayer(service, easter)
+        assertTrue("Text for Eastertide." in html)
+        assertNull(options(html, "marian-anthem"), "no other anthem is offered in Eastertide")
+        // Easter 2026 is on 5 April, Pentecost on 24 May.
+        val days = listOf(LocalDate(2026, 4, 4), LocalDate(2026, 4, 5), LocalDate(2026, 5, 24), LocalDate(2026, 5, 25))
+        assertEquals(listOf(false, true, true, false), days.map(::isEastertide))
+        val without = service("# morning-prayer\n", more = anthems)
+        assertEquals(3, options(nightPrayer(without, easter), "marian-anthem")!!.first.size, "a package without the anthem keeps the list")
+    }
+
+    @Test
+    fun testVariantsOfOneTextAreRemembered() {
+        val service = service("# morning-prayer\n## hymn\nProper hymn.\n|\nSecond proper hymn.\n", rank = "feast", commons = "", more = anthems)
+        val feast = flora.copy(rankKey = RankKeys.FEAST)
+        val html = service.html("MorningPrayer", ordinary, feast)
+        assertEquals(mapOf("proper" to "1. Proper hymn.", "proper/2" to "2. Second proper hymn.") to "proper", options(html, "hymn"))
+        assertFalse("<optgroup" in html)
+        settings.setTextChoice(key(html, "hymn"), "proper/2")
+        assertTrue("Second proper hymn." in shown(service.html("MorningPrayer", ordinary, feast), "hymn"))
+
+        val night = nightPrayer(service, ordinary)
+        assertEquals(listOf("weekday", "weekday/2"), options(night, "hymn")!!.first.keys.toList())
+        assertEquals(1, Regex("function textChoiceSelected").findAll(night).count())
+        settings.setTextChoice(key(night, "hymn"), "weekday/2")
+        service.interactive = false
+        val book = nightPrayer(service, ordinary)
+        assertTrue("Other night hymn." in book)
+        assertFalse("One night hymn." in book || "<select" in book || "<script" in book)
+    }
+
+    @Test
+    fun testTheInvitatoryPsalmIsRemembered() {
+        val psalms = listOf("Psalm 95", "Psalm 100").withIndex().associate { (i, name) ->
+            "ordinary/psalms/invitatory/$i.md" to "---\nrole: invitatory\nposition: ${i + 1}\nname: $name\nsummary: S\nverset: V\nverset-address: A\n---\n\n[ANT]Words of $name.\n[ANT]\n"
+        }
+        val service = service("# morning-prayer\n", more = psalms)
+        val html = service.html("Invitatory", ordinary)
+        val (all, first) = options(html, "invitatory-psalm")!!
+        assertEquals(listOf("Psalm 95", "Psalm 100"), all.keys.toList())
+        val other = all.keys.first { it != first }
+        settings.setTextChoice(key(html, "invitatory-psalm"), other)
+        val again = service.html("Invitatory", ordinary)
+        assertEquals(other, options(again, "invitatory-psalm")!!.second)
+        val visible = again.substringAfter("<div class=\"choice-invitatory-psalm-${all.keys.indexOf(other)}\" style=\"display:block;\">")
+        assertTrue("Words of $other." in visible)
     }
 }

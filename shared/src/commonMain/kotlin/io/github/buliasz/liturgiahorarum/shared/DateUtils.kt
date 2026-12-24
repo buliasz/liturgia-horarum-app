@@ -5,6 +5,9 @@ package io.github.buliasz.liturgiahorarum.shared
 
 import kotlinx.datetime.*
 
+/** Eastertide: the fifty days from Easter Sunday to Pentecost, both included. */
+internal fun isEastertide(date: LocalDate): Boolean = getEasterDate(date.year).let { date >= it && date <= it.plusDays(49) }
+
 fun getEasterDate(year: Int): LocalDate {
     val a = year % 19
     val b = year / 100
