@@ -10,6 +10,7 @@
 #   tools/fetch-bundled-package.sh --open-texts --if-changed     # the same, only when they changed (builds)
 #   tools/fetch-bundled-package.sh <package.zip>                 # a local package
 #   tools/fetch-bundled-package.sh --source <directory>          # compiled from a text repository
+#   tools/fetch-bundled-package.sh --unreleased-open-texts <directory>  # open texts newer than their latest release
 #   tools/fetch-bundled-package.sh --release <owner/repo> [tag]  # from GitHub Releases (gh CLI)
 #   tools/fetch-bundled-package.sh --remove                      # build without texts
 #   tools/fetch-bundled-package.sh --breviary-1962 [--if-changed] # the second package: Breviarium Romanum 1962
@@ -20,6 +21,11 @@
 # With --if-changed (the Gradle task bundleOpenTexts) the package is compiled again only when the files of
 # that checkout changed since the last time; a package bundled in another way is kept, and without a
 # checkout an existing package is kept too.
+#
+# --unreleased-open-texts is for a release of the app that must come before the release of its texts (they need
+# the new app). The app compares versions for equality only, so the package gets the version of the latest
+# release: another one would make the app offer that older release as an update. The commit really bundled is
+# kept in the package (PackInfo, package.source-revision).
 #
 # --breviary-1962 bundles the Breviarium Romanum 1962 as a second package (br1962.db), the same way: from a
 # checkout of breviarium-romanum-1962 next to this repository ($BREVIARY_1962) or from its latest release.
@@ -47,7 +53,7 @@ texts_fingerprint() {
   } | shasum -a 256 | cut -d' ' -f1
 }
 
-# Compiles a text repository into $TMP/package.zip.
+# Compiles a text repository into $TMP/package.zip, with the version $2 (default: from its tags).
 build_from_source() {
   [ -f "$1/manifest.yaml" ] || { echo "Not a text repository (no manifest.yaml): $1" >&2; exit 1; }
   local tool="$ROOT/tools/content-tool/build/install/content-tool/bin/content-tool"
@@ -55,8 +61,8 @@ build_from_source() {
   if [ -z "${CONTENT_TOOL_INSTALLED:-}" ] || [ ! -x "$tool" ]; then
     (cd "$ROOT" && ./gradlew -q :content-tool:installDist)
   fi
-  local version
-  version="$(git -C "$1" describe --tags --always 2>/dev/null || date +%Y.%m.%d)"
+  local version="${2:-}"
+  [ -n "$version" ] || version="$(git -C "$1" describe --tags --always 2>/dev/null || date +%Y.%m.%d)"
   "$tool" build "$1" "$TMP/package.zip" --version "${version#v}"
 }
 
@@ -141,12 +147,21 @@ case "${1:-}" in
     build_from_source "${2:?directory required}"
     ZIP="$TMP/package.zip"
     ;;
+  --unreleased-open-texts)
+    TEXTS="${2:?directory required}"
+    [ -z "$(git -C "$TEXTS" status --porcelain)" ] || { echo "Uncommitted changes in $TEXTS" >&2; exit 1; }
+    RELEASED="$(gh release view --repo "$OPEN_TEXTS_REPO" --json tagName --jq .tagName)"
+    REVISION="$(git -C "$TEXTS" describe --tags --always --long)"
+    echo "Open texts from $TEXTS: revision $REVISION, bundled under the version of the latest release, $RELEASED"
+    build_from_source "$TEXTS" "$RELEASED"
+    ZIP="$TMP/package.zip"
+    ;;
   --release)
     download_release "${2:?owner/repo required}" "${3:-}"
     ZIP="$TMP/package.zip"
     ;;
   ""|-h|--help)
-    sed -n '4,20p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,21p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
     ;;
   *)
@@ -159,6 +174,9 @@ unzip -l "$ZIP" content.db manifest.json >/dev/null 2>&1 || { echo "Not a compil
 
 mkdir -p "$TARGET"
 unzip -p "$ZIP" content.db > "$TARGET/$NAME.db"
+if [ -n "${REVISION:-}" ]; then
+  sqlite3 "$TARGET/$NAME.db" "INSERT OR REPLACE INTO PackInfo(key, value) VALUES ('package.source-revision', '$REVISION')"
+fi
 # The version token makes installed apps replace their copy when the bundled package changes.
 shasum -a 256 "$TARGET/$NAME.db" | cut -d' ' -f1 > "$TARGET/$NAME.version"
 # Only a package compiled from a checkout is refreshed by --if-changed.

@@ -20,7 +20,7 @@ descriptions are in `fastlane/metadata/android/<locale>/`; the App Store uses th
 | Name (30) | Liturgia Horarum – Open Source | Liturgia Godzin – Open Source |
 | Subtitle (30) | Liturgy of the Hours offline | Liturgia Godzin offline |
 | Keywords (100) | breviary,divine office,psalter,vespers,lauds,compline,catholic,prayer,office,latin,1962,QR | brewiarz,oficjum,psałterz,nieszpory,jutrznia,kompleta,modlitwa,katolicki,psalmy,łacina,1962,QR |
-| Promotional text (170) | Offline and open source. You can use your own text repositories (public or private, via QR code). Example repository built in; also supports the Latin breviary of 1962. | Offline i open source. Możesz użyć własnych repozytoriów tekstów (publicznych lub prywatnych, kodem QR). Wbudowane przykładowe repozytorium; też łaciński brewiarz 1962. |
+| Promotional text (170) | Offline and open source. You can use your own text repositories (public or private, via QR code). Example repository built in; also supports the Latin Breviary of 1962. | Offline i open source. Możesz użyć własnych repozytoriów tekstów (publicznych lub prywatnych, kodem QR). Wbudowane przykładowe repozytorium; też łaciński Brewiarz 1962. |
 | Description | `fastlane/metadata/android/en-US/full_description.txt` | `fastlane/metadata/android/pl-PL/full_description.txt` |
 
 Review notes (App Review): "The app shows the texts of the prayer of the hours from text packages.
@@ -35,7 +35,7 @@ is optional; a public example: liturgiahorarum://source?repo=buliasz/liturgia-ho
   is offered on iPad.
 
 Suggested screens: the day's hours, an hour of the open prayer book, the text source screen (QR code),
-Lauds of the 1962 breviary, settings.
+Lauds of the 1962 Breviary, settings.
 
 ## Google Play forms
 

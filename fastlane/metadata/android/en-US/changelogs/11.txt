@@ -1,0 +1,9 @@
+- Memorials of saints: choose the Commons or the weekday texts for each part of an hour. The app remembers the chosen texts, hymns and psalms.
+- Hymns in the list are labelled: for a pope, for a bishop...
+- Triduum and Eastertide: proper texts of Night Prayer, day names and directions.
+- Moveable celebrations on the right days.
+- Reader voice: choose it in Settings.
+- Names of celebrations and settings shown in full.
+- Full licence texts in "About".
+
+Some of this depends on the text source.

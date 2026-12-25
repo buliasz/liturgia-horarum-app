@@ -1,0 +1,9 @@
+- Wspomnienia świętych: dla każdej części godziny wybierasz teksty wspólne albo dnia powszedniego. Aplikacja pamięta wybrane teksty, hymny i psalmy.
+- Hymny na liście mają opisy: o papieżu, o biskupie...
+- Triduum i Okres Wielkanocny: własne teksty Komplety, nazwy dni i wskazówki.
+- Obchody ruchome we właściwe dni.
+- Wybór głosu lektora w Ustawieniach.
+- Pełne nazwy obchodów i wartości w Ustawieniach.
+- Pełne teksty licencji w „O aplikacji”.
+
+Część nowości zależy od wybranego źródła tekstów.

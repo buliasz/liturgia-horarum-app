@@ -10,7 +10,7 @@ Oficjalne przekłady Liturgii Godzin są chronione prawem autorskim, dlatego apl
 Przykładowe repozytorium, wbudowane:
 • Modlitewnik brewiarzowy (teksty otwarte), po angielsku — ułożony na wzór Liturgii Godzin: teksty z domeny publicznej, wolne przekłady i teksty napisane dla projektu, na licencji CC BY-SA 4.0. NIE jest to oficjalna Liturgia Godzin Kościoła i jej nie zastępuje.
 
-Obsługuje także łaciński brewiarz 1962, wbudowany:
-• Breviarium Romanum 1962 — pełny brewiarz rzymski według rubryk z 1960 roku, po łacinie: wszystkie godziny (Matutinum, Laudes, Prima, Tercja, Seksta, Nona, Nieszpory, Kompleta), cały rok, ogólny kalendarz rzymski z 1960 roku z pierwszeństwem i wspomnieniami. Teksty z domeny publicznej w transkrypcji projektu Divinum Officium.
+Obsługuje także łaciński Brewiarz 1962, wbudowany:
+• Breviarium Romanum 1962 — pełny Brewiarz Rzymski według rubryk z 1960 roku, po łacinie: wszystkie godziny (Matutinum, Laudes, Prima, Tercja, Seksta, Nona, Nieszpory, Kompleta), cały rok, ogólny kalendarz rzymski z 1960 roku z pierwszeństwem i wspomnieniami. Teksty z domeny publicznej w transkrypcji projektu Divinum Officium.
 
 Aplikacja nie zbiera żadnych danych i nie wyświetla reklam. Kod źródłowy (GPL-3.0): https://github.com/buliasz/liturgia-horarum-app

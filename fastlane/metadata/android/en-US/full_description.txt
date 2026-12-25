@@ -10,7 +10,7 @@ The official translations of the Liturgy of the Hours are protected by copyright
 Example repository, built in:
 • Breviary Prayer Book (open texts), in English — arranged like the Liturgy of the Hours: public-domain texts, free translations and texts written for the project, under the CC BY-SA 4.0 licence. It is NOT the official Liturgy of the Hours of the Church and does not replace it.
 
-Also supports the Latin breviary of 1962, built in:
+Also supports the Latin Breviary of 1962, built in:
 • Breviarium Romanum 1962 — the complete Roman Breviary according to the rubrics of 1960, in Latin: all hours (Matins, Lauds, Prime, Terce, Sext, None, Vespers, Compline), the whole year, the General Roman Calendar of 1960 with precedence and commemorations. Texts in the public domain, in the transcription of the Divinum Officium project.
 
 The app collects no data and shows no ads. Source code (GPL-3.0): https://github.com/buliasz/liturgia-horarum-app

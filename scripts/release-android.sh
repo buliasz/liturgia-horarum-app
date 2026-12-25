@@ -12,6 +12,8 @@
 # working checkout, so the bundled versions are released ones), runs the tests and builds
 #   app/build/outputs/bundle/playRelease/app-play-release.aab
 #   build/release/liturgia-horarum-<VERSION>.apk
+# UNRELEASED_OPEN_TEXTS=<checkout> bundles open texts that wait for this version of the app (see
+# tools/fetch-bundled-package.sh).
 # The upload key: ~/keys/liturgia-horarum-upload.jks, alias "upload", password in the macOS keychain
 # (item "liturgia-horarum-upload"), or the lhRelease* properties in ~/.gradle/gradle.properties;
 # see README, "Releases".
@@ -21,7 +23,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
-  sed -n '4,16p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '4,18p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
 fi
 
@@ -64,7 +66,11 @@ rm -f "$GRADLE_FILE.bak" "$PBXPROJ.bak"
 echo "==> Bundling the released text packages..."
 # Point the checkouts at nothing, so the script and the Gradle tasks use the latest GitHub releases.
 export OPEN_TEXTS=/nonexistent BREVIARY_1962=/nonexistent
-tools/fetch-bundled-package.sh --open-texts
+if [ -n "${UNRELEASED_OPEN_TEXTS:-}" ]; then
+  tools/fetch-bundled-package.sh --unreleased-open-texts "$UNRELEASED_OPEN_TEXTS"
+else
+  tools/fetch-bundled-package.sh --open-texts
+fi
 tools/fetch-bundled-package.sh --breviary-1962
 
 echo "==> Tests and release builds..."

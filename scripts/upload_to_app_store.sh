@@ -12,6 +12,8 @@ if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
     echo "  ./scripts/upload_to_app_store.sh           # Auto-bumps version (e.g. 1.0 -> 1.1) and build (e.g. 1 -> 2)"
     echo "  ./scripts/upload_to_app_store.sh 1.2       # Sets version to 1.2 and auto-bumps build number"
     echo "  ./scripts/upload_to_app_store.sh 1.2 5     # Sets version to 1.2 and build number to 5"
+    echo "UNRELEASED_OPEN_TEXTS=<checkout> bundles open texts that wait for this version of the app"
+    echo "(see tools/fetch-bundled-package.sh)."
     exit 0
 fi
 
@@ -66,7 +68,11 @@ print(f"==> Bumped iOS version: {curr_version} (Build {curr_build_str}) -> {new_
 echo "==> Bundling the released open texts and Breviarium Romanum 1962..."
 # Latest GitHub releases, never a working checkout (the bundled versions are released ones).
 export OPEN_TEXTS=/nonexistent BREVIARY_1962=/nonexistent
-./tools/fetch-bundled-package.sh --open-texts
+if [ -n "${UNRELEASED_OPEN_TEXTS:-}" ]; then
+  ./tools/fetch-bundled-package.sh --unreleased-open-texts "$UNRELEASED_OPEN_TEXTS"
+else
+  ./tools/fetch-bundled-package.sh --open-texts
+fi
 ./tools/fetch-bundled-package.sh --breviary-1962
 
 echo "==> Building shared release framework for iOS..."
