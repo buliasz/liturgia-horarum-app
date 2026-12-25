@@ -974,11 +974,18 @@ class LiturgyService(
                     (r.feast_place == null || r.feast_place == (row.feastPlace ?: ""))
             }
         }
-        for (rule in easterOffsetRulesOn(date)) {
-            fRows.addAll(queryFeastHeaderRowsByDate(officeName, rule.date!!).filter { row ->
+        // Kept by everyone here they come first, so that they are the default among celebrations of the same rank.
+        val (moveableHere, moveableElsewhere) = easterOffsetRulesOn(date).flatMap { rule ->
+            queryFeastHeaderRowsByDate(officeName, rule.date!!).filter { row ->
                 row.feastName == rule.feast_name && (rule.feast_place == null || rule.feast_place == (row.feastPlace ?: ""))
-            })
+            }
+        }.partition { row ->
+            row.feastPlace.orEmpty().split("|").any { place ->
+                filterFeast(feastInfo(0, liturgicalPeriodWeek, place, row.feastName, null, row.feastType))?.isGeneral == true
+            }
         }
+        fRows.addAll(0, moveableHere)
+        fRows.addAll(moveableElsewhere)
 
         val defaultFeastPlace = if (isLastSundayCelebration) {
             packInfo(PackInfoKeys.LAST_SUNDAY_OF_OCTOBER_FERIA_PLACE)

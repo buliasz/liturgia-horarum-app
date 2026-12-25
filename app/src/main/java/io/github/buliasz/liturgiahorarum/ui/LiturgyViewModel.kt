@@ -141,8 +141,6 @@ class LiturgyViewModel(
             office1962.value = try { breviary.office(date) } catch (_: Exception) { null }
             return
         }
-        val tomorrow = date.plusDays(1)
-
         val todayFeasts = service.getDaytimeFeasts(date)
         availableFeastsToday.value = todayFeasts
         val savedTodayId = settings.getSelectedFeastId(date)
@@ -152,16 +150,11 @@ class LiturgyViewModel(
             todayFeasts.firstOrNull()
         }
 
-        val tomorrowFeasts = service.getDaytimeFeasts(tomorrow)
         val eveningFeasts = service.getAvailableFeastsFromSuffixedTables("EveningPrayer", date)
         val eveningExtraFeasts = service.getEveningExtraFeasts(date)
         availableEveningFeasts.value = eveningFeasts
-        val savedTomorrowId = settings.getSelectedFeastId(tomorrow)
-        val selectedTomorrowFeast = tomorrowFeasts.firstOrNull { it.id == savedTomorrowId }
-        selectedEveningFeast.value = eveningFeasts.firstOrNull { it.id == savedTomorrowId }
-            ?: selectedTomorrowFeast?.let { selected -> eveningExtraFeasts.firstOrNull { it.matches(selected) } }
-            ?: selectedFeastToday.value?.let { selected -> eveningFeasts.firstOrNull { it.matches(selected) } }
-            ?: eveningFeasts.firstOrNull()
+        // The same celebration that opens with Vespers and Compline.
+        selectedEveningFeast.value = (service.resolveOfficeFeast("EveningPrayer", date) as? FeastResolution.Direct)?.feast
 
         hasEveningExtraFeasts.value = eveningExtraFeasts.isNotEmpty()
     }

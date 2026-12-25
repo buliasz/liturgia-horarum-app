@@ -275,7 +275,8 @@ the last Sunday of October is an ordinary Sunday (and not the anniversary of the
 A moveable celebration (for example Trinity Sunday, 56 days after Easter) is a file under any date that
 serves as its key, with a rule `easter-offset` for that date and name. Its first Evening Prayer, kept the
 evening before, is a second file (with only `evening-prayer` and `night-prayer`) under another key date
-and its own rule with one day less:
+and its own rule with one day less. Among celebrations of the same rank on one day the moveable one is offered first.
+A celebration kept on a Sunday of Advent, Lent or Easter (the Ascension on Sunday) also needs the rule `not-impeded`:
 
 ```yaml
 - date: "05-31"

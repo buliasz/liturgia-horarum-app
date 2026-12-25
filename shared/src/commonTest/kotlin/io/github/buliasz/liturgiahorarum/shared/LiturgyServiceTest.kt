@@ -581,6 +581,51 @@ class LiturgyServiceTest {
     }
 
     @Test
+    fun testMoveableCelebrationIsTheDefaultAmongEqualRanks() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        listOf(
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-05', '', 'Fixed', 'obligatory-memorial')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-13', '', 'Moveable', 'obligatory-memorial')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('05-09', '', 'Sunday solemnity', 'solemnity')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('05-17', '', 'Moveable Sunday', 'solemnity')",
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('06-13', 'Moveable', 'easter-offset', '69')",
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('05-17', 'Moveable Sunday', 'easter-offset', '42')",
+            "INSERT INTO FeastRule (feast_name, rule) VALUES ('Moveable Sunday', 'not-impeded')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+
+        // Easter 2027 is 28 March. Both memorials stay on the list.
+        assertEquals(listOf("Moveable", "Fixed"), service.getDaytimeFeasts(LocalDate(2027, 6, 5)).map { it.feastName })
+        // A Sunday of Easter impedes solemnities without the rule `not-impeded`.
+        assertEquals(listOf<String?>("Moveable Sunday"), service.getDaytimeFeasts(LocalDate(2027, 5, 9)).map { it.feastName })
+    }
+
+    @Test
+    fun testFirstVespersOfMoveableSolemnityAreTheDefault() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        listOf(
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('05-26', '', 'Memorial', 'obligatory-memorial')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('05-26', '', 'Memorial', 'obligatory-memorial')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-03', '', 'Solemnity', 'solemnity')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-04', '', 'Solemnity', 'solemnity')",
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('06-03', 'Solemnity', 'easter-offset', '59')",
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('06-04', 'Solemnity', 'easter-offset', '60')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+        val vespers = { date: LocalDate -> (service.resolveOfficeFeast("EveningPrayer", date) as FeastResolution.Direct).feast?.feastName }
+
+        // Easter 2027 is 28 March, Easter 2028 is 16 April.
+        assertEquals("Solemnity", vespers(LocalDate(2027, 5, 26)))
+        assertEquals("Memorial", vespers(LocalDate(2028, 5, 26)))
+    }
+
+    @Test
     fun testMemorialInLentIsOnlyCommemorated() {
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())

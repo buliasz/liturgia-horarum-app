@@ -228,7 +228,6 @@ class LiturgyViewModel: ObservableObject {
             office1962 = breviary.office(date: date)
             return
         }
-        let tomorrow = date.plusDays(days: 1)
         
         let todayFeasts = service.getDaytimeFeasts(date: date)
         self.availableFeastsToday = todayFeasts
@@ -239,16 +238,11 @@ class LiturgyViewModel: ObservableObject {
             self.selectedFeastToday = todayFeasts.first
         }
         
-        let tomorrowFeasts = service.getDaytimeFeasts(date: tomorrow)
         let eveningFeasts = service.getAvailableFeastsFromSuffixedTables(officeName: "EveningPrayer", date: date)
         let eveningExtraFeasts = service.getEveningExtraFeasts(date: date)
         self.availableEveningFeasts = eveningFeasts
-        let savedTomorrowId = settings.getSelectedFeastId(date: tomorrow)
-        let selectedTomorrowFeast = tomorrowFeasts.first(where: { $0.id == savedTomorrowId })
-        self.selectedEveningFeast = eveningFeasts.first(where: { $0.id == savedTomorrowId })
-            ?? selectedTomorrowFeast.flatMap { selected in eveningExtraFeasts.first(where: { $0.matches(other: selected) }) }
-            ?? self.selectedFeastToday.flatMap { selected in eveningFeasts.first(where: { $0.matches(other: selected) }) }
-            ?? eveningFeasts.first
+        // The same celebration that opens with Vespers and Compline.
+        self.selectedEveningFeast = (service.resolveOfficeFeast(officeName: "EveningPrayer", date: date) as? FeastResolution.Direct)?.feast
 
         self.hasEveningExtraFeasts = !eveningExtraFeasts.isEmpty
     }
