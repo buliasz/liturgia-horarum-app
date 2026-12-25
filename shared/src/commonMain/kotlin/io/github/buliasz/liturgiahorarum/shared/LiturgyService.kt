@@ -181,13 +181,28 @@ class LiturgyService(
     ) = FeastInfo(pos, periodKey, place, name, suffix, rankKey, isGeneral, periodLabel, rankKey?.let { label(it) })
 
     /**
-     * The name of the season [periodKey] over the hour [officeName] of [date]. The evening of Holy Saturday has its texts
-     * under the season of Easter Sunday, but it is not Easter Sunday yet: Evening Prayer has the label `holy-saturday` and
-     * Night Prayer `easter-vigil`, or both the name of the Triduum in a package without these labels.
+     * The name of the season [periodKey] over the hour [officeName] of [date]. The days of the Triduum have the optional labels
+     * `holy-thursday` (until None), `holy-thursday-evening` (Evening Prayer and Night Prayer), `good-friday`, `holy-saturday`
+     * and `easter-vigil` (Night Prayer of Holy Saturday). Without them the name of the season stays; only the evening of Holy
+     * Saturday, whose texts are under the season of Easter Sunday, has the name of the Triduum.
      */
     private fun periodLabel(periodKey: String, officeName: String, date: LocalDate): String {
-        if (periodKey != SeasonKeys.EASTER_DAY || date == getEasterDate(date.year)) return label(periodKey)
-        return labels[if (officeName == "NightPrayer") "easter-vigil" else "holy-saturday"] ?: label(SeasonKeys.PASCHAL_TRIDUUM)
+        val day = triduumDayKey(date) ?: return label(periodKey)
+        val key = when {
+            day == "holy-thursday" && (officeName == "EveningPrayer" || officeName == "NightPrayer") -> "holy-thursday-evening"
+            day == "holy-saturday" && officeName == "NightPrayer" -> "easter-vigil"
+            else -> day
+        }
+        return labels[key] ?: label(if (periodKey == SeasonKeys.EASTER_DAY) SeasonKeys.PASCHAL_TRIDUUM else periodKey)
+    }
+
+    /**
+     * The rubric on who prays the [hour] (`evening-prayer`, `night-prayer`) of a day of the Triduum: the optional label
+     * `rubric.<hour>-<day>`, for example `rubric.evening-prayer-good-friday`.
+     */
+    private fun appendTriduumRubric(sb: StringBuilder, hour: String, date: LocalDate) {
+        val rubric = triduumDayKey(date)?.let { labels["rubric.$hour-$it"] } ?: return
+        sb.append("<div><span class=\"red\">$rubric</span><br/><br/></div>\n")
     }
 
     private data class MatchResult(val score: Int, val isGeneral: Boolean)
@@ -635,6 +650,7 @@ class LiturgyService(
         combinedText.append("<div>$formattedDate</div>")
         combinedText.append("<div>${activeFeast?.getHtmlDescription() ?: periodLabel(liturgicalPeriodWeek, "EveningPrayer", date)}</div>")
         combinedText.append("<h2>${label("office.evening-prayer")}</h2>")
+        appendTriduumRubric(combinedText, "evening-prayer", date)
 
         appendOGodCome(combinedText, date, isEvening = true)
         
@@ -732,6 +748,7 @@ class LiturgyService(
         combinedText.append("<div>$formattedDate</div>")
         combinedText.append("<div>${activeFeast?.getHtmlDescription() ?: periodLabel(liturgicalPeriodWeek, "NightPrayer", date)}</div>")
         combinedText.append("<h2>${label("office.night-prayer")}</h2>")
+        appendTriduumRubric(combinedText, "night-prayer", date)
 
         appendOGodCome(combinedText, date, isEvening = true)
         

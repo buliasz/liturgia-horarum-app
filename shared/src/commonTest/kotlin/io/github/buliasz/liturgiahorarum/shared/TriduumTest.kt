@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The opening and the heading of the hours before Easter. All texts are invented. */
+/** The opening, the heading and the rubrics of the hours before Easter. All texts are invented. */
 class TriduumTest {
 
     private val hours = listOf("office-of-readings", "morning-prayer", "terce", "sext", "none", "evening-prayer", "night-prayer")
@@ -80,21 +80,68 @@ class TriduumTest {
         }
     }
 
+    private val dayNames = "holy-thursday: Holy Thursday\nholy-thursday-evening: Supper of the Lord\ngood-friday: Good Friday\n" +
+        "holy-saturday: Holy Saturday\neaster-vigil: Easter Vigil\n"
+
+    /** The headings of the hours of [date], from the Office of Readings to Night Prayer. */
+    private fun LiturgyService.headings(date: LocalDate) = offices.map { office ->
+        val heading = (resolveOfficeFeast(office, date) as FeastResolution.Direct).feast!!.liturgicalPeriodWeek
+        assertTrue("<div>$heading</div>" in html(office, date), "$office of $date")
+        heading
+    }
+
+    private val easters = listOf(LocalDate(2026, 4, 5), LocalDate(2027, 3, 28), LocalDate(2038, 4, 25))
+
     @Test
-    fun testTheEveningOfHolySaturdayIsNotEasterSundayYet() {
-        fun headings(service: LiturgyService, date: LocalDate) = offices.map { office ->
-            val feast = (service.resolveOfficeFeast(office, date) as FeastResolution.Direct).feast!!
-            val heading = feast.liturgicalPeriodWeek
-            assertTrue("<div>$heading</div>" in service.html(office, date), "$office of $date")
-            heading
+    fun testEveryHourOfTheTriduumHasTheNameOfItsDay() {
+        val service = service(names + "holy-week: Holy Week\neaster-octave: Octave\n" + dayNames)
+        for (easter in easters) {
+            assertEquals(List(7) { "Holy Week" }, service.headings(easter.minusDays(4)))
+            assertEquals(List(5) { "Holy Thursday" } + List(2) { "Supper of the Lord" }, service.headings(easter.minusDays(3)))
+            assertEquals(List(7) { "Good Friday" }, service.headings(easter.minusDays(2)))
+            assertEquals(List(6) { "Holy Saturday" } + "Easter Vigil", service.headings(easter.minusDays(1)))
+            assertEquals(List(7) { "Easter Sunday" }, service.headings(easter))
+            assertEquals(List(7) { "Octave" }, service.headings(easter.plusDays(1)))
+
+            // The main screen shows the name of the morning, with nothing more to choose in the evening.
+            val mainScreen = listOf("Holy Week", "Holy Thursday", "Good Friday", "Holy Saturday", "Easter Sunday")
+            assertEquals(mainScreen, (4 downTo 0).map { service.getDaytimeFeasts(easter.minusDays(it)).single().liturgicalPeriodWeek })
+            for (day in 1..3) assertEquals(emptyList(), service.getEveningExtraFeasts(easter.minusDays(day)))
         }
-        val complete = service(names + "holy-saturday: Holy Saturday\neaster-vigil: Easter Vigil\n")
+    }
+
+    @Test
+    fun testWithoutTheNamesOfTheDaysTheNameOfTheSeasonStays() {
+        val service = service(names + "holy-week: Holy Week\n")
+        for (easter in easters) {
+            assertEquals(List(5) { "Holy Week" } + List(2) { "Three days" }, service.headings(easter.minusDays(3)))
+            assertEquals(List(7) { "Three days" }, service.headings(easter.minusDays(2)))
+            assertEquals(List(7) { "Three days" }, service.headings(easter.minusDays(1)))
+            assertEquals(List(7) { "Easter Sunday" }, service.headings(easter))
+        }
+    }
+
+    @Test
+    fun testRubricsOfTheEveningsOfTheTriduum() {
+        val rubrics = mapOf(
+            (3 to "EveningPrayer") to "rubric.evening-prayer-holy-thursday",
+            (2 to "EveningPrayer") to "rubric.evening-prayer-good-friday",
+            (1 to "EveningPrayer") to "rubric.evening-prayer-holy-saturday",
+            (1 to "NightPrayer") to "rubric.night-prayer-holy-saturday",
+        )
+        val with = service(names + rubrics.values.joinToString("") { "$it: Who prays, $it\n" })
         val without = service()
-        for (easter in listOf(LocalDate(2026, 4, 5), LocalDate(2027, 3, 28))) {
-            assertEquals(List(7) { "Three days" }, headings(complete, easter.minusDays(2)))
-            assertEquals(List(5) { "Three days" } + "Holy Saturday" + "Easter Vigil", headings(complete, easter.minusDays(1)))
-            assertEquals(List(7) { "Three days" }, headings(without, easter.minusDays(1)))
-            for (service in listOf(complete, without)) assertEquals(List(7) { "Easter Sunday" }, headings(service, easter))
+        for (easter in easters) for (day in 5 downTo -1) for (office in offices) {
+            val date = easter.minusDays(day)
+            val html = with.html(office, date)
+            val plain = without.html(office, date)
+            val rubric = rubrics[day to office]?.let { "<div><span class=\"red\">Who prays, $it</span><br/><br/></div>\n" }
+            if (rubric == null) {
+                assertEquals(plain, html, "$office of $date")
+            } else {
+                assertTrue("</h2>$rubric" in html, "$office of $date")
+                assertEquals(plain, html.replace(rubric, ""), "$office of $date")
+            }
         }
     }
 }

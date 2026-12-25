@@ -83,8 +83,14 @@ rank:
 - Etykieta `text.missing` w `labels.yaml` (opcjonalna) to tekst pokazywany zamiast brakującego hymnu,
   czytania, responsorium, prośb, modlitwy lub antyfony do pieśni ewangelicznej. Bez niej brakujące
   części są pomijane.
-- Etykiety `holy-saturday` i `easter-vigil` (opcjonalne) to nagłówki Nieszporów i Komplety Wielkiej Soboty, których teksty są
-  pod `easter-day`. Bez nich te godziny mają etykietę `paschal-triduum`.
+- Etykiety `holy-thursday` (do Modlitwy popołudniowej), `holy-thursday-evening` (Nieszpory i Kompleta), `good-friday`,
+  `holy-saturday` i `easter-vigil` (Kompleta Wielkiej Soboty) to nagłówki godzin tych dni, wszystkie opcjonalne. Godzina bez
+  swojej etykiety ma etykietę okresu: `holy-week` do Modlitwy popołudniowej Wielkiego Czwartku, potem `paschal-triduum` (także
+  wieczorem w Wielką Sobotę, choć teksty są pod `easter-day`).
+- Etykiety `rubric.evening-prayer-holy-thursday`, `rubric.evening-prayer-good-friday`, `rubric.evening-prayer-holy-saturday`
+  i `rubric.night-prayer-holy-saturday` (opcjonalne) to wskazówki, kto odmawia daną godzinę, pokazywane na czerwono pod jej tytułem.
+  Nazwa to `rubric.<godzina>-<dzień>` dla godzin `evening-prayer` i `night-prayer` tych trzech dni, więc działają też
+  `rubric.night-prayer-holy-thursday` i `rubric.night-prayer-good-friday`. Bez etykiety nic się nie pokazuje.
 - Kilka wariantów hymnu lub antyfony wezwania rozdziela linia z `|`; użytkownik wybiera jeden, a wybór jest
   pamiętany na dany dzień.
 - Antyfony maryjne po Komplecie to teksty stałe `marian-anthem.1`, `marian-anthem.2`… z tytułem (`title`) na
