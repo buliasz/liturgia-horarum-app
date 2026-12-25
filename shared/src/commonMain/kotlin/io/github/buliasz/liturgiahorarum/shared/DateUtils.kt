@@ -8,6 +8,9 @@ import kotlinx.datetime.*
 /** Eastertide: the fifty days from Easter Sunday to Pentecost, both included. */
 internal fun isEastertide(date: LocalDate): Boolean = getEasterDate(date.year).let { date >= it && date <= it.plusDays(49) }
 
+/** From Easter Sunday to the Second Sunday of Easter. */
+internal fun isEasterOctave(date: LocalDate): Boolean = getEasterDate(date.year).let { date >= it && date <= it.plusDays(7) }
+
 fun getEasterDate(year: Int): LocalDate {
     val a = year % 19
     val b = year / 100

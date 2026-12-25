@@ -88,6 +88,10 @@ rank:
 - Antyfony maryjne po Komplecie to teksty stałe `marian-anthem.1`, `marian-anthem.2`… z tytułem (`title`) na
   listę do wyboru. `marian-anthem-easter` (Regina caeli) zastępuje je od Niedzieli Zmartwychwstania do Zesłania
   Ducha Świętego; bez niej lista jest taka sama przez cały rok.
+- Responsorium krótkie i Pieśń Symeona (z nagłówkiem i antyfoną) w Komplecie to teksty stałe `compline-responsory`
+  i `canticle-of-simeon`. Nieobowiązkowe `compline-responsory-easter` i `canticle-of-simeon-easter` zastępują je od
+  Niedzieli Zmartwychwstania do Zesłania Ducha Świętego, a `compline-responsory-easter-octave` od Niedzieli
+  Zmartwychwstania do II Niedzieli Wielkanocnej; zamiast formy, której pakiet nie ma, brana jest następna, ogólniejsza.
 - Psałterz może podać psalmy i hymn Modlitwy w ciągu dnia (`terce`, `sext`, `none`: `hymn`,
   `psalm_1.psalm_name`…); psalmy i hymn z okresu (`seasons`) mają pierwszeństwo.
 

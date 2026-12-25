@@ -95,6 +95,15 @@ class LiturgyService(
     /** Fixed (ordinary) text of the package, e.g. "our-father"; empty when missing. */
     fun fixedText(key: String): String = fixedTexts[key]?.text ?: ""
 
+    /**
+     * The fixed text [key] in the form of [date]: `<key>-easter-octave` in the octave of Easter and `<key>-easter`
+     * in Eastertide; the ordinary text at other times and in a package without these forms.
+     */
+    private fun seasonalFixedText(key: String, date: LocalDate): String {
+        val forms = listOfNotNull("$key-easter-octave".takeIf { isEasterOctave(date) }, "$key-easter".takeIf { isEastertide(date) }, key)
+        return forms.firstNotNullOfOrNull { fixedTexts[it]?.text }.orEmpty()
+    }
+
     private val teDeumVersions: List<FixedText> by lazy {
         fixedTexts.values.filter { it.key.startsWith("te-deum.") }.sortedBy { it.key.substringAfter('.').toInt() }
     }
@@ -736,9 +745,9 @@ class LiturgyService(
         combinedText.append("<div class=\"aka\">${contentOf({ it.reading }, { it.reading }, { it.reading }) ?: missingText}<br/><br/></div>\n")
 
         combinedText.append("<div><span class=\"red\">${label("rubric.short-responsory")}</span><br/><br/></div>\n")
-        combinedText.append("<div>${fixedText("compline-responsory")}<br/><br/></div>\n")
+        combinedText.append("<div>${seasonalFixedText("compline-responsory", date)}<br/><br/></div>\n")
 
-        combinedText.append(fixedText("canticle-of-simeon"))
+        combinedText.append(seasonalFixedText("canticle-of-simeon", date))
 
         val solemnityPrayer = if (isSolemnity && date.dayOfWeek != DayOfWeek.SUNDAY && !(isEveOfSolemnity && date.dayOfWeek == DayOfWeek.SATURDAY)) fixedText("compline-solemnity-prayer") else null
         val prayerText = feast?.prayer?.takeIf { it.isNotBlank() } ?: solemnityPrayer ?: contentOf({ it.prayer }, { it.prayer }, { it.prayer })

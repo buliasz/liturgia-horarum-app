@@ -252,6 +252,35 @@ class TextChoicesTest {
     }
 
     @Test
+    fun testEastertideHasItsOwnFixedTextsOfNightPrayer() {
+        fun fixed(vararg texts: Pair<String, String>) = texts.associate { (key, text) -> "ordinary/texts/$key.md" to "---\nkey: $key\n---\n\n$text\n" }
+        // Days without a week of the psalter: Holy Saturday, Easter Sunday and Pentecost.
+        val days = listOf("easter-day" to 6, "easter-day" to 0, "pentecost" to 0).associate { (season, day) ->
+            "seasons/$season/day-$day.md" to "---\nseason-week: $season\npsalter-week: \"\"\nweekday: $day\n---\n\n# night-prayer\n## reading\nReading.\n"
+        }
+        val ordinaryTexts = anthems + days + fixed("compline-responsory" to "Usual responsory.", "canticle-of-simeon" to "Usual canticle.")
+        val easterTexts = fixed("compline-responsory-easter" to "Easter responsory.", "canticle-of-simeon-easter" to "Easter canticle.")
+        val octaveText = fixed("compline-responsory-easter-octave" to "Octave responsory.")
+        val all = listOf("Usual responsory.", "Easter responsory.", "Octave responsory.", "Usual canticle.", "Easter canticle.")
+        fun shownOn(service: LiturgyService, vararg days: LocalDate) = days.map { day -> nightPrayer(service, day).let { html -> all.filter { it in html } } }
+
+        // Easter 2026 is on 5 April, its octave ends on 12 April, Pentecost is on 24 May.
+        val usual = listOf("Usual responsory.", "Usual canticle.")
+        val easter = listOf("Easter responsory.", "Easter canticle.")
+        val octave = listOf("Octave responsory.", "Easter canticle.")
+        val complete = service("# morning-prayer\n", more = ordinaryTexts + easterTexts + octaveText)
+        assertEquals(
+            listOf(usual, octave, octave, octave, easter, easter, usual),
+            shownOn(complete, LocalDate(2026, 4, 4), LocalDate(2026, 4, 5), LocalDate(2026, 4, 8), LocalDate(2026, 4, 12),
+                LocalDate(2026, 4, 13), LocalDate(2026, 5, 24), LocalDate(2026, 5, 25)),
+        )
+        val withoutOctave = service("# morning-prayer\n", more = ordinaryTexts + easterTexts)
+        assertEquals(listOf(easter), shownOn(withoutOctave, LocalDate(2026, 4, 8)))
+        val withoutEaster = service("# morning-prayer\n", more = ordinaryTexts)
+        assertEquals(listOf(usual, usual), shownOn(withoutEaster, LocalDate(2026, 4, 8), LocalDate(2026, 5, 24)))
+    }
+
+    @Test
     fun testVariantsOfOneTextAreRemembered() {
         val service = service("# morning-prayer\n## hymn\nProper hymn.\n|\nSecond proper hymn.\n", rank = "feast", commons = "", more = anthems)
         val feast = flora.copy(rankKey = RankKeys.FEAST)
