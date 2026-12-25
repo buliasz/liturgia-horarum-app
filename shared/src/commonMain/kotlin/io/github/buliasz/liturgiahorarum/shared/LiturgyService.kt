@@ -96,11 +96,17 @@ class LiturgyService(
     fun fixedText(key: String): String = fixedTexts[key]?.text ?: ""
 
     /**
-     * The fixed text [key] in the form of [date]: `<key>-easter-octave` in the octave of Easter and `<key>-easter`
-     * in Eastertide; the ordinary text at other times and in a package without these forms.
+     * The fixed text [key] in the form of [date]: `<key>-holy-thursday`, `<key>-good-friday` and `<key>-holy-saturday`
+     * on these days, `<key>-easter-octave` in the octave of Easter and `<key>-easter` in Eastertide; the ordinary text
+     * at other times and in a package without these forms.
      */
     private fun seasonalFixedText(key: String, date: LocalDate): String {
-        val forms = listOfNotNull("$key-easter-octave".takeIf { isEasterOctave(date) }, "$key-easter".takeIf { isEastertide(date) }, key)
+        val forms = listOfNotNull(
+            triduumDayKey(date)?.let { "$key-$it" },
+            "$key-easter-octave".takeIf { isEasterOctave(date) },
+            "$key-easter".takeIf { isEastertide(date) },
+            key,
+        )
         return forms.firstNotNullOfOrNull { fixedTexts[it]?.text }.orEmpty()
     }
 

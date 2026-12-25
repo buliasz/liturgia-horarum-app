@@ -11,6 +11,14 @@ internal fun isEastertide(date: LocalDate): Boolean = getEasterDate(date.year).l
 /** From Easter Sunday to the Second Sunday of Easter. */
 internal fun isEasterOctave(date: LocalDate): Boolean = getEasterDate(date.year).let { date >= it && date <= it.plusDays(7) }
 
+/** The ending of the fixed texts proper to Holy Thursday, Good Friday and Holy Saturday; null on other days. */
+internal fun triduumDayKey(date: LocalDate): String? = when (date) {
+    getEasterDate(date.year).plusDays(-3) -> "holy-thursday"
+    getEasterDate(date.year).plusDays(-2) -> "good-friday"
+    getEasterDate(date.year).plusDays(-1) -> "holy-saturday"
+    else -> null
+}
+
 fun getEasterDate(year: Int): LocalDate {
     val a = year % 19
     val b = year / 100

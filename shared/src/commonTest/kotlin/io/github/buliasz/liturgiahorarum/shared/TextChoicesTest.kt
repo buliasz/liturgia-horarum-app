@@ -281,6 +281,36 @@ class TextChoicesTest {
     }
 
     @Test
+    fun testTheDaysBeforeEasterHaveTheirOwnResponsoryOfNightPrayer() {
+        fun responsory(ending: String, text: String) =
+            "ordinary/texts/compline-responsory$ending.md" to "---\nkey: compline-responsory$ending\n---\n\n$text responsory.\n"
+        val days = (listOf(4, 5, 6).map { "paschal-triduum" to it } + listOf(6, 0).map { "easter-day" to it }).associate { (season, day) ->
+            "seasons/$season/day-$day.md" to "---\nseason-week: $season\npsalter-week: \"\"\nweekday: $day\n---\n\n# night-prayer\n## reading\nReading.\n"
+        }
+        val canticle = "ordinary/texts/canticle-of-simeon.md" to "---\nkey: canticle-of-simeon\n---\n\nUsual canticle.\n"
+        val ordinaryTexts = anthems + days + canticle + responsory("", "Usual")
+        val thursday = responsory("-holy-thursday", "Thursday")
+        val friday = responsory("-good-friday", "Friday")
+        val saturday = responsory("-holy-saturday", "Saturday")
+        val names = listOf("Usual", "Thursday", "Friday", "Saturday", "Easter")
+        fun shownOn(service: LiturgyService, first: LocalDate) = (0..4).map { day ->
+            val html = nightPrayer(service, first.plusDays(day))
+            assertTrue("Usual canticle." in html, "the canticle has no form of its own on these days")
+            names.single { "$it responsory." in html }
+        }
+
+        val complete = service("# morning-prayer\n", more = ordinaryTexts + thursday + friday + saturday + responsory("-easter", "Easter"))
+        // From Wednesday to Easter Sunday: 5 April 2026 and 28 March 2027.
+        listOf(LocalDate(2026, 4, 1), LocalDate(2027, 3, 24)).forEach { wednesday ->
+            assertEquals(listOf("Usual", "Thursday", "Friday", "Saturday", "Easter"), shownOn(complete, wednesday))
+        }
+        val onlyFriday = service("# morning-prayer\n", more = ordinaryTexts + friday)
+        assertEquals(listOf("Usual", "Usual", "Friday", "Usual", "Usual"), shownOn(onlyFriday, LocalDate(2027, 3, 24)))
+        val without = service("# morning-prayer\n", more = ordinaryTexts)
+        assertEquals(List(5) { "Usual" }, shownOn(without, LocalDate(2027, 3, 24)))
+    }
+
+    @Test
     fun testVariantsOfOneTextAreRemembered() {
         val service = service("# morning-prayer\n## hymn\nProper hymn.\n|\nSecond proper hymn.\n", rank = "feast", commons = "", more = anthems)
         val feast = flora.copy(rankKey = RankKeys.FEAST)

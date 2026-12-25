@@ -92,6 +92,8 @@ rank:
   i `canticle-of-simeon`. Nieobowiązkowe `compline-responsory-easter` i `canticle-of-simeon-easter` zastępują je od
   Niedzieli Zmartwychwstania do Zesłania Ducha Świętego, a `compline-responsory-easter-octave` od Niedzieli
   Zmartwychwstania do II Niedzieli Wielkanocnej; zamiast formy, której pakiet nie ma, brana jest następna, ogólniejsza.
+  Tak samo `compline-responsory-holy-thursday`, `compline-responsory-good-friday` i `compline-responsory-holy-saturday`
+  to formy Wielkiego Czwartku, Wielkiego Piątku i Wielkiej Soboty; bez nich zostaje zwykła.
 - Psałterz może podać psalmy i hymn Modlitwy w ciągu dnia (`terce`, `sext`, `none`: `hymn`,
   `psalm_1.psalm_name`…); psalmy i hymn z okresu (`seasons`) mają pierwszeństwo.
 

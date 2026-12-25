@@ -115,7 +115,8 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
   `compline-responsory` and `canticle-of-simeon`. The optional `compline-responsory-easter` and
   `canticle-of-simeon-easter` take their place from Easter Sunday to Pentecost, and `compline-responsory-easter-octave`
   from Easter Sunday to the Second Sunday of Easter; a form the package does not have is replaced by the next more
-  general one.
+  general one. In the same way `compline-responsory-holy-thursday`, `compline-responsory-good-friday` and
+  `compline-responsory-holy-saturday` are the forms of these three days; without them the ordinary one stays.
 - The psalter may give the psalms and the hymn of the Daytime Prayer (`terce`, `sext`, `none`: `hymn`,
   `psalm_1.psalm_name`…); the psalms and the hymn of the season (`seasons`) take precedence.
 
