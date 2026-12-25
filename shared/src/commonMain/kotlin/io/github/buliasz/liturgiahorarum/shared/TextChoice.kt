@@ -9,11 +9,16 @@ import kotlinx.datetime.LocalDate
  * One of the texts the user may take for a part of an hour. The [id] is the same on every device with the same texts:
  * `common:<id of the Common>`, [WEEKDAY], [MEMORIAL] or [PROPER], followed by `/2`, `/3`… for the further texts of the same
  * source; for a fixed text it is its key, for an invitatory psalm its name. [name] is the source; when it has more texts,
- * it is the heading of the group and [title] tells the text. An empty [name] gives a list without headings.
+ * it is the heading of the group and [title] tells the text. An empty [name] gives a list without headings. [note] says for
+ * which saints the text is.
  */
-internal data class TextOption(val id: String, val name: String, val texts: Map<String, String>, val title: String? = null) {
+internal data class TextOption(
+    val id: String, val name: String, val texts: Map<String, String>, val title: String? = null, val note: String? = null,
+) {
     /** Position of the text in its source, from 1. */
     val number: Int get() = id.substringAfter('/', "1").toInt()
+    /** The id without the position: the same for all texts of one source. */
+    val source: String get() = id.substringBefore('/')
 
     companion object {
         const val COMMON_PREFIX = "common:"

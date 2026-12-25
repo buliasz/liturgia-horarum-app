@@ -10,6 +10,7 @@ import io.github.buliasz.liturgiahorarum.shared.COMMON_REFERENCES_SCHEMA_VERSION
 import io.github.buliasz.liturgiahorarum.shared.COMMON_SEASON_EASTER
 import io.github.buliasz.liturgiahorarum.shared.CommonReference
 import io.github.buliasz.liturgiahorarum.shared.CommonTexts
+import io.github.buliasz.liturgiahorarum.shared.SAINT_LABEL_PREFIX
 import io.github.buliasz.liturgiahorarum.shared.FeastRules
 import io.github.buliasz.liturgiahorarum.shared.PackInfoKeys
 import io.github.buliasz.liturgiahorarum.shared.RankKeys
@@ -69,6 +70,10 @@ import com.charleskorn.kaml.YamlTaggedNode
  * forms they need: `name-forms:` with `genitive`, … (the name, put in place of `[NAME:genitive]` in their texts) and
  * `title-genitive`, … ("saint" or "blessed", in place of `[TITLE:genitive]`).
  *
+ * A version of the main field of a part may begin with the line `@for <kind>[, <kind>…]`: it is meant for these kinds of saints
+ * (CommonVersion). A celebration names the kinds it is about: `saint: [bishop, martyr]` (FeastSaint). The app then offers only the
+ * versions for them, and all when no version is. A kind is an id with a name in labels.yaml: `saint.<kind>`.
+ *
  * A text of a celebration may be a reference to one of its Commons: `@common <id> <number>` stands for that variant of
  * the same field of the same hour there, with the saint's name (each variant of the text may be a reference). In
  * Eastertide it is the text of Eastertide; where the Common has none then, a memorial takes the whole part of the hour
@@ -121,6 +126,9 @@ object ContentCompiler {
 
     const val PSALM_REFERENCE = "@psalm "
 
+    /** Begins the line before a version of a text of a Common that names the kinds of saints it is for. */
+    internal const val VERSION_FOR = "@for"
+
     internal const val COMMONS_DIRECTORY = "commons"
 
     /** Grammatical forms of a saint's name, as in the `[NAME:<form>]` and `[TITLE:<form>]` placeholders. */
@@ -158,6 +166,8 @@ object ContentCompiler {
         private val commonIds = mutableSetOf<String>()
         /** (common, season, hour, column) → the variants of the text. */
         private val commonVariants = mutableMapOf<List<String>, List<String>>()
+        /** The kinds of saints named in labels.yaml. */
+        private val saintKinds = mutableSetOf<String>()
         private var schemaVersion: Int? = null
         /** (date, name) of the rules `easter-offset` → days after Easter Sunday. */
         private val easterOffsets = mutableMapOf<Pair<String?, String?>, Int?>()
@@ -178,6 +188,7 @@ object ContentCompiler {
                     val text = scalar("labels.yaml", value)
                     if (text == null) problem("labels.yaml", value, "label '${key.content}' has no text")
                     else insert("Label", listOf("key" to key.content, "text" to text))
+                    if (key.content.startsWith(SAINT_LABEL_PREFIX)) saintKinds += key.content.removePrefix(SAINT_LABEL_PREFIX)
                 }
             }
 
@@ -470,6 +481,7 @@ object ContentCompiler {
             val order: Long?,
             val commons: List<String> = emptyList(),
             val nameForms: List<Pair<String, String>> = emptyList(),
+            val saints: List<String> = emptyList(),
         )
 
         /** The front matter value of [key] as a number; reports anything else. */
@@ -486,7 +498,7 @@ object ContentCompiler {
         fun prepareOffices(path: String, kind: OfficeKind): OfficeFile? {
             val doc = document(path) ?: return null
             val meta = frontMatter(doc)
-            val allowed = kind.keys.map { it.first } + (if (kind.ordered) listOf("order", "commons", "name-forms") else emptyList()) + "source"
+            val allowed = kind.keys.map { it.first } + (if (kind.ordered) listOf("order", "commons", "name-forms", "saint") else emptyList()) + "source"
             checkKeys(path, meta, allowed, doc.frontMatterLine - 1)
             checkSource(doc, meta)
             val order = if (kind.ordered) number(doc, meta, "order") else null
@@ -494,7 +506,16 @@ object ContentCompiler {
                 column to if (k == "place") placeNames(path, meta.value(k), doc.frontMatterLine - 1) else scalar(path, meta.value(k))
             }
             if (!kind.ordered) return OfficeFile(doc, keyValues, order)
-            return OfficeFile(doc, keyValues, order, commonsOf(doc, meta), nameFormsOf(doc, meta))
+            return OfficeFile(doc, keyValues, order, commonsOf(doc, meta), nameFormsOf(doc, meta), saintsOf(doc, meta))
+        }
+
+        fun saintsOf(doc: SourceDocument, meta: Map<YamlScalar, YamlNode>): List<String> {
+            val node = meta.value("saint") ?: return emptyList()
+            return stringList(doc.path, node).distinct().onEach { checkSaintKind(doc.path, lineOf(doc, node), it) }
+        }
+
+        fun checkSaintKind(path: String, line: Int?, kind: String) {
+            if (kind !in saintKinds) problems += ContentProblem(path, line, "unknown kind of saint '$kind' (labels.yaml has no '$SAINT_LABEL_PREFIX$kind')")
         }
 
         fun commonsOf(doc: SourceDocument, meta: Map<YamlScalar, YamlNode>): List<String> {
@@ -587,7 +608,20 @@ object ContentCompiler {
                     problems += ContentProblem(path, section.line, "field '${section.title}' appears twice")
                     continue
                 }
-                val text = fieldValue(path, section, column) ?: continue
+                val (body, versions) = versionsOf(section.body)
+                if (versions.isNotEmpty() && CommonTexts.elementsOf(hourId).none { it.fields.first() == column }) {
+                    problems += ContentProblem(path, section.line, "'$VERSION_FOR' belongs to the main field of a part, not to '${section.title}' of $hourId")
+                }
+                val text = fieldValue(path, section.copy(body = body), column) ?: continue
+                for ((number, kinds) in versions) {
+                    if (kinds.isEmpty()) problems += ContentProblem(path, section.line, "'$VERSION_FOR' names no kind of saint")
+                    if (text.split("|").getOrNull(number - 1).isNullOrBlank()) problems += ContentProblem(path, section.line, "'$VERSION_FOR' stands before no text")
+                    for (kind in kinds) {
+                        checkSaintKind(path, section.line, kind)
+                        insert("CommonVersion", listOf("common_id" to id, "season" to season, "hour" to hourId, "field" to column,
+                            "number" to number.toLong(), "saint" to kind))
+                    }
+                }
                 if (text.isBlank() && season.isEmpty()) {
                     problems += ContentProblem(path, section.line, "field '${section.title}' has no text")
                 }
@@ -602,6 +636,21 @@ object ContentCompiler {
             }
         }
 
+        /** [body] without its `@for` lines, and the kinds they name: number of the version → kinds. */
+        fun versionsOf(body: String): Pair<String, Map<Int, List<String>>> {
+            if (body.startsWith("```")) return body to emptyMap()
+            val versions = mutableMapOf<Int, List<String>>()
+            val texts = body.split("\n|\n").mapIndexed { i, text ->
+                val first = text.substringBefore('\n')
+                if (!isVersionFor(first)) return@mapIndexed text
+                versions[i + 1] = first.removePrefix(VERSION_FOR).split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                text.substringAfter('\n', "")
+            }
+            return texts.joinToString("\n|\n") to versions
+        }
+
+        fun isVersionFor(line: String) = line.trimEnd() == VERSION_FOR || line.startsWith("$VERSION_FOR ")
+
         fun unknownHour(path: String, section: SourceDocument.Section) = ContentProblem(path, section.line,
             "unknown hour '${section.title}' (allowed: ${hours.joinToString(", ") { it.first }})")
 
@@ -614,6 +663,7 @@ object ContentCompiler {
             file.commons.forEachIndexed { position, id ->
                 insert("FeastCommon", keyValues + listOf("position" to position.toLong(), "common_id" to id))
             }
+            file.saints.forEach { insert("FeastSaint", keyValues + listOf("saint" to it)) }
             file.nameForms.forEach { (form, text) -> insert("FeastNameForm", keyValues + listOf("form" to form, "text" to text)) }
 
             var table: String? = null
@@ -732,6 +782,10 @@ object ContentCompiler {
             val body = section.body
             if (hasReference(body)) {
                 problems += ContentProblem(path, section.line, "only a celebration (sanctorale/) may refer to the Commons")
+                return null
+            }
+            if (!body.startsWith("```") && body.lineSequence().any(::isVersionFor)) {
+                problems += ContentProblem(path, section.line, "'$VERSION_FOR' may only be the first line of a version of a text in $COMMONS_DIRECTORY/")
                 return null
             }
             if (body.startsWith(PSALM_REFERENCE) && '\n' !in body) {

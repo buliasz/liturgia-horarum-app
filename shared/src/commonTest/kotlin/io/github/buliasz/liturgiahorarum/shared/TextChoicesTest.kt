@@ -4,6 +4,7 @@
 package io.github.buliasz.liturgiahorarum.shared
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import io.github.buliasz.liturgiahorarum.content.ContentCompilationException
 import io.github.buliasz.liturgiahorarum.content.ContentCompiler
 import io.github.buliasz.liturgiahorarum.db.AppDatabase
 import kotlinx.datetime.LocalDate
@@ -113,6 +114,85 @@ class TextChoicesTest {
         )
         assertEquals(listOf(null, null), TextTitles.differences(listOf("Same.", "Same.")))
         assertEquals(listOf(TextTitles.Difference(null, "End."), null), TextTitles.differences(listOf("Same.<br/>End.", "Same.")))
+    }
+
+    /** A Common whose hymns are for one kind of saint each, but the last one; two of them begin with the same words. */
+    private val singers = mapOf(
+        "labels.yaml" to "rubric.alleluia: alleluia\nsaint.abbot: for an abbot\nsaint.bishop: for a bishop\nsaint.pope: for a pope\nsaint.king: for a king\n",
+        "commons/3.md" to ("---\ncommon: singers\nname: Common of singers\norder: 3\n---\n# morning-prayer\n## hymn\n" +
+            "@for abbot\n1 We sing of the shepherd.\n\n2 He kept the house.\n|\n@for bishop, pope\n1 We sing of the shepherd.\n\n2 He kept the city.\n|\n" +
+            "@for abbot\nRise, abbot.\n|\nFor every singer.\n"),
+        "commons/3-easter.md" to "---\ncommon: singers\nseason: easter\n---\n# evening-prayer\n## hymn\n@for bishop\nEaster bishop.\n|\n@for abbot\nEaster abbot.\n",
+    )
+
+    private fun singer(saint: String?, body: String = "# morning-prayer\n", date: LocalDate = ordinary) =
+        service(body, date, commons = "singers" + saint?.let { "]\nsaint: [$it" }.orEmpty(), more = singers)
+
+    private fun LiturgyService.hymns(date: LocalDate = ordinary, office: String = "MorningPrayer") = options(html(office, date), "hymn")!!
+
+    @Test
+    fun testTheVersionsOfACommonShowForWhomTheyAre() {
+        // The kind of saint is not known: every version is offered, the first one is chosen.
+        val (all, chosen) = singer(null).hymns()
+        assertEquals(mapOf(
+            "common:singers" to "1. We sing of the shepherd.... (for an abbot)", "common:singers/2" to "2. We sing of the shepherd.... (for a bishop, for a pope)",
+            "common:singers/3" to "3. Rise, abbot. (for an abbot)", "common:singers/4" to "4. For every singer.", "weekday" to "Weekday",
+        ), all)
+        assertEquals("common:singers", chosen)
+        // A kind for which the Common has no version tells nothing about the versions.
+        assertEquals(all to chosen, singer("king").hymns())
+    }
+
+    @Test
+    fun testVersionsForAnotherKindOfSaintAreNotOffered() {
+        val (bishop, first) = singer("bishop").hymns()
+        assertEquals(listOf("common:singers/2", "common:singers/4", "weekday"), bishop.keys.toList(), "the ids do not change")
+        assertEquals(listOf("1. We sing of the shepherd.... (for a bishop, for a pope)", "2. For every singer.", "Weekday"), bishop.values.toList())
+        assertEquals("common:singers/2", first)
+        val book = singer("bishop").also { it.interactive = false }.html("MorningPrayer", ordinary)
+        assertTrue("He kept the city." in book && "He kept the house." !in book)
+        assertEquals(listOf("common:singers", "common:singers/3", "common:singers/4", "weekday"), singer("abbot").hymns().first.keys.toList())
+        assertEquals(5, singer("abbot, pope").hymns().first.size)
+    }
+
+    @Test
+    fun testAVersionGivenOrChosenBeforeStaysThoughItDoesNotFit() {
+        val given = singer("bishop", "# morning-prayer\n## hymn\n@common singers 3\n").hymns()
+        assertEquals(listOf("common:singers/2", "common:singers/3", "common:singers/4", "weekday") to "common:singers/3", given.first.keys.toList() to given.second)
+
+        val service = singer("bishop")
+        val key = key(service.html("MorningPrayer", ordinary), "hymn")
+        for (id in listOf("common:singers/4", "common:singers", "common:singers/3")) {
+            settings.setTextChoice(key, id)
+            assertEquals(id, service.hymns().second)
+        }
+        settings.setTextChoice(key, "common:singers/2")
+        assertEquals(listOf("common:singers/2", "common:singers/4", "weekday"), service.hymns().first.keys.toList())
+    }
+
+    @Test
+    fun testVersionsOfEastertideHaveTheirOwnKinds() {
+        val service = singer("bishop", "# morning-prayer\n# evening-prayer\n", easter)
+        assertEquals(listOf("common:singers/2", "common:singers/4", "weekday"), service.hymns(easter).first.keys.toList(), "the texts of the year")
+        assertEquals(mapOf("common:singers" to "Common of singers", "weekday" to "Weekday"), service.hymns(easter, "EveningPrayer").first)
+    }
+
+    @Test
+    fun testMistakesInTheKindsOfSaints() {
+        fun problem(hymn: String, header: String = "commons: [singers]", field: String = "hymn"): String = try {
+            ContentCompiler.compile(base + singers + mapOf(
+                "commons/3.md" to "---\ncommon: singers\nname: S\norder: 3\n---\n# morning-prayer\n## $field\n$hymn\n",
+                "sanctorale/06-19.md" to "---\ndate: \"06-19\"\nname: FLORA\nrank: optional-memorial\n$header\n---\n\n# morning-prayer\n",
+            ), JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY))
+            ""
+        } catch (e: ContentCompilationException) { e.problems.joinToString("\n") }
+        assertEquals("", problem("@for pope\nText."))
+        assertTrue("unknown kind of saint 'sailor'" in problem("@for sailor\nText."))
+        assertTrue("unknown kind of saint 'sailor'" in problem("Text.", "commons: [singers]\nsaint: [sailor]"))
+        assertTrue("names no kind" in problem("@for\nText."))
+        assertTrue("stands before no text" in problem("Text.\n|\n@for pope"))
+        assertTrue("may only be the first line" in problem("Text.\n@for pope"))
+        assertTrue("belongs to the main field" in problem("@for pope\nText.", field = "responsory"))
     }
 
     @Test

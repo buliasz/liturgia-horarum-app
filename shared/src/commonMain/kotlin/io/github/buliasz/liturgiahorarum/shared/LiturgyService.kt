@@ -1493,8 +1493,8 @@ class LiturgyService(
         )
     }
 
-    /** The Commons a memorial may use at an hour, the preferred one first. */
-    private class MemorialCommons(val hour: String, val ids: List<String>, val fillName: (String) -> String)
+    /** The Commons a memorial may use at an hour, the preferred one first; [saints]: the kinds of saints it is about, if known. */
+    private class MemorialCommons(val hour: String, val ids: List<String>, val saints: Set<String>, val fillName: (String) -> String)
 
     /** Null when the celebration takes nothing from the Commons (see [commonChoices]). */
     private fun commonsOf(officeName: String, date: LocalDate, feast: FeastInfo?): MemorialCommons? {
@@ -1512,7 +1512,10 @@ class LiturgyService(
         val forms = queries.getFeastNameForms(dbDate, name).executeAsList()
             .filter { it.feast_place == link.feast_place && it.feast_name_suffix == link.feast_name_suffix && it.feast_type == link.feast_type }
             .associate { it.form to it.text }
-        return MemorialCommons(hour, ids) { CommonTexts.fillName(it, forms, label(name)) }
+        val saints = queries.getFeastSaints(dbDate, name).executeAsList()
+            .filter { it.feast_place == link.feast_place && it.feast_name_suffix == link.feast_name_suffix && it.feast_type == link.feast_type }
+            .map { it.saint }.toSet()
+        return MemorialCommons(hour, ids, saints) { CommonTexts.fillName(it, forms, label(name)) }
     }
 
     /** True when the package has Commons, so that memorials have texts to choose from. */
@@ -1599,7 +1602,8 @@ class LiturgyService(
      * (General Instruction of the Liturgy of the Hours, 235). A part with a proper text is left out. The text given in
      * the memorial stands for the text of the Common it is a copy of; when it differs from what the Common has in this
      * season, it is an option of its own, so that nothing changes until the user chooses. Where the memorial refers to a text
-     * its Common does not have in this season, the text of the weekday comes first.
+     * its Common does not have in this season, the text of the weekday comes first. The versions meant for another kind of saint
+     * are left out, unless the memorial gives one or the user has chosen it; the ids of the others stay the same.
      */
     private fun memorialChoices(officeName: String, date: LocalDate, feast: FeastInfo?, texts: HourTexts): Map<CommonElement, TextChoice> {
         val commons = commonsOf(officeName, date, feast) ?: return emptyMap()
@@ -1622,17 +1626,23 @@ class LiturgyService(
                 val found = variant.texts.mapValues { (field, text) -> texts.alleluia(field, text).orEmpty() }.toMutableMap()
                 if (element == CommonElement.CANTICLE_ANTIPHON) found.getOrPut("closing_canticle_antiphon") { found.getValue(main) }
                 val number = if (variant.number == 1) "" else "/${variant.number}"
-                TextOption("${TextOption.COMMON_PREFIX}${variant.commonId}$number", variant.commonName, found)
+                val note = variant.saints.joinToString(", ") { label("$SAINT_LABEL_PREFIX$it") }.ifEmpty { null }
+                TextOption("${TextOption.COMMON_PREFIX}${variant.commonId}$number", variant.commonName, found, note = note)
             }.toMutableList()
 
-            var given: String? = null
+            val given = mutableListOf<String>()
             val inMemorial = mutableListOf<TextOption>()
             if (!texts.own[main].isNullOrBlank()) variantsOf { texts[it] }.forEach { written ->
                 val copied = fromCommons.indexOfFirst { commonTexts.isCopyOf(written.getValue(main), it.source) }
                 val option = if (copied >= 0) options[copied].copy(texts = written).also { options[copied] = it }
                     else numbered(TextOption.MEMORIAL, SharedText.memorialText(contentLanguage), inMemorial.size, written).also { inMemorial += it }
-                if (given == null) given = option.id
+                given += option.id
             }
+            val key = TextChoice.key(date, commons.hour, feast?.feastPlace, feast?.feastName.orEmpty(), element.id)
+            val saved = settings.getTextChoice(key)
+            val hidden = CommonTexts.unfitting(fromCommons, commons.saints).map { options[fromCommons.indexOf(it)] }
+                .filter { it.id != saved && it.id !in given }
+            options.removeAll(hidden)
             if (options.isEmpty() && inMemorial.isEmpty()) return@mapNotNull null
             options.addAll(0, inMemorial)
             val ofDay = variantsOf { texts.day[it] }
@@ -1640,13 +1650,12 @@ class LiturgyService(
 
             // A proper responsory stays with whichever reading is chosen.
             val responsory = texts.own["responsory"].takeIf { element == CommonElement.SHORT_READING && isProper("responsory") }
-            val all = titled(if (responsory == null) options else options.map { it.copy(texts = it.texts + ("responsory" to responsory)) }, main)
+            val all = titled(if (responsory == null) options else options.map { it.copy(texts = it.texts + ("responsory" to responsory)) }, main, hidden)
 
-            val key = TextChoice.key(date, commons.hour, feast?.feastPlace, feast?.feastName.orEmpty(), element.id)
             fun indexOf(id: String?) = all.indexOfFirst { it.id == id }.takeIf { it >= 0 }
-            val selected = indexOf(settings.getTextChoice(key))
+            val selected = indexOf(saved)
                 ?: indexOf(TextOption.WEEKDAY).takeIf { !settings.preferCommonTexts || texts.isMissingInCommon(main) }
-                ?: indexOf(given) ?: 0
+                ?: indexOf(given.firstOrNull()) ?: 0
             element to TextChoice(key, element.id, all, selected)
         }.toMap()
     }
@@ -1654,18 +1663,23 @@ class LiturgyService(
     private fun numbered(id: String, name: String, index: Int, texts: Map<String, String>) =
         TextOption(if (index == 0) id else "$id/${index + 1}", name, texts)
 
-    /** [options] with a title for each of the texts that come from one source; the same beginnings get the line that differs. */
-    private fun titled(options: List<TextOption>, main: String): List<TextOption> =
-        options.groupBy { it.id.substringBefore('/') }.values.flatMap { group ->
+    /**
+     * [options] with a title for each of the texts that come from one source: the beginning and the saints it is for; the same
+     * titles get the line that differs. The texts are counted without the [hidden] ones.
+     */
+    private fun titled(options: List<TextOption>, main: String, hidden: List<TextOption> = emptyList()): List<TextOption> =
+        options.groupBy { it.source }.values.flatMap { group ->
             if (group.size == 1) return@flatMap group
+            fun position(option: TextOption) = option.number - 1 - hidden.count { it.source == option.source && it.number < option.number }
             fun tidy(title: String) = title.replace(Regex("[ ,;*/]+\\.\\.\\.$"), "...")
-            val titles = group.associate { it.id to tidy(getOptionTitle(it.texts.getValue(main), it.number - 1)) }.toMutableMap()
+            fun beginning(option: TextOption) = tidy(getOptionTitle(option.texts.getValue(main), position(option), maxLength = if (option.note == null) 35 else 25))
+            val titles = group.associate { it.id to beginning(it) + it.note?.let { note -> " ($note)" }.orEmpty() }.toMutableMap()
             group.groupBy { titles.getValue(it.id).substringAfter(". ") }.values.filter { it.size > 1 }.forEach { same ->
                 TextTitles.differences(same.map { it.texts.getValue(main) }).forEachIndexed { i, difference ->
                     if (difference == null) return@forEachIndexed
                     val line = tidy(shortened(difference.line, 25))
                     val told = difference.stanza?.let { SharedText.stanzaText(contentLanguage, it, line) } ?: line
-                    titles[same[i].id] = "${tidy(getOptionTitle(same[i].texts.getValue(main), same[i].number - 1, maxLength = 18))} ($told)"
+                    titles[same[i].id] = "${tidy(getOptionTitle(same[i].texts.getValue(main), position(same[i]), maxLength = 18))} (${listOfNotNull(same[i].note, told).joinToString("; ")})"
                 }
             }
             group.map { it.copy(title = titles.getValue(it.id)) }

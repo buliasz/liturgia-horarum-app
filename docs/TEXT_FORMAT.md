@@ -194,11 +194,41 @@ name-forms:
   fields of that part: in Eastertide the app then chooses the text of the weekday for the whole part.
   Add new variants at the end: references count them.
   A package with references needs `schema.version: "2"`; older versions of the app do not open it.
+- **Versions for a kind of saint**: when a Common has versions of the same text for different saints (a hymn for a pope,
+  for a bishop…), the first line of a version may say for whom it is, and the celebration says in its header what the
+  saint was:
+
+```markdown
+# morning-prayer
+
+## hymn
+@for gardener
+First hymn to choose from…
+|
+@for florist, beekeeper
+Second hymn to choose from…
+|
+Third hymn, for everybody…
+```
+
+```yaml
+commons: [gardeners, holy-women]
+saint: [florist]
+```
+
+  A kind is any id that has a label `saint.<kind>` in `labels.yaml`; the label is what the user sees next to the version
+  ("for a florist"). The app offers only the versions for the kinds of the celebration and those without `@for`. It offers all versions of the
+  text in that Common when none is for these kinds or the celebration has no `saint`: leave it out when you are not certain. A version that
+  the celebration refers to, or that the user chose earlier, is always offered. Hiding does not change the numbers that
+  references count. `@for` is allowed only in `commons/`, in the main field of a part (hymn, short reading, antiphon of
+  the Gospel canticle, intercessions, antiphon of the invitatory). In the file with `season: easter` a field has its own `@for` lines;
+  a field missing there takes them from the file of the whole year. Both are optional and need no newer
+  `schema.version` than references.
 - A text of the celebration that is not a copy of a text of its Commons is a proper text: the app does not
   offer to replace it.
 - In the prayer the user chooses, for each part, between the Commons of the memorial and the weekday; the choice is
   kept for that day. The settings decide what is chosen first. With "Commons of the saints" (the default) it is the text
-  or the reference written in the memorial, and for an empty field the first Common in `commons` (the weekday where
+  or the reference written in the memorial, and for an empty field the first version offered from the first Common in `commons` (the weekday where
   the reference has no text for Eastertide); with "Weekday" the text of the weekday.
 - Nothing is taken from the Commons on days when a memorial is only commemorated (Lent, from 17 December to
   the end of the octave of Christmas) and in the Daytime Prayer and Compline.

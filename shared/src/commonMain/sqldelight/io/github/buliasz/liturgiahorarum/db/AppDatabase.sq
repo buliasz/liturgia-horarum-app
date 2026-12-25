@@ -80,6 +80,18 @@ CREATE TABLE IF NOT EXISTS CommonText (
     PRIMARY KEY (common_id, season, hour, field)
 );
 
+-- For which kinds of saints a version of a text is meant: number counts the versions of the field from 1. A version without rows
+-- is for every saint. Label 'saint.<saint>' is the name of the kind.
+CREATE TABLE IF NOT EXISTS CommonVersion (
+    common_id TEXT NOT NULL,
+    season TEXT NOT NULL,
+    hour TEXT NOT NULL,
+    field TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    saint TEXT NOT NULL,
+    PRIMARY KEY (common_id, season, hour, field, number, saint)
+);
+
 -- The Commons a celebration may use, in the order of preference (the first columns are the key of its _Feasts rows).
 CREATE TABLE IF NOT EXISTS FeastCommon (
     date TEXT,
@@ -89,6 +101,16 @@ CREATE TABLE IF NOT EXISTS FeastCommon (
     feast_type TEXT,
     position INTEGER NOT NULL,
     common_id TEXT NOT NULL
+);
+
+-- The kinds of saints a celebration is about (as in CommonVersion); without rows it is not known.
+CREATE TABLE IF NOT EXISTS FeastSaint (
+    date TEXT,
+    feast_place TEXT,
+    feast_name TEXT,
+    feast_name_suffix TEXT,
+    feast_type TEXT,
+    saint TEXT NOT NULL
 );
 
 -- The name of the saint in the grammatical forms the Commons need (form: genitive, dative, vocative, ...).
@@ -268,5 +290,7 @@ getPlaceTags: SELECT group_id, scope, tag FROM PlaceTag WHERE kind = ? ORDER BY 
 
 getCommons: SELECT id, name, position FROM Common ORDER BY position, id;
 getCommonTexts: SELECT season, hour, field, text FROM CommonText WHERE common_id = ?;
+getCommonVersions: SELECT season, hour, field, number, saint FROM CommonVersion WHERE common_id = ? ORDER BY number, rowid;
 getFeastCommons: SELECT * FROM FeastCommon WHERE date = ? AND feast_name = ? ORDER BY position;
 getFeastNameForms: SELECT * FROM FeastNameForm WHERE date = ? AND feast_name = ?;
+getFeastSaints: SELECT * FROM FeastSaint WHERE date = ? AND feast_name = ?;

@@ -31,6 +31,8 @@ class ContentSchemaUpgradeTest {
         // A package without Commons offers none.
         assertEquals(emptyList(), AppDatabase(driver).appDatabaseQueries.getCommons().executeAsList())
         assertEquals(emptyList(), AppDatabase(driver).appDatabaseQueries.getFeastCommons("01-01", "Name").executeAsList())
+        assertEquals(emptyList(), AppDatabase(driver).appDatabaseQueries.getCommonVersions("pastors").executeAsList())
+        assertEquals(emptyList(), AppDatabase(driver).appDatabaseQueries.getFeastSaints("01-01", "Name").executeAsList())
         driver.close()
     }
 
@@ -44,7 +46,7 @@ class ContentSchemaUpgradeTest {
 
         val upgraded = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { upgradeContentSchema(it) }
         val created = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.create(it) }
-        for (table in listOf("Common", "CommonText", "FeastCommon", "FeastNameForm")) {
+        for (table in listOf("Common", "CommonText", "CommonVersion", "FeastCommon", "FeastNameForm", "FeastSaint")) {
             assertTrue(columns(created, table).isNotEmpty())
             assertEquals(columns(created, table), columns(upgraded, table), table)
         }

@@ -8,6 +8,9 @@ import io.github.buliasz.liturgiahorarum.db.AppDatabaseQueries
 /** Season of the texts of a Common used in Eastertide (CommonText.season; '' is the rest of the year). */
 const val COMMON_SEASON_EASTER = "easter"
 
+/** `saint.<kind>` in the labels of a package is the name of a kind of saints, as shown next to a text for them ("for a bishop"). */
+internal const val SAINT_LABEL_PREFIX = "saint."
+
 /**
  * A part of an hour that a memorial without a text of its own may take from the Commons
  * (General Instruction of the Liturgy of the Hours, 235). [fields] are the columns of the part, the main one first;
@@ -45,9 +48,13 @@ data class CommonOption(val commonId: String, val commonName: String, val texts:
 /** A part of the hour with the Commons to choose from, the preferred one first. */
 data class CommonChoice(val element: CommonElement, val options: List<CommonOption>)
 
-/** One text of a Common for a part of an hour: its [number] (from 1) and the main text as in the package. */
+/**
+ * One text of a Common for a part of an hour: its [number] (from 1), the main text as in the package and the kinds of
+ * [saints] it is for (none: for every saint).
+ */
 internal data class CommonVariant(
     val commonId: String, val commonName: String, val number: Int, val source: String, val texts: Map<String, String>,
+    val saints: List<String> = emptyList(),
 )
 
 /** Reads the Commons of a package. [LiturgyService.commonChoices] knows when they may be used. */
@@ -60,6 +67,14 @@ internal class CommonTexts(private val queries: AppDatabaseQueries) {
     /** (season, hour, field) → text of the Common [id]. */
     private fun textsOf(id: String) = texts.getOrPut(id) {
         queries.getCommonTexts(id).executeAsList().associate { Triple(it.season, it.hour, it.field_) to it.text }
+    }
+
+    private val versions = mutableMapOf<String, Map<Triple<String, String, String>, Map<Int, List<String>>>>()
+
+    /** (season, hour, field) → number of the version → the kinds of saints it is for. */
+    private fun versionsOf(id: String) = versions.getOrPut(id) {
+        queries.getCommonVersions(id).executeAsList().groupBy { Triple(it.season, it.hour, it.field_) }
+            .mapValues { (_, rows) -> rows.groupBy({ it.number.toInt() }, { it.saint }) }
     }
 
     /**
@@ -94,13 +109,16 @@ internal class CommonTexts(private val queries: AppDatabaseQueries) {
         hour: String, element: CommonElement, commonIds: List<String>, easter: Boolean, fillName: (String) -> String,
     ): List<CommonVariant> = commonIds.flatMap { id ->
         val parts = element.fields.associateWith { textFor(id, hour, it, easter)?.split("|").orEmpty() }
-        val main = parts.getValue(element.fields.first())
+        val mainField = element.fields.first()
+        val main = parts.getValue(mainField)
+        val season = if (easter && Triple(COMMON_SEASON_EASTER, hour, mainField) in textsOf(id)) COMMON_SEASON_EASTER else ""
+        val saints = versionsOf(id)[Triple(season, hour, mainField)].orEmpty()
         main.mapIndexedNotNull { i, source ->
             if (source.isBlank()) return@mapIndexedNotNull null
             val found = parts.mapNotNull { (field, texts) ->
                 (texts.getOrNull(i) ?: texts.firstOrNull())?.takeIf { it.isNotBlank() }?.let { field to fillName(it.trim()) }
             }.toMap()
-            CommonVariant(id, names[id] ?: id, i + 1, source, found)
+            CommonVariant(id, names[id] ?: id, i + 1, source, found, saints[i + 1].orEmpty())
         }
     }
 
@@ -136,6 +154,16 @@ internal class CommonTexts(private val queries: AppDatabaseQueries) {
     }
 
     companion object {
+        /**
+         * The [variants] that are not for a saint of the kinds [saints]. Without a known kind, and in a Common that has no
+         * version for it, nothing is left out.
+         */
+        fun unfitting(variants: List<CommonVariant>, saints: Set<String>): List<CommonVariant> =
+            variants.groupBy { it.commonId }.values.flatMap { ofCommon ->
+                val (fitting, other) = ofCommon.filter { it.saints.isNotEmpty() }.partition { variant -> variant.saints.any { it in saints } }
+                if (fitting.isEmpty()) emptyList() else other
+            }
+
         /** `[NAME:genitive]`: the saint's name in that form, `[TITLE:genitive]`: "saint" or "blessed"; no form: nominative. */
         private val placeholder = Regex("\\[(NAME|TITLE)(?::([a-z]+))?]( ?)")
 

@@ -169,12 +169,41 @@ name-forms:
   w głównym polu części (hymn, krótkie czytanie, antyfona do pieśni Zachariasza lub Maryi, prośby, antyfona Wezwania) razem
   z pozostałymi polami tej części: w Okresie Wielkanocnym aplikacja wybiera wtedy dla całej części tekst dnia.
   Nowe warianty dopisuj na końcu, bo odwołania je liczą. Pakiet z odwołaniami wymaga `schema.version: "2"`; starsze wersje aplikacji go nie otworzą.
+- **Wersje dla rodzaju świętego**: gdy dział ma wersje tego samego tekstu dla różnych świętych (np. hymn o papieżu
+  i o biskupie), pierwsza linia wersji może mówić, dla kogo ona jest, a nagłówek obchodu mówi, kim był święty:
+
+```markdown
+# morning-prayer
+
+## hymn
+@for gardener
+Pierwszy hymn do wyboru…
+|
+@for florist, beekeeper
+Drugi hymn do wyboru…
+|
+Trzeci hymn, dla wszystkich…
+```
+
+```yaml
+commons: [gardeners, holy-women]
+saint: [florist]
+```
+
+  Rodzaj to dowolny identyfikator, który ma w `labels.yaml` etykietę `saint.<rodzaj>`; tę etykietę widzi użytkownik przy
+  wersji („o kwiaciarce”). Aplikacja proponuje tylko wersje dla rodzajów podanych w obchodzie i wersje bez `@for`. Proponuje wszystkie
+  wersje tekstu z danego działu, gdy żadna nie jest dla tych rodzajów albo obchód nie ma `saint`: pomiń je, gdy nie masz pewności. Wersja,
+  do której obchód się odwołuje albo którą użytkownik wybrał wcześniej, jest proponowana zawsze. Ukrycie nie zmienia
+  numerów, które liczą odwołania. `@for` wolno używać tylko w `commons/`, w głównym polu części (hymn, krótkie czytanie, antyfona do
+  pieśni Zachariasza lub Maryi, prośby, antyfona Wezwania). W pliku z `season: easter` pole ma własne linie `@for`; pole,
+  którego tam nie ma, bierze je z pliku całorocznego. Oba zapisy są nieobowiązkowe i nie wymagają wyższej `schema.version`
+  niż odwołania.
 - Tekst obchodu, który nie jest kopią tekstu z jego działów, jest tekstem własnym: aplikacja nie proponuje jego
   zamiany.
 - W modlitwie użytkownik wybiera dla każdej części między działami wspomnienia a dniem powszednim; wybór jest
   pamiętany na ten dzień. O tym, co jest wybrane na początku, decydują Ustawienia. Przy „Teksty wspólne o świętych”
-  (wartość domyślna) jest to tekst albo odwołanie zapisane we wspomnieniu, a dla pustego pola pierwszy dział
-  z `commons` (tekst dnia, gdy odwołanie nie ma tekstu na Okres Wielkanocny); przy „Dzień powszedni” tekst dnia.
+  (wartość domyślna) jest to tekst albo odwołanie zapisane we wspomnieniu, a dla pustego pola pierwsza proponowana wersja
+  z pierwszego działu w `commons` (tekst dnia, gdy odwołanie nie ma tekstu na Okres Wielkanocny); przy „Dzień powszedni” tekst dnia.
 - Z tekstów wspólnych nie bierze się nic w dni, gdy wspomnienie jest tylko komemoracją (Wielki Post, od 17 grudnia
   do końca oktawy Bożego Narodzenia), ani w Modlitwie w ciągu dnia i Komplecie.
 

@@ -24,10 +24,13 @@ internal val addedContentTables: List<String> = listOf(
     "Common (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, position INTEGER NOT NULL)",
     "CommonText (common_id TEXT NOT NULL, season TEXT NOT NULL, hour TEXT NOT NULL, field TEXT NOT NULL, " +
         "text TEXT NOT NULL, PRIMARY KEY (common_id, season, hour, field))",
+    "CommonVersion (common_id TEXT NOT NULL, season TEXT NOT NULL, hour TEXT NOT NULL, field TEXT NOT NULL, " +
+        "number INTEGER NOT NULL, saint TEXT NOT NULL, PRIMARY KEY (common_id, season, hour, field, number, saint))",
     "FeastCommon (date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, " +
         "position INTEGER NOT NULL, common_id TEXT NOT NULL)",
     "FeastNameForm (date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, " +
         "form TEXT NOT NULL, text TEXT NOT NULL)",
+    "FeastSaint (date TEXT, feast_place TEXT, feast_name TEXT, feast_name_suffix TEXT, feast_type TEXT, saint TEXT NOT NULL)",
 )
 
 /**
