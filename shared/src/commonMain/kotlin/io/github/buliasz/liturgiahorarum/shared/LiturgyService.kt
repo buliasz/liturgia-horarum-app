@@ -398,8 +398,8 @@ class LiturgyService(
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
 
-        fun contentOf(feastSel: (OfficeOfReadings_Feasts) -> String?, periodSel: (OfficeOfReadings_Periodical) -> String?, psalterSel: ((OfficeOfReadings_Psalter) -> String?)? = null, ant: Boolean = false): String? {
-            return feast?.let(feastSel)?.let { if (ant && paschal) withAlleluia(it) else it } ?: periodical?.let(periodSel) ?: (psalterSel?.let { psalter?.let(it) })
+        fun contentOf(feastSel: (OfficeOfReadings_Feasts) -> String?, periodSel: (OfficeOfReadings_Periodical) -> String?, psalterSel: ((OfficeOfReadings_Psalter) -> String?)? = null): String? {
+            return feast?.let(feastSel) ?: periodical?.let(periodSel) ?: (psalterSel?.let { psalter?.let(it) })
         }
 
         val lp = activeFeast?.periodKey ?: dayInfo.liturgicalPeriodWeek
@@ -420,49 +420,53 @@ class LiturgyService(
         appendHymn(combinedText, texts["hymn"], choices[CommonElement.HYMN])
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
-        appendPsalms(combinedText, 
-            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "opening_antiphon") }, { getPsalmColORPeriod(it, i, "opening_antiphon") }, { getPsalmColORPsalter(it, i, "opening_antiphon") }, ant = true) },
-            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "psalm_name") }, { getPsalmColORPeriod(it, i, "psalm_name") }, { getPsalmColORPsalter(it, i, "psalm_name") }) },
-            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "summary") }, { getPsalmColORPeriod(it, i, "summary") }, { getPsalmColORPsalter(it, i, "summary") }) },
-            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "verset") }, { getPsalmColORPeriod(it, i, "verset") }, { getPsalmColORPsalter(it, i, "verset") }) },
-            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "verset_address") }, { getPsalmColORPeriod(it, i, "verset_address") }, { getPsalmColORPsalter(it, i, "verset_address") }) },
-            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "psalm_text") }, { getPsalmColORPeriod(it, i, "psalm_text") }, { getPsalmColORPsalter(it, i, "psalm_text") }) },
-            { i: Int -> contentOf({ getPsalmColORFeast(it, i, "closing_antiphon") }, { getPsalmColORPeriod(it, i, "closing_antiphon") }, { getPsalmColORPsalter(it, i, "closing_antiphon") }, ant = true) }
-        )
+        appendPsalms(combinedText) { text ->
+            TextInheritance.find(text, listOf(
+                { field -> psalmField(field) { n, col -> feast?.let { getPsalmColORFeast(it, n, col) } }
+                    ?.let { if (paschal && field.endsWith("antiphon")) withAlleluia(it) else it } },
+                { field -> psalmField(field) { n, col -> periodical?.let { getPsalmColORPeriod(it, n, col) } } },
+                { field -> psalmField(field) { n, col -> psalter?.let { getPsalmColORPsalter(it, n, col) } } },
+            ))
+        }
 
         combinedText.append("<div>${(contentOf({ it.verset }, { it.verset }, { it.verset }) ?: missingText).split("|")[0]}</div><br/>")
 
+        fun readingText(i: Int, column: String): String? = TextInheritance.find("big_reading_${i}__$column", listOf(
+            { field -> feast?.let { getBigReadingColFeast(it, i, field.substringAfter("__")) } },
+            { field -> periodical?.let { getBigReadingColPeriod(it, i, field.substringAfter("__")) } },
+        ))
+
         for (i in 1..3) {
-            val title = contentOf({ getBigReadingColFeast(it, i, "title") }, { getBigReadingColPeriod(it, i, "title") })
+            val title = readingText(i, "title")
             if (title.isNullOrBlank() && i == 3) continue
             
             combinedText.append("<div><span class=\"red\">${label("rubric.reading-$i")}</span></div><br/>")
             combinedText.append("<table style=\"width:100%\"><tr><td>${title ?: ""}</td>")
             if (settings.isMoreDetailed) {
-                contentOf({ getBigReadingColFeast(it, i, "address") }, { getBigReadingColPeriod(it, i, "address") })?.let {
+                readingText(i, "address")?.let {
                     combinedText.append("<td align=\"right\"><font color=\"red\">$it</font></td>")
                 }
             }
             combinedText.append("</tr></table><br/>\n")
 
             if (settings.isMoreDetailed) {
-                contentOf({ getBigReadingColFeast(it, i, "summary") }, { getBigReadingColPeriod(it, i, "summary") })?.let {
+                readingText(i, "summary")?.let {
                     combinedText.append("<div align=center><font color=red>$it</font></div><br/>")
                 }
             }
 
-            val txt = contentOf({ getBigReadingColFeast(it, i, "text") }, { getBigReadingColPeriod(it, i, "text") })
+            val txt = readingText(i, "text")
             combinedText.append(txt?.replace("<div>", "<div class=\"aka\">") ?: missingText)
             combinedText.append("<br/>")
 
             if (settings.isMoreDetailed) {
                 combinedText.append("<table style=\"width:100%\"><tr><td><font color=\"red\">${label("rubric.responsory")}</font></td>")
-                contentOf({ getBigReadingColFeast(it, i, "responsory_address") }, { getBigReadingColPeriod(it, i, "responsory_address") })?.let {
+                readingText(i, "responsory_address")?.let {
                     combinedText.append("<td align=\"right\"><font color=\"red\">$it</font></td>")
                 }
                 combinedText.append("</tr></table><br/>\n")
             }
-            combinedText.append("<div>${(contentOf({ getBigReadingColFeast(it, i, "responsory") }, { getBigReadingColPeriod(it, i, "responsory") }) ?: missingText).split("|")[0]}</div><br/>")
+            combinedText.append("<div>${(readingText(i, "responsory") ?: missingText).split("|")[0]}</div><br/>")
         }
 
         // A commemoration in Lent: the reading of the saint with its responsory, after those of the weekday.
@@ -518,8 +522,8 @@ class LiturgyService(
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
 
-        fun contentOf(feastSel: (MorningPrayer_Feasts) -> String?, periodSel: (MorningPrayer_Periodical) -> String?, psalterSel: (MorningPrayer_Psalter) -> String?, ant: Boolean = false): String? {
-            return feast?.let(feastSel)?.let { if (ant && paschal) withAlleluia(it) else it } ?: periodical?.let(periodSel) ?: psalter?.let(psalterSel)
+        fun contentOf(feastSel: (MorningPrayer_Feasts) -> String?, periodSel: (MorningPrayer_Periodical) -> String?, psalterSel: (MorningPrayer_Psalter) -> String?): String? {
+            return feast?.let(feastSel) ?: periodical?.let(periodSel) ?: psalter?.let(psalterSel)
         }
 
         val combinedText = StringBuilder()
@@ -537,15 +541,14 @@ class LiturgyService(
         appendHymn(combinedText, texts["hymn"], choices[CommonElement.HYMN])
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
-        appendPsalms(combinedText, 
-            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "opening_antiphon") }, { getPsalmColMPeriod(it, i, "opening_antiphon") }, { getPsalmColMPsalter(it, i, "opening_antiphon") }, ant = true) },
-            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "psalm_name") }, { getPsalmColMPeriod(it, i, "psalm_name") }, { getPsalmColMPsalter(it, i, "psalm_name") }) },
-            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "summary") }, { getPsalmColMPeriod(it, i, "summary") }, { getPsalmColMPsalter(it, i, "summary") }) },
-            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "verset") }, { getPsalmColMPeriod(it, i, "verset") }, { getPsalmColMPsalter(it, i, "verset") }) },
-            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "verset_address") }, { getPsalmColMPeriod(it, i, "verset_address") }, { getPsalmColMPsalter(it, i, "verset_address") }) },
-            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "psalm_text") }, { getPsalmColMPeriod(it, i, "psalm_text") }, { getPsalmColMPsalter(it, i, "psalm_text") }) },
-            { i: Int -> contentOf({ getPsalmColMFeast(it, i, "closing_antiphon") }, { getPsalmColMPeriod(it, i, "closing_antiphon") }, { getPsalmColMPsalter(it, i, "closing_antiphon") }, ant = true) }
-        )
+        appendPsalms(combinedText) { text ->
+            TextInheritance.find(text, listOf(
+                { field -> psalmField(field) { n, col -> feast?.let { getPsalmColMFeast(it, n, col) } }
+                    ?.let { if (paschal && field.endsWith("antiphon")) withAlleluia(it) else it } },
+                { field -> psalmField(field) { n, col -> periodical?.let { getPsalmColMPeriod(it, n, col) } } },
+                { field -> psalmField(field) { n, col -> psalter?.let { getPsalmColMPsalter(it, n, col) } } },
+            ))
+        }
 
         appendShortReading(combinedText, texts, choices[CommonElement.SHORT_READING])
         appendCanticle(combinedText, fixedText("canticle-of-zechariah"), false,
@@ -598,8 +601,8 @@ class LiturgyService(
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
 
-        fun contentOf(feastSel: (EveningPrayer_Feasts) -> String?, periodSel: (EveningPrayer_Periodical) -> String?, psalterSel: (EveningPrayer_Psalter) -> String?, ant: Boolean = false): String? {
-            return feast?.let(feastSel)?.let { if (ant && paschal) withAlleluia(it) else it } ?: periodical?.let(periodSel) ?: psalter?.let(psalterSel)
+        fun contentOf(feastSel: (EveningPrayer_Feasts) -> String?, periodSel: (EveningPrayer_Periodical) -> String?, psalterSel: (EveningPrayer_Psalter) -> String?): String? {
+            return feast?.let(feastSel) ?: periodical?.let(periodSel) ?: psalter?.let(psalterSel)
         }
 
         val combinedText = StringBuilder()
@@ -617,15 +620,14 @@ class LiturgyService(
         appendHymn(combinedText, texts["hymn"], choices[CommonElement.HYMN])
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
-        appendPsalms(combinedText, 
-            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "opening_antiphon") }, { getPsalmColEPeriod(it, i, "opening_antiphon") }, { getPsalmColEPsalter(it, i, "opening_antiphon") }, ant = true) },
-            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "psalm_name") }, { getPsalmColEPeriod(it, i, "psalm_name") }, { getPsalmColEPsalter(it, i, "psalm_name") }) },
-            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "summary") }, { getPsalmColEPeriod(it, i, "summary") }, { getPsalmColEPsalter(it, i, "summary") }) },
-            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "verset") }, { getPsalmColEPeriod(it, i, "verset") }, { getPsalmColEPsalter(it, i, "verset") }) },
-            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "verset_address") }, { getPsalmColEPeriod(it, i, "verset_address") }, { getPsalmColEPsalter(it, i, "verset_address") }) },
-            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "psalm_text") }, { getPsalmColEPeriod(it, i, "psalm_text") }, { getPsalmColEPsalter(it, i, "psalm_text") }) },
-            { i: Int -> contentOf({ getPsalmColEFeast(it, i, "closing_antiphon") }, { getPsalmColEPeriod(it, i, "closing_antiphon") }, { getPsalmColEPsalter(it, i, "closing_antiphon") }, ant = true) }
-        )
+        appendPsalms(combinedText) { text ->
+            TextInheritance.find(text, listOf(
+                { field -> psalmField(field) { n, col -> feast?.let { getPsalmColEFeast(it, n, col) } }
+                    ?.let { if (paschal && field.endsWith("antiphon")) withAlleluia(it) else it } },
+                { field -> psalmField(field) { n, col -> periodical?.let { getPsalmColEPeriod(it, n, col) } } },
+                { field -> psalmField(field) { n, col -> psalter?.let { getPsalmColEPsalter(it, n, col) } } },
+            ))
+        }
 
         appendShortReading(combinedText, texts, choices[CommonElement.SHORT_READING])
         appendCanticle(combinedText, fixedText("canticle-of-mary"), true,
@@ -712,19 +714,21 @@ class LiturgyService(
         appendHymn(combinedText, hymn["hymn"], variantChoice("night-prayer", CommonElement.HYMN, date, activeFeast, hymn)?.also { choices += it })
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
-        appendPsalms(combinedText, 
-            { i: Int -> contentOf({ getPsalmColNFeast(it, i, "opening_antiphon") }, { getPsalmColNPeriod(it, i, "opening_antiphon") }, { getPsalmColNPsalter(it, i, "opening_antiphon") }) },
-            { i: Int -> contentOf({ getPsalmColNFeast(it, i, "psalm_name") }, { getPsalmColNPeriod(it, i, "psalm_name") }, { getPsalmColNPsalter(it, i, "psalm_name") }) },
-            { i: Int -> contentOf({ getPsalmColNFeast(it, i, "summary") }, { getPsalmColNPeriod(it, i, "summary") }, { getPsalmColNPsalter(it, i, "summary") }) },
-            { i: Int -> contentOf({ getPsalmColNFeast(it, i, "verset") }, { getPsalmColNPeriod(it, i, "verset") }, { getPsalmColNPsalter(it, i, "verset") }) },
-            { i: Int -> contentOf({ getPsalmColNFeast(it, i, "verset_address") }, { getPsalmColNPeriod(it, i, "verset_address") }, { getPsalmColNPsalter(it, i, "verset_address") }) },
-            { i: Int -> contentOf({ getPsalmColNFeast(it, i, "psalm_text") }, { getPsalmColNPeriod(it, i, "psalm_text") }, { getPsalmColNPsalter(it, i, "psalm_text") }) },
-            { i: Int -> contentOf({ getPsalmColNFeast(it, i, "closing_antiphon") }, { getPsalmColNPeriod(it, i, "closing_antiphon") }, { getPsalmColNPsalter(it, i, "closing_antiphon") }) }
-        )
+        appendPsalms(combinedText) { text ->
+            TextInheritance.find(text, listOf(
+                { field -> psalmField(field) { n, col -> feast?.let { getPsalmColNFeast(it, n, col) } } },
+                { field -> psalmField(field) { n, col -> periodical?.let { getPsalmColNPeriod(it, n, col) } } },
+                { field -> psalmField(field) { n, col -> psalter?.let { getPsalmColNPsalter(it, n, col) } } },
+            ))
+        }
 
         combinedText.append("<table style=\"width:100%\"><tr>\n<td><span class=\"red\">${label("rubric.short-reading")}</span></td>\n")
         if (settings.isMoreDetailed) {
-            contentOf({ it.reading_address }, { it.reading_address }, { it.reading_address })?.let {
+            TextInheritance.find("reading_address", listOf(
+                { if (it == "reading") feast?.reading else feast?.reading_address },
+                { if (it == "reading") periodical?.reading else periodical?.reading_address },
+                { if (it == "reading") psalter?.reading else psalter?.reading_address },
+            ))?.let {
                 combinedText.append("<td align=\"right\"><font color=\"red\">$it</font></td>\n")
             }
         }
@@ -790,9 +794,8 @@ class LiturgyService(
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
 
-        val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
-        fun contentOf(feastSel: (Any) -> String?, periodSel: (Any) -> String?, psalterSel: ((Any) -> String?)? = null, ant: Boolean = false): String? {
-            return feast?.let { feastSel(it) }?.let { if (ant && paschal) withAlleluia(it) else it } ?: periodical?.let { periodSel(it) } ?: psalter?.let { psalterSel?.invoke(it) }
+        fun contentOf(feastSel: (Any) -> String?, periodSel: (Any) -> String?, psalterSel: ((Any) -> String?)? = null): String? {
+            return feast?.let { feastSel(it) } ?: periodical?.let { periodSel(it) } ?: psalter?.let { psalterSel?.invoke(it) }
         }
 
         val isSolemnity = feastType == RankKeys.SOLEMNITY
@@ -834,31 +837,19 @@ class LiturgyService(
             return complementaryPsalms[defaultName]
         }
 
-        fun minorPsalmCol(i: Int, col: String): String? {
-            if (col == "opening_antiphon" || col == "closing_antiphon") {
-                return contentOf({ getMinorFeastCol(it, "psalm_${i}__$col") }, { getMinorPeriodCol(it, "psalm_${i}__$col") }, { getMinorPsalterCol(it, "psalm_${i}__$col") })
+        val ofFeast: TextSource = { field -> feast?.let { getMinorFeastCol(it, field) } }
+        // The daytime psalms of the four-week psalter (open texts); the Polish texts keep them in the seasons.
+        val ofDay = listOf<TextSource>({ field -> periodical?.let { getMinorPeriodCol(it, field) } }, { field -> psalter?.let { getMinorPsalterCol(it, field) } })
+
+        fun psalmText(field: String): String? {
+            val complementary = field.substringAfter("psalm_").substringBefore("__").toIntOrNull()?.let(::getComplementaryPsalmInfo)
+            val below = when {
+                field.endsWith("antiphon") -> ofDay
+                sundayWeek1Periodical != null -> listOf<TextSource>({ getMinorPeriodCol(sundayWeek1Periodical, it) })
+                complementary != null -> listOf<TextSource>({ psalmInfoCol(complementary, it.substringAfter("__")) })
+                else -> ofDay
             }
-            val feastVal = feast?.let { getMinorFeastCol(it, "psalm_${i}__$col") }
-            if (feastVal != null) return feastVal
-            if (useSundayWeek1Psalms && sundayWeek1Periodical != null) {
-                return getMinorPeriodCol(sundayWeek1Periodical, "psalm_${i}__$col")
-            }
-            if (useComplementaryPsalms) {
-                val comp = getComplementaryPsalmInfo(i)
-                if (comp != null) {
-                    return when (col) {
-                        "psalm_name" -> comp.name
-                        "summary" -> comp.summary
-                        "verset" -> comp.verset
-                        "verset_address" -> comp.versetAddress
-                        "psalm_text" -> comp.text
-                        else -> null
-                    }
-                }
-            }
-            // The daytime psalms of the four-week psalter (open texts); the Polish texts keep them in the seasons.
-            return periodical?.let { getMinorPeriodCol(it, "psalm_${i}__$col") }
-                ?: psalter?.let { getMinorPsalterCol(it, "psalm_${i}__$col") }
+            return TextInheritance.find(field, listOf(ofFeast) + below)
         }
 
         val isLentVal = SeasonKeys.isLent(liturgicalPeriodWeek)
@@ -884,19 +875,11 @@ class LiturgyService(
         appendHymn(combinedText, hymn["hymn"], hymnChoice)
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
-        appendPsalms(combinedText, 
-            { i: Int -> minorPsalmCol(i, "opening_antiphon") },
-            { i: Int -> minorPsalmCol(i, "psalm_name") },
-            { i: Int -> minorPsalmCol(i, "summary") },
-            { i: Int -> minorPsalmCol(i, "verset") },
-            { i: Int -> minorPsalmCol(i, "verset_address") },
-            { i: Int -> minorPsalmCol(i, "psalm_text") },
-            { i: Int -> minorPsalmCol(i, "closing_antiphon") }
-        )
+        appendPsalms(combinedText, ::psalmText)
 
         combinedText.append("<table style=\"width:100%\"><tr>\n<td><span class=\"red\">${label("rubric.short-reading")}</span></td>\n")
         if (settings.isMoreDetailed) {
-            contentOf({ getMinorFeastCol(it, "reading_address") }, { getMinorPeriodCol(it, "reading_address") }, { getMinorPsalterCol(it, "reading_address") })?.let {
+            TextInheritance.find("reading_address", listOf(ofFeast) + ofDay)?.let {
                 combinedText.append("<td align=\"right\"><font color=\"red\">$it</font></td>\n")
             }
         }
@@ -1503,7 +1486,7 @@ class LiturgyService(
         val own: Map<String, String?> = own.mapValues { (field, text) -> alleluia(field, text) }
 
         /** What the hour has without any choice: the text of the celebration, or else of the weekday. */
-        operator fun get(field: String): String? = own[field] ?: day[field]
+        operator fun get(field: String): String? = TextInheritance.find(field, listOf(own::get, day::get))
 
         /** Whether the celebration refers here to a text its Common does not have in this season. */
         fun isMissingInCommon(field: String): Boolean = own[field] == null && CommonReference.PREFIX in written[field].orEmpty()
@@ -1527,7 +1510,7 @@ class LiturgyService(
     private fun partsOf(season: MorningPrayer_Periodical?, psalter: MorningPrayer_Psalter?): Map<String, String?> = mapOf(
         "hymn" to (season?.hymn ?: psalter?.hymn),
         "reading" to (season?.reading ?: psalter?.reading),
-        "reading_address" to (season?.reading_address ?: psalter?.reading_address),
+        "reading_address" to (season?.reading_address ?: psalter?.reading_address.takeIf { season?.reading == null }),
         "responsory" to (season?.responsory ?: psalter?.responsory),
         "opening_canticle_antiphon" to (season?.opening_canticle_antiphon ?: psalter?.opening_canticle_antiphon),
         "closing_canticle_antiphon" to (season?.closing_canticle_antiphon ?: psalter?.closing_canticle_antiphon),
@@ -1537,7 +1520,7 @@ class LiturgyService(
     private fun partsOf(season: EveningPrayer_Periodical?, psalter: EveningPrayer_Psalter?): Map<String, String?> = mapOf(
         "hymn" to (season?.hymn ?: psalter?.hymn),
         "reading" to (season?.reading ?: psalter?.reading),
-        "reading_address" to (season?.reading_address ?: psalter?.reading_address),
+        "reading_address" to (season?.reading_address ?: psalter?.reading_address.takeIf { season?.reading == null }),
         "responsory" to (season?.responsory ?: psalter?.responsory),
         "opening_canticle_antiphon" to (season?.opening_canticle_antiphon ?: psalter?.opening_canticle_antiphon),
         "closing_canticle_antiphon" to (season?.closing_canticle_antiphon ?: psalter?.closing_canticle_antiphon),
@@ -1814,30 +1797,36 @@ class LiturgyService(
         }
     }
 
-    private fun appendPsalms(
-        sb: StringBuilder,
-        oa: (Int) -> String?,
-        pn: (Int) -> String?,
-        s: (Int) -> String?,
-        v: (Int) -> String?,
-        va: (Int) -> String?,
-        pt: (Int) -> String?,
-        ca: (Int) -> String?
-    ) {
+    /** The three psalms of an hour with their antiphons; [text] gives a text by its column. */
+    private fun appendPsalms(sb: StringBuilder, text: (field: String) -> String?) {
         for (i in 1..3) {
-            oa(i)?.let { sb.append("<div class=\"aka\"><span class=\"red\">$i ${label("rubric.ant-numbered")} </span>$it</div>") }
-            pn(i)?.let { sb.append("<div class=\"centered\"><p><span class=\"red\">$it</span></p></div>") }
+            fun of(column: String) = text("psalm_${i}__$column")
+            of("opening_antiphon")?.let { sb.append("<div class=\"aka\"><span class=\"red\">$i ${label("rubric.ant-numbered")} </span>$it</div>") }
+            of("psalm_name")?.let { sb.append("<div class=\"centered\"><p><span class=\"red\">$it</span></p></div>") }
             if (settings.isMoreDetailed) {
-                s(i)?.let { sb.append("<div align=center><font color=red>$it</font></div>") }
-                v(i)?.let { valStr ->
-                    sb.append("<div class=aka><i>$valStr</i>")
-                    va(i)?.let { addr -> sb.append(" ($addr)") }
+                of("summary")?.let { sb.append("<div align=center><font color=red>$it</font></div>") }
+                of("verset")?.let { verset ->
+                    sb.append("<div class=aka><i>$verset</i>")
+                    of("verset_address")?.let { sb.append(" ($it)") }
                     sb.append("\n</div><br/>")
                 }
             }
-            pt(i)?.let { sb.append(it) }
-            ca(i)?.let { sb.append("<div class=\"aka\"><span class=\"red\">${label("rubric.ant")} </span>$it<br/><br/></div>") }
+            of("psalm_text")?.let { sb.append(it) }
+            of("closing_antiphon")?.let { sb.append("<div class=\"aka\"><span class=\"red\">${label("rubric.ant")} </span>$it<br/><br/></div>") }
         }
+    }
+
+    /** [column] of the psalm a field such as `psalm_2__verset` is about. */
+    private fun psalmField(field: String, column: (n: Int, column: String) -> String?): String? =
+        column(field.substringAfter("psalm_").substringBefore("__").toInt(), field.substringAfter("__"))
+
+    private fun psalmInfoCol(psalm: PsalmInfo, column: String): String? = when (column) {
+        "psalm_name" -> psalm.name
+        "summary" -> psalm.summary
+        "verset" -> psalm.verset
+        "verset_address" -> psalm.versetAddress
+        "psalm_text" -> psalm.text
+        else -> null
     }
 
     /** [text] cut after a whole word when it is longer than [maxLength]. */

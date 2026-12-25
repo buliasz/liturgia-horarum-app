@@ -94,7 +94,13 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
   `evening-prayer`, `night-prayer`. An hour without fields still says that the celebration has this hour.
 - **`## field`**: the name of a database field, for example `hymn`, `prayer`, `psalm_1.opening_antiphon`,
   `big_reading_2.text` (the columns of the tables in `shared/src/commonMain/sqldelight`, with `.` in place
-  of `__`). A missing field means the text of the season or of the psalter (inheritance).
+  of `__`). A missing field means the text of the season or of the psalter (inheritance). Not inherited is what
+  belongs to an own text, because there it is about something else; when it is missing, nothing is shown:
+  - own `psalm_N.psalm_name`: `summary`, `verset` and `verset_address` of that psalm; own `verset`: `verset_address`;
+  - own `big_reading_N.text`: `title`, `address` and `summary` of that reading; own `responsory`:
+    `responsory_address`; own `reading`: `reading_address`;
+  - one antiphon for several psalms, given as the opening one of the first psalm and the closing one of the last:
+    the antiphons in between.
 - `@psalm <name>` inserts the text of the fixed psalm of that name.
 - `@common <id> <number>` inserts a text of a Common (celebrations only, see "Commons of the saints").
 - The label `text.missing` in `labels.yaml` (optional) is the text shown in place of a missing hymn,

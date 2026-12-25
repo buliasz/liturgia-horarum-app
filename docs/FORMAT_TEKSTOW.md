@@ -72,7 +72,12 @@ rank:
 - **`# godzina`**: `invitatory`, `office-of-readings`, `morning-prayer`, `terce`, `sext`, `none`,
   `evening-prayer`, `night-prayer`. Godzina bez pól nadal oznacza, że obchód ma tę godzinę.
 - **`## pole`**: nazwa pola bazy, np. `hymn`, `prayer`, `psalm_1.opening_antiphon`, `big_reading_2.text`.
-  Brak pola = tekst z okresu lub psałterza (dziedziczenie).
+  Brak pola = tekst z okresu lub psałterza (dziedziczenie). Nie dziedziczy się tego, co należy do własnego
+  tekstu, bo tam dotyczy czego innego; gdy tego brakuje, nic się nie pokazuje:
+  - własne `psalm_N.psalm_name`: `summary`, `verset` i `verset_address` tego psalmu; własne `verset`: `verset_address`;
+  - własne `big_reading_N.text`: `title`, `address` i `summary` tego czytania; własne `responsory`:
+    `responsory_address`; własne `reading`: `reading_address`;
+  - jedna antyfona na kilka psalmów, podana jako początkowa pierwszego i końcowa ostatniego: antyfony pomiędzy nimi.
 - `@psalm <nazwa>` wstawia tekst psalmu stałego o tej nazwie.
 - `@common <id> <numer>` wstawia tekst z działu tekstów wspólnych (tylko w obchodach, zob. „Teksty wspólne o świętych”).
 - Etykieta `text.missing` w `labels.yaml` (opcjonalna) to tekst pokazywany zamiast brakującego hymnu,
