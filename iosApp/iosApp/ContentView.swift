@@ -184,8 +184,12 @@ struct ContentView: View {
                         scrollToCurrentOffice(proxy, isToday: nowToday, office: currentOffice)
                     }
                 }
-                .navigationTitle(viewModel.breviary1962 != nil ? Text(verbatim: "Breviarium Romanum") : Text("Breviary"))
+                .navigationTitle(screenTitle)
                 .toolbar {
+                ToolbarItem(placement: .principal) {
+                    toolbarTitle
+                }
+
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Today") {
                         viewModel.selectedDate = Date()
@@ -494,6 +498,24 @@ struct ContentView: View {
         }
     }
 
+    private var screenTitle: Text {
+        viewModel.breviary1962 != nil ? Text(verbatim: "Breviarium Romanum") : Text("Breviary")
+    }
+
+    /// The title between the buttons of the bar; a screen too narrow for the whole title shows none.
+    @ViewBuilder
+    private var toolbarTitle: some View {
+        let title = screenTitle.font(.headline).lineLimit(1)
+        if #available(iOS 16.0, *) {
+            ViewThatFits(in: .horizontal) {
+                title
+                Color.clear.frame(width: 0, height: 0)
+            }
+        } else {
+            title
+        }
+    }
+
     private func scrollToCurrentOffice(_ proxy: ScrollViewProxy, isToday: Bool, office: String) {
         guard isToday else { return }
         DispatchQueue.main.async {
@@ -582,41 +604,60 @@ private struct DayFeastSelectorCard: View {
         }
     }
 
-    @ViewBuilder
     private var cardContent: some View {
-        HStack(spacing: 8) {
-            Text(title)
-                .font(.system(.body, design: design))
-                .foregroundColor(.primary)
-            Spacer(minLength: 8)
-            if let feast = selectedFeast ?? availableFeasts.first {
-                if isExpandable {
-                    HStack(spacing: 4) {
-                        Text(feast.feastName ?? feast.liturgicalPeriodWeek)
-                            .font(.system(.subheadline, design: design))
-                            .foregroundColor(.secondary)
-                            .lineLimit(2)
-                            .truncationMode(.tail)
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundColor(.secondary)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(minHeight: 44)
-                } else {
-                    Text(feast.feastName ?? feast.liturgicalPeriodWeek)
-                        .font(.system(.subheadline, design: design))
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
+        HStack(spacing: 4) {
+            titleAndName
+            if isExpandable {
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 14)
-        .frame(minHeight: 52)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+    }
+
+    /// The name of the celebration stands beside the title; when it does not fit there, it goes below it, in full.
+    @ViewBuilder
+    private var titleAndName: some View {
+        if #available(iOS 16.0, *) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    titleText
+                    Spacer(minLength: 8)
+                    nameText
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    titleText
+                    nameText
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            HStack(spacing: 8) {
+                titleText
+                Spacer(minLength: 8)
+                nameText.multilineTextAlignment(.trailing)
+            }
+        }
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(.system(.body, design: design))
+            .foregroundColor(.primary)
+    }
+
+    @ViewBuilder
+    private var nameText: some View {
+        if let feast = selectedFeast ?? availableFeasts.first {
+            Text(feast.feastName ?? feast.liturgicalPeriodWeek)
+                .font(.system(.subheadline, design: design))
+                .foregroundColor(.secondary)
+        }
     }
 }
 
