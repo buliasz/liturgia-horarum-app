@@ -106,6 +106,8 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
 - The label `text.missing` in `labels.yaml` (optional) is the text shown in place of a missing hymn,
   reading, responsory, intercessions, prayer or antiphon of the gospel canticle. Without it the missing
   parts are left out.
+- The labels `holy-saturday` and `easter-vigil` (optional) are the headings of Evening Prayer and Night Prayer of Holy
+  Saturday, whose texts are under `easter-day`. Without them these hours have the label `paschal-triduum`.
 - Several variants of a hymn or of the invitatory antiphon are separated by a line with `|`; the user chooses one,
   and the choice is kept for that day.
 - The Marian anthems after Night Prayer are the fixed texts `marian-anthem.1`, `marian-anthem.2`…, with a `title`

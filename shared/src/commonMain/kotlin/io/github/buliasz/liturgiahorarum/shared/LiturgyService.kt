@@ -176,8 +176,19 @@ class LiturgyService(
         name: String?,
         suffix: String?,
         rankKey: String?,
-        isGeneral: Boolean = true
-    ) = FeastInfo(pos, periodKey, place, name, suffix, rankKey, isGeneral, label(periodKey), rankKey?.let { label(it) })
+        isGeneral: Boolean = true,
+        periodLabel: String = label(periodKey),
+    ) = FeastInfo(pos, periodKey, place, name, suffix, rankKey, isGeneral, periodLabel, rankKey?.let { label(it) })
+
+    /**
+     * The name of the season [periodKey] over the hour [officeName] of [date]. The evening of Holy Saturday has its texts
+     * under the season of Easter Sunday, but it is not Easter Sunday yet: Evening Prayer has the label `holy-saturday` and
+     * Night Prayer `easter-vigil`, or both the name of the Triduum in a package without these labels.
+     */
+    private fun periodLabel(periodKey: String, officeName: String, date: LocalDate): String {
+        if (periodKey != SeasonKeys.EASTER_DAY || date == getEasterDate(date.year)) return label(periodKey)
+        return labels[if (officeName == "NightPrayer") "easter-vigil" else "holy-saturday"] ?: label(SeasonKeys.PASCHAL_TRIDUUM)
+    }
 
     private data class MatchResult(val score: Int, val isGeneral: Boolean)
 
@@ -426,7 +437,7 @@ class LiturgyService(
         combinedText.append("<div>${activeFeast?.getHtmlDescription() ?: label(liturgicalPeriodWeek)}</div>")
         combinedText.append("<h2>${label("office.office-of-readings")}</h2>")
 
-        appendOGodCome(combinedText, isLentVal)
+        appendOGodCome(combinedText, date, isEvening = false)
         val texts = HourTexts(
             own = mapOf("hymn" to feast?.hymn), day = mapOf("hymn" to (periodical?.hymn ?: psalter?.hymn)), paschal = paschal,
             written = mapOf("hymn" to writtenRow?.hymn),
@@ -546,7 +557,7 @@ class LiturgyService(
         combinedText.append("<div>${activeFeast?.getHtmlDescription() ?: label(liturgicalPeriodWeek)}</div>")
         combinedText.append("<h2>${label("office.morning-prayer")}</h2>")
 
-        appendOGodCome(combinedText, SeasonKeys.isLent(activeFeast?.periodKey ?: dayInfo.liturgicalPeriodWeek))
+        appendOGodCome(combinedText, date, isEvening = false)
         
         val texts = HourTexts(
             own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal,
@@ -622,10 +633,10 @@ class LiturgyService(
 
         val combinedText = StringBuilder()
         combinedText.append("<div>$formattedDate</div>")
-        combinedText.append("<div>${activeFeast?.getHtmlDescription() ?: label(liturgicalPeriodWeek)}</div>")
+        combinedText.append("<div>${activeFeast?.getHtmlDescription() ?: periodLabel(liturgicalPeriodWeek, "EveningPrayer", date)}</div>")
         combinedText.append("<h2>${label("office.evening-prayer")}</h2>")
 
-        appendOGodCome(combinedText, SeasonKeys.isLent(activeFeast?.periodKey ?: dayInfo.liturgicalPeriodWeek))
+        appendOGodCome(combinedText, date, isEvening = true)
         
         val texts = HourTexts(
             own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal,
@@ -719,10 +730,10 @@ class LiturgyService(
 
         val combinedText = StringBuilder()
         combinedText.append("<div>$formattedDate</div>")
-        combinedText.append("<div>${activeFeast?.getHtmlDescription() ?: label(liturgicalPeriodWeek)}</div>")
+        combinedText.append("<div>${activeFeast?.getHtmlDescription() ?: periodLabel(liturgicalPeriodWeek, "NightPrayer", date)}</div>")
         combinedText.append("<h2>${label("office.night-prayer")}</h2>")
 
-        appendOGodCome(combinedText, SeasonKeys.isLent(activeFeast?.periodKey ?: dayInfo.liturgicalPeriodWeek))
+        appendOGodCome(combinedText, date, isEvening = true)
         
         val choices = mutableListOf<TextChoice>()
         val hymn = HourTexts(own = mapOf("hymn" to feast?.hymn), day = mapOf("hymn" to (periodical?.hymn ?: psalter?.hymn)))
@@ -867,7 +878,6 @@ class LiturgyService(
             return TextInheritance.find(field, listOf(ofFeast) + below)
         }
 
-        val isLentVal = SeasonKeys.isLent(liturgicalPeriodWeek)
         val title = when(officeName) {
             "Terce" -> label("office.terce")
             "Sext" -> label("office.sext")
@@ -880,7 +890,7 @@ class LiturgyService(
         combinedText.append("<div>${activeFeast?.getHtmlDescription() ?: label(liturgicalPeriodWeek)}</div>")
         combinedText.append("<h2>$title</h2>")
 
-        appendOGodCome(combinedText, isLentVal)
+        appendOGodCome(combinedText, date, isEvening = false)
         
         val hymn = HourTexts(
             own = mapOf("hymn" to feast?.let { getMinorFeastCol(it, "hymn") }),
@@ -1020,7 +1030,8 @@ class LiturgyService(
                         name = null,
                         suffix = null,
                         rankKey = null,
-                        isGeneral = true
+                        isGeneral = true,
+                        periodLabel = periodLabel(liturgicalPeriodWeek, officeName, date),
                     )
                 )
             }
@@ -1803,9 +1814,9 @@ class LiturgyService(
         }
     }
 
-    private fun appendOGodCome(sb: StringBuilder, isL: Boolean) {
+    private fun appendOGodCome(sb: StringBuilder, date: LocalDate, isEvening: Boolean) {
         sb.append(fixedText("o-god-come"))
-        if (!isL) {
+        if (!isOpeningWithoutAlleluia(date, isEvening)) {
             sb.append("<div>${label("rubric.alleluia")}<br/><br/></div>")
         } else {
             sb.append("<br/>")

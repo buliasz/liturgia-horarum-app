@@ -83,6 +83,8 @@ rank:
 - Etykieta `text.missing` w `labels.yaml` (opcjonalna) to tekst pokazywany zamiast brakującego hymnu,
   czytania, responsorium, prośb, modlitwy lub antyfony do pieśni ewangelicznej. Bez niej brakujące
   części są pomijane.
+- Etykiety `holy-saturday` i `easter-vigil` (opcjonalne) to nagłówki Nieszporów i Komplety Wielkiej Soboty, których teksty są
+  pod `easter-day`. Bez nich te godziny mają etykietę `paschal-triduum`.
 - Kilka wariantów hymnu lub antyfony wezwania rozdziela linia z `|`; użytkownik wybiera jeden, a wybór jest
   pamiętany na dany dzień.
 - Antyfony maryjne po Komplecie to teksty stałe `marian-anthem.1`, `marian-anthem.2`… z tytułem (`title`) na

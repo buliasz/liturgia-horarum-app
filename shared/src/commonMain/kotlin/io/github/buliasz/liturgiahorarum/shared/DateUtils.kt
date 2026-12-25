@@ -19,6 +19,13 @@ internal fun triduumDayKey(date: LocalDate): String? = when (date) {
     else -> null
 }
 
+/**
+ * Whether the opening of the hours ("O God, come to my assistance") goes without its Alleluia: from Ash Wednesday to Night
+ * Prayer of Holy Saturday, whatever is celebrated. [isEvening] stands for Evening Prayer and Night Prayer.
+ */
+internal fun isOpeningWithoutAlleluia(date: LocalDate, isEvening: Boolean): Boolean =
+    triduumDayKey(date) != null || SeasonKeys.isLent(calculateLiturgicalPeriodWeek(date, isEvening))
+
 fun getEasterDate(year: Int): LocalDate {
     val a = year % 19
     val b = year / 100
@@ -238,6 +245,7 @@ fun LocalDate.formatDisplay(language: String? = SharedText.uiLanguage): String {
 /** Predicates over language-neutral season keys produced by [calculateLiturgicalDayInfo]. */
 object SeasonKeys {
     const val ORDINARY_SUNDAY_3 = "ordinary-sunday-3"
+    const val PASCHAL_TRIDUUM = "paschal-triduum"
     const val EASTER_DAY = "easter-day"
     const val PENTECOST = "pentecost"
 
