@@ -18,6 +18,7 @@ extension View {
 struct ContentView: View {
     @StateObject private var viewModel = LiturgyViewModel()
     @Environment(\.colorScheme) private var colorScheme
+    @State private var isNarrow = false
     @State private var showingTodayFeastPicker = false
     @State private var showingEveningFeastPicker = false
     @State private var showingEpubExport = false
@@ -184,12 +185,16 @@ struct ContentView: View {
                         scrollToCurrentOffice(proxy, isToday: nowToday, office: currentOffice)
                     }
                 }
+                .background(
+                    GeometryReader { geometry in
+                        Color.clear
+                            .onAppear { isNarrow = geometry.size.width < Self.narrowWidth }
+                            .onChange(of: geometry.size.width) { isNarrow = $0 < Self.narrowWidth }
+                    }
+                )
                 .navigationTitle(screenTitle)
+                .navigationBarTitleDisplayMode(isNarrow ? .inline : .automatic)
                 .toolbar {
-                ToolbarItem(placement: .principal) {
-                    toolbarTitle
-                }
-
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Today") {
                         viewModel.selectedDate = Date()
@@ -498,22 +503,12 @@ struct ContentView: View {
         }
     }
 
-    private var screenTitle: Text {
-        viewModel.breviary1962 != nil ? Text(verbatim: "Breviarium Romanum") : Text("Breviary")
-    }
+    /// The buttons of the bar leave no room for the title on a screen narrower than this (iPhone SE, iPhone mini).
+    private static let narrowWidth: CGFloat = 390
 
-    /// The title between the buttons of the bar; a screen too narrow for the whole title shows none.
-    @ViewBuilder
-    private var toolbarTitle: some View {
-        let title = screenTitle.font(.headline).lineLimit(1)
-        if #available(iOS 16.0, *) {
-            ViewThatFits(in: .horizontal) {
-                title
-                Color.clear.frame(width: 0, height: 0)
-            }
-        } else {
-            title
-        }
+    private var screenTitle: Text {
+        if isNarrow { return Text(verbatim: "") }
+        return viewModel.breviary1962 != nil ? Text(verbatim: "Breviarium Romanum") : Text("Breviary")
     }
 
     private func scrollToCurrentOffice(_ proxy: ScrollViewProxy, isToday: Bool, office: String) {
