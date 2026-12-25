@@ -12,13 +12,22 @@ struct SettingsView: View {
         NavigationView {
             Form {
                 Section(header: Text("Region and religious order")) {
-                    Picker("Diocese", selection: $viewModel.diocese) {
+                    SettingsPicker(
+                        title: "Diocese",
+                        value: viewModel.dioceseChoices.first { $0.id == viewModel.diocese }?.name ?? viewModel.diocese,
+                        selection: $viewModel.diocese
+                    ) {
                         ForEach(viewModel.dioceseChoices, id: \.id) { d in
                             Text(d.name).tag(d.id)
                         }
                     }
                     
-                    Picker("Congregation", selection: $viewModel.congregation) {
+                    SettingsPicker(
+                        title: "Congregation",
+                        value: viewModel.congregationChoices.first { $0.id == viewModel.congregation }?.name
+                            ?? viewModel.congregation,
+                        selection: $viewModel.congregation
+                    ) {
                         ForEach(viewModel.congregationChoices, id: \.id) { c in
                             Text(c.name).tag(c.id)
                         }
@@ -30,18 +39,16 @@ struct SettingsView: View {
                         SourcesView(model: viewModel.sources, design: viewModel.fontDesign)
                             .applyAppFontDesign(viewModel.fontDesign)
                     } label: {
-                        HStack {
-                            Text("Text source")
-                            Spacer()
-                            Text(viewModel.activeSourceName ?? "")
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
+                        SettingsValueLabel(title: "Text source", value: viewModel.activeSourceName ?? "")
                     }
                     Toggle("Show more details\n(sigla and introductions to psalms and readings)", isOn: $viewModel.isMoreDetailed)
                     if viewModel.hasCommons {
-                        Picker("Chosen first in memorials", selection: $viewModel.preferCommonTexts) {
+                        SettingsPicker(
+                            title: "Chosen first in memorials",
+                            value: viewModel.preferCommonTexts
+                                ? String(localized: "Commons of the saints") : String(localized: "Weekday"),
+                            selection: $viewModel.preferCommonTexts
+                        ) {
                             Text("Commons of the saints").tag(true)
                             Text("Weekday").tag(false)
                         }
@@ -67,7 +74,11 @@ struct SettingsView: View {
                 }
                 
                 Section(header: Text("Font")) {
-                    Picker("Typeface", selection: $viewModel.appFont) {
+                    SettingsPicker(
+                        title: "Typeface",
+                        value: viewModel.fontList[min(max(Int(viewModel.appFont), 0), viewModel.fontList.count - 1)],
+                        selection: $viewModel.appFont
+                    ) {
                         ForEach(0..<viewModel.fontList.count, id: \.self) { idx in
                             Text(viewModel.fontList[idx]).tag(idx)
                         }
@@ -91,5 +102,63 @@ struct SettingsView: View {
         }
         .navigationViewStyle(.stack)
         .applyAppFontDesign(viewModel.fontDesign)
+    }
+}
+
+/// The title and the chosen value of a settings row. A value which does not fit beside the title goes below it, in full.
+struct SettingsValueLabel: View {
+    let title: LocalizedStringKey
+    let value: String
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text(title)
+                    Spacer()
+                    valueText
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    valueText
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .multilineTextAlignment(.leading)
+        } else {
+            HStack {
+                Text(title)
+                Spacer()
+                valueText.multilineTextAlignment(.trailing)
+            }
+        }
+    }
+
+    private var valueText: some View {
+        Text(value).foregroundColor(.secondary)
+    }
+}
+
+/// A menu of choices whose row shows the whole chosen value: the row of a plain `Picker` cuts it to one line.
+private struct SettingsPicker<Selection: Hashable, Choices: View>: View {
+    let title: LocalizedStringKey
+    let value: String
+    @Binding var selection: Selection
+    @ViewBuilder let choices: () -> Choices
+
+    var body: some View {
+        Menu {
+            Picker(title, selection: $selection, content: choices)
+        } label: {
+            HStack {
+                SettingsValueLabel(title: title, value: value)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .foregroundColor(.primary)
+            .contentShape(Rectangle())
+        }
     }
 }

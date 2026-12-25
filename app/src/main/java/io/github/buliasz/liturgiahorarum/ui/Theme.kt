@@ -5,6 +5,8 @@ package io.github.buliasz.liturgiahorarum.ui
 
 import android.app.Activity
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -15,6 +17,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -100,11 +103,23 @@ fun LiturgiaHorarumTheme(
 
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
-    // System bar icons follow the app theme (dark icons on the light theme), not the system's mode.
+    // The system bars follow the app theme, not the system's mode: the window's background shows behind them (before
+    // Android 15 they have a colour of their own), so it must fit the colour of their icons.
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val background = colorScheme.background.toArgb()
+            window.setBackgroundDrawable(ColorDrawable(background))
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                @Suppress("DEPRECATION")
+                window.statusBarColor = background
+                // Android 7 has only white icons in the navigation bar.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    @Suppress("DEPRECATION")
+                    window.navigationBarColor = background
+                }
+            }
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !darkTheme
                 isAppearanceLightNavigationBars = !darkTheme

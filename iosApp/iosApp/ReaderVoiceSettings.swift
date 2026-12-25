@@ -116,14 +116,7 @@ struct ReaderVoiceSection: View {
                 ReaderVoiceView(model: model)
                     .applyAppFontDesign(design)
             } label: {
-                HStack {
-                    Text("Reader voice")
-                    Spacer()
-                    Text(model.chosenLabel)
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
+                SettingsValueLabel(title: "Reader voice", value: model.chosenLabel)
             }
         }
     }
