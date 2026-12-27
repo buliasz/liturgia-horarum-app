@@ -121,6 +121,14 @@ class SharedSettings(private val settings: Settings) {
 		if (key.startsWith(TextChoice.KEY_PREFIX)) settings.putString(key, optionId)
 	}
 
+	/** Forgets the user's own choice under [key]: the arrangement of the Hebdomadarz counts again, or else the default. */
+	fun removeTextChoice(key: String) {
+		if (key.startsWith(TextChoice.KEY_PREFIX)) settings.remove(key)
+	}
+
+	/** What the Hebdomadarz of the community has chosen. The user's own choices come first. */
+	val arrangements: ArrangementStore by lazy { ArrangementStore(settings) }
+
 	companion object {
 		const val TEXT_ZOOM_DEFAULT = 100
 		const val TEXT_ZOOM_MIN = 80

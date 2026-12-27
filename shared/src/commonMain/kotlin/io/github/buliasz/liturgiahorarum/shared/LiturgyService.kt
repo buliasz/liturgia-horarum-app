@@ -328,7 +328,8 @@ class LiturgyService(
 
         val psalmChoice = fixedChoice(
             TextChoice.key(date, "invitatory", activeFeast?.feastPlace, feastName.orEmpty(), TextChoice.INVITATORY_PSALM),
-            TextChoice.INVITATORY_PSALM, invitatoryPsalms.map { TextOption(it.name, "", emptyMap(), it.name) }, defaultPsalmIdx,
+            TextChoice.INVITATORY_PSALM, invitatoryPsalms.map { TextOption(it.name, "", mapOf("text" to it.text), it.name) }, defaultPsalmIdx,
+            arranged(date, "invitatory", TextChoice.INVITATORY_PSALM),
         )
         appendChoiceList(combinedText, psalmChoice, label("rubric.invitatory-psalm"))
 
@@ -397,7 +398,7 @@ class LiturgyService(
         }
 
         appendChoiceScript(combinedText, listOfNotNull(psalmChoice, choice))
-        return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
+        return LiturgyResult.Success(finalizeHtml(combinedText.toString()), missingArrangements(date, "invitatory", listOfNotNull(psalmChoice, choice), texts))
     }
 
     fun generateOfficeOfReadings(date: LocalDate, formattedDate: String = formatDate(date), selectedFeast: FeastInfo? = null): LiturgyResult {
@@ -532,7 +533,7 @@ class LiturgyService(
         combinedText.append(fixedText("dismissal"))
 
         appendChoiceScript(combinedText, choices.values)
-        return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
+        return LiturgyResult.Success(finalizeHtml(combinedText.toString()), missingArrangements(date, "office-of-readings", choices.values, texts))
     }
 
     fun generateMorningPrayer(date: LocalDate, formattedDate: String = formatDate(date), selectedFeast: FeastInfo? = null): LiturgyResult {
@@ -611,7 +612,7 @@ class LiturgyService(
         }
 
         appendChoiceScript(combinedText, choices.values)
-        return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
+        return LiturgyResult.Success(finalizeHtml(combinedText.toString()), missingArrangements(date, "morning-prayer", choices.values, texts))
     }
 
     fun generateEveningPrayer(date: LocalDate, formattedDate: String = formatDate(date), selectedFeast: FeastInfo? = null): LiturgyResult {
@@ -691,7 +692,7 @@ class LiturgyService(
         }
 
         appendChoiceScript(combinedText, choices.values)
-        return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
+        return LiturgyResult.Success(finalizeHtml(combinedText.toString()), missingArrangements(date, "evening-prayer", choices.values, texts))
     }
 
     fun generateNightPrayer(date: LocalDate, formattedDate: String = formatDate(date), selectedFeast: FeastInfo? = null): LiturgyResult {
@@ -793,7 +794,7 @@ class LiturgyService(
         appendMarianAnthem(combinedText, date, choices)
         appendChoiceScript(combinedText, choices)
 
-        return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
+        return LiturgyResult.Success(finalizeHtml(combinedText.toString()), missingArrangements(date, "night-prayer", choices, hymn))
     }
 
     fun generateMinorOffice(date: LocalDate, formattedDate: String = formatDate(date), officeName: String, selectedFeast: FeastInfo? = null): LiturgyResult {
@@ -935,7 +936,7 @@ class LiturgyService(
         combinedText.append(fixedText("dismissal"))
         appendChoiceScript(combinedText, listOfNotNull(hymnChoice))
 
-        return LiturgyResult.Success(finalizeHtml(combinedText.toString()))
+        return LiturgyResult.Success(finalizeHtml(combinedText.toString()), missingArrangements(date, officeName.lowercase(), listOfNotNull(hymnChoice), hymn))
     }
 
     private data class FeastRowCols(
@@ -1588,14 +1589,37 @@ class LiturgyService(
         if (variants.size < 2) return null
         val source = if (texts.own[main] != null) TextOption.PROPER else TextOption.WEEKDAY
         val options = titled(variants.mapIndexed { i, text -> numbered(source, "", i, mapOf(main to text)) }, main)
-        return fixedChoice(TextChoice.key(date, hour, feast?.feastPlace, feast?.feastName.orEmpty(), element.id), element.id, options, 0)
+        val key = TextChoice.key(date, hour, feast?.feastPlace, feast?.feastName.orEmpty(), element.id)
+        return fixedChoice(key, element.id, options, 0, arranged(date, hour, element.id))
     }
 
-    /** A choice from [options] that shows the option number [default] until the user chooses. */
-    private fun fixedChoice(key: String, part: String, options: List<TextOption>, default: Int): TextChoice {
+    /** A choice from [options] that shows the option number [default] until the user or the Hebdomadarz ([arranged]) chooses. */
+    private fun fixedChoice(key: String, part: String, options: List<TextOption>, default: Int, arranged: Arrangement?): TextChoice {
         val saved = settings.getTextChoice(key)
-        return TextChoice(key, part, options, options.indexOfFirst { it.id == saved }.takeIf { it >= 0 } ?: default)
+        fun indexOf(matches: (TextOption) -> Boolean) = options.indexOfFirst(matches).takeIf { it >= 0 }
+        val own = indexOf { it.id == saved }
+        val followed = if (own == null && arranged != null) indexOf { it.hash == arranged.value } else null
+        return TextChoice(key, part, options, own ?: followed ?: default, arranged.takeIf { own == null && followed == null })
     }
+
+    /** What the Hebdomadarz has chosen for the [part] of the [hour]. */
+    private fun arranged(date: LocalDate, hour: String, part: String): Arrangement? =
+        settings.arrangements.of(date, hour).firstOrNull { it.element == part }
+
+    /**
+     * The choices of the Hebdomadarz for the [hour] that are not followed for want of the text. Where the hour has nothing to
+     * choose, the only one of its [texts] may be the chosen one. Parts this version does not know are not reported.
+     */
+    private fun missingArrangements(date: LocalDate, hour: String, choices: Collection<TextChoice>, texts: HourTexts): List<Arrangement> =
+        settings.arrangements.of(date, hour).filter { arrangement ->
+            val choice = choices.firstOrNull { it.part == arrangement.element }
+            val element = CommonElement.entries.firstOrNull { it.id == arrangement.element }
+            when {
+                choice != null -> choice.missing != null
+                element != null -> arrangement.value != TextHash.of(element.fields.mapNotNull { field -> texts[field]?.let { field to it } }.toMap())
+                else -> arrangement.element == TextChoice.INVITATORY_PSALM || arrangement.element == TextChoice.MARIAN_ANTHEM
+            }
+        }
 
     /**
      * The parts of the hour the user may choose for the memorial [feast]: from its Commons or from the weekday
@@ -1603,7 +1627,7 @@ class LiturgyService(
      * the memorial stands for the text of the Common it is a copy of; when it differs from what the Common has in this
      * season, it is an option of its own, so that nothing changes until the user chooses. Where the memorial refers to a text
      * its Common does not have in this season, the text of the weekday comes first. The versions meant for another kind of saint
-     * are left out, unless the memorial gives one or the user has chosen it; the ids of the others stay the same.
+     * are left out, unless the memorial gives one or the user or the Hebdomadarz has chosen it; the ids of the others stay the same.
      */
     private fun memorialChoices(officeName: String, date: LocalDate, feast: FeastInfo?, texts: HourTexts): Map<CommonElement, TextChoice> {
         val commons = commonsOf(officeName, date, feast) ?: return emptyMap()
@@ -1640,23 +1664,29 @@ class LiturgyService(
             }
             val key = TextChoice.key(date, commons.hour, feast?.feastPlace, feast?.feastName.orEmpty(), element.id)
             val saved = settings.getTextChoice(key)
+            // A proper responsory stays with whichever reading is chosen.
+            val responsory = texts.own["responsory"].takeIf { element == CommonElement.SHORT_READING && isProper("responsory") }
+            fun offered(option: TextOption) = if (responsory == null) option else option.copy(texts = option.texts + ("responsory" to responsory))
+            val arranged = arranged(date, commons.hour, element.id)
+            fun isArranged(option: TextOption) = arranged != null && offered(option).hash == arranged.value
+
             val hidden = CommonTexts.unfitting(fromCommons, commons.saints).map { options[fromCommons.indexOf(it)] }
-                .filter { it.id != saved && it.id !in given }
+                .filter { it.id != saved && it.id !in given && !isArranged(it) }
             options.removeAll(hidden)
             if (options.isEmpty() && inMemorial.isEmpty()) return@mapNotNull null
             options.addAll(0, inMemorial)
             val ofDay = variantsOf { texts.day[it] }
             ofDay.forEachIndexed { i, day -> options += numbered(TextOption.WEEKDAY, SharedText.weekdayText(contentLanguage), i, day) }
 
-            // A proper responsory stays with whichever reading is chosen.
-            val responsory = texts.own["responsory"].takeIf { element == CommonElement.SHORT_READING && isProper("responsory") }
-            val all = titled(if (responsory == null) options else options.map { it.copy(texts = it.texts + ("responsory" to responsory)) }, main, hidden)
+            val all = titled(options.map(::offered), main, hidden)
 
             fun indexOf(id: String?) = all.indexOfFirst { it.id == id }.takeIf { it >= 0 }
-            val selected = indexOf(saved)
+            val own = indexOf(saved)
+            val followed = if (own == null && arranged != null) all.indexOfFirst { it.hash == arranged.value }.takeIf { it >= 0 } else null
+            val selected = own ?: followed
                 ?: indexOf(TextOption.WEEKDAY).takeIf { !settings.preferCommonTexts || texts.isMissingInCommon(main) }
                 ?: indexOf(given.firstOrNull()) ?: 0
-            element to TextChoice(key, element.id, all, selected)
+            element to TextChoice(key, element.id, all, selected, arranged.takeIf { own == null && followed == null })
         }.toMap()
     }
 
@@ -1923,7 +1953,8 @@ class LiturgyService(
         if (anthems.isEmpty()) return
         val key = TextChoice.key(date, "night-prayer", null, "", TextChoice.MARIAN_ANTHEM)
         val options = anthems.map { TextOption(it.key, "", mapOf("text" to it.text), it.title.orEmpty()) }
-        val choice = fixedChoice(key, TextChoice.MARIAN_ANTHEM, options, date.dayOfYear % options.size).also { choices += it }
+        val choice = fixedChoice(key, TextChoice.MARIAN_ANTHEM, options, date.dayOfYear % options.size,
+            arranged(date, "night-prayer", TextChoice.MARIAN_ANTHEM)).also { choices += it }
         val title = label("rubric.marian-anthem")
         if (interactive && options.size > 1) appendChoiceList(sb, choice, title)
         else sb.append("<div><span class=\"red\">$title</span><br/><br/></div>\n")

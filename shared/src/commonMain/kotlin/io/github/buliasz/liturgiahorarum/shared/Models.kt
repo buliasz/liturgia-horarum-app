@@ -62,7 +62,11 @@ object PlaceGroupIds {
 }
 
 sealed class LiturgyResult {
-    data class Success(val html: String) : LiturgyResult()
+    /**
+     * [missingArrangements]: choices of the Hebdomadarz that could not be followed, because this celebration in this
+     * package does not offer the text; [html] shows the default there.
+     */
+    data class Success(val html: String, val missingArrangements: List<Arrangement> = emptyList()) : LiturgyResult()
     data class SelectionRequired(val feasts: List<FeastInfo>, val officeName: String) : LiturgyResult()
     data class Error(val message: String) : LiturgyResult()
 }

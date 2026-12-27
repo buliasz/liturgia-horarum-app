@@ -19,6 +19,8 @@ internal data class TextOption(
     val number: Int get() = id.substringAfter('/', "1").toInt()
     /** The id without the position: the same for all texts of one source. */
     val source: String get() = id.substringBefore('/')
+    /** Names the text in the arrangements of a community. */
+    val hash: String get() = TextHash.of(texts)
 
     companion object {
         const val COMMON_PREFIX = "common:"
@@ -33,8 +35,11 @@ internal data class TextOption(
 /**
  * A part of an hour with the [options] to choose from; [key] is the name under which the settings keep the choice.
  * [part] is [CommonElement.id] or one of the parts below; it names the part in the saved choices, so it must never change.
+ * [missing] is the choice of the Hebdomadarz when it should be followed here and is not among the [options].
  */
-internal data class TextChoice(val key: String, val part: String, val options: List<TextOption>, val selected: Int) {
+internal data class TextChoice(
+    val key: String, val part: String, val options: List<TextOption>, val selected: Int, val missing: Arrangement? = null,
+) {
     /** Class of the parts of the page that belong to the option number [index]. */
     fun cssClass(index: Int) = "choice-$part-$index"
 
