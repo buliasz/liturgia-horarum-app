@@ -4,9 +4,8 @@
 # Builds a signed Android release: the AAB for Google Play and the APK for GitHub Releases.
 #
 # Usage:
-#   scripts/release-android.sh [VERSION] [VERSION_CODE]
-#     VERSION       versionName, shared with iOS (MARKETING_VERSION), e.g. 1.0.1; default: unchanged
-#     VERSION_CODE  default: the current versionCode + 1 (the first release keeps 1 when VERSION is 1.0)
+#   scripts/release-android.sh
+# It builds the version set in the project: set it first with scripts/set-version.sh and commit it.
 #
 # It bundles the latest releases of the open texts and of the Breviarium Romanum 1962 (never a
 # working checkout, so the bundled versions are released ones), runs the tests and builds
@@ -27,18 +26,14 @@ if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   exit 0
 fi
 
-GRADLE_FILE="app/build.gradle"
-PBXPROJ="iosApp/iosApp.xcodeproj/project.pbxproj"
-CURRENT_NAME="$(sed -n 's/^ *versionName "\(.*\)"/\1/p' "$GRADLE_FILE")"
-CURRENT_CODE="$(sed -n 's/^ *versionCode \([0-9]*\)/\1/p' "$GRADLE_FILE")"
-VERSION="${1:-$CURRENT_NAME}"
-if [ -n "${2:-}" ]; then
-  CODE="$2"
-elif [ "$VERSION" = "1.0" ] && [ "$CURRENT_CODE" = "1" ]; then
-  CODE=1
-else
-  CODE=$((CURRENT_CODE + 1))
+if [ $# -gt 0 ]; then
+  echo "No arguments: set the version with scripts/set-version.sh first." >&2
+  exit 1
 fi
+
+GRADLE_FILE="app/build.gradle"
+VERSION="$(sed -n 's/^ *versionName "\(.*\)"/\1/p' "$GRADLE_FILE")"
+CODE="$(sed -n 's/^ *versionCode \([0-9]*\)/\1/p' "$GRADLE_FILE")"
 
 # Upload key: settings in ~/.gradle/gradle.properties win; otherwise the defaults below, with the password
 # from the macOS keychain (item "liturgia-horarum-upload"). Passed to Gradle only for this run.
@@ -58,10 +53,7 @@ if ! has_prop lhReleaseStorePassword && [ -z "${ORG_GRADLE_PROJECT_lhReleaseStor
   unset PASSWORD
 fi
 
-echo "==> Version $VERSION ($CODE), was $CURRENT_NAME ($CURRENT_CODE)"
-sed -i.bak -e "s/^\( *versionName \)\".*\"/\1\"$VERSION\"/" -e "s/^\( *versionCode \)[0-9]*/\1$CODE/" "$GRADLE_FILE"
-sed -i.bak -e "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = $VERSION;/" "$PBXPROJ"
-rm -f "$GRADLE_FILE.bak" "$PBXPROJ.bak"
+echo "==> Version $VERSION ($CODE)"
 
 echo "==> Bundling the released text packages..."
 # Point the checkouts at nothing, so the script and the Gradle tasks use the latest GitHub releases.

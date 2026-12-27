@@ -1,6 +1,7 @@
 # Contributing
 
 - Open an issue before a larger change.
+- Send pull requests to `develop`; `beta` and `main` take only fixes (see README, "Releases").
 - Keep Android and iOS in step: a feature or fix in one UI should get the same behaviour in the
   other. Shared logic belongs in `shared/`.
 - UI strings: English in `app/src/main/res/values` and `iosApp/iosApp/en.lproj`, Polish in

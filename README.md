@@ -122,9 +122,29 @@ as a QR code (see [docs/TEXT_REPOSITORY.md](docs/TEXT_REPOSITORY.md)).
 
 ## Releases
 
-Version: one `versionName`/`MARKETING_VERSION` for Android and iOS (e.g. `1.0`, `1.0.1`); the
-Android `versionCode` and the iOS build number only grow. Tag the app repository with the release date, `vYYYY.MM.DD` (never the app version), with a
-GitHub Release (notes and the APK). Both release scripts bundle the latest *releases* of the open texts
+Branches: `develop` takes everything (features, pull requests), `beta` holds the current beta and takes only bug
+fixes, `main` holds the last public version and takes only critical fixes. A fix goes into the oldest affected
+branch and is merged upward: `main` → `beta` → `develop`. A new beta cycle fast-forwards `beta` to `develop`, a
+public release fast-forwards `main` to `beta`.
+
+Version: one version and one build number for Android and iOS, set together:
+
+```bash
+scripts/set-version.sh 1.2     # 1.2, build 1020001; again: 1020002
+```
+
+The build number is X·1000000 + Y·10000 + Z·100 + N for build N of the version X.Y.Z. Each beta cycle has its own
+Y (public 1.1.x, beta 1.2), so a beta always has a higher number than any fix of the public version, and Google
+Play never replaces the testers' beta with older code. All builds of a beta cycle keep one version (1.2); the
+last one becomes the public release, without a new build.
+
+Commit the version on the branch that is released and tag it with the release date, `vYYYY.MM.DD[.n]` (never the
+app version), with a GitHub Release (notes and the APK): a *pre-release* for a beta, the *latest* release for a
+public version. When a beta becomes public, its release changes from pre-release to latest; there is no new tag.
+The notes in `fastlane/metadata/android/*/changelogs/` are named after the build number (`1020001.txt`).
+Then merge the version commit upward; in a conflict the higher branch keeps its version.
+
+Both release scripts bundle the latest *releases* of the open texts
 and of the Breviarium Romanum 1962 (never a working checkout). When new open texts need the new app, the app is
 released first: `UNRELEASED_OPEN_TEXTS=<checkout>` bundles them under the version of their latest release, with the
 real commit in `PackInfo` (`package.source-revision`); release the texts when the app is in the stores.
@@ -132,10 +152,10 @@ real commit in `PackInfo` (`package.source-revision`); release the texts when th
 **Android** (Google Play and GitHub Releases, flavor `play`):
 
 ```bash
-scripts/release-android.sh 1.0.1
+scripts/release-android.sh
 ```
 
-It sets the version (iOS `MARKETING_VERSION` too), runs the tests and builds
+It runs the tests and builds
 `app/build/outputs/bundle/playRelease/app-play-release.aab` (upload to Google Play; Play App Signing)
 and `build/release/liturgia-horarum-<version>.apk`. The upload key stays outside the repository, by
 default in `~/keys/liturgia-horarum-upload.jks` (alias `upload`) with its password in the macOS keychain:
@@ -161,10 +181,10 @@ and the icon are in `fastlane/metadata/android/`.
 **iOS** (App Store, team `8HRBY99R96`):
 
 ```bash
-scripts/upload_to_app_store.sh 1.0.1
+scripts/upload_to_app_store.sh
 ```
 
-It sets the version and the next build number, bundles the texts, archives the app and uploads it to
+It bundles the texts, archives the app and uploads it to
 App Store Connect (signing in Xcode with your Apple account).
 
 Store listings and the answers for the store forms: [docs/store/STORE_LISTING.md](docs/store/STORE_LISTING.md).
