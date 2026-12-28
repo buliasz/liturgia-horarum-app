@@ -84,7 +84,7 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
   correspond to it item by item. `place` gives ids of areas from `places/areas.yaml`; an empty item (`""`)
   stands for the variant of the general calendar. A celebration without `place` applies to everyone.
   Ranks: `solemnity`, `feast`, `obligatory-memorial`, `optional-memorial`, `additional-memorial`.
-  On a weekday of Lent a memorial is only commemorated: it is offered after the weekday (as
+  On a weekday of Lent, on 17–24 and 29–31 December a memorial is only commemorated: it is offered after the weekday (as
   `additional-memorial`), and when it is chosen the office is that of the weekday, with the second reading
   of the Office of Readings and its responsory, the antiphon of the Canticle of Zechariah or of Mary and the
   prayer of the celebration added (the label `rubric.commemoration` heads them). In Eastertide `alleluia`

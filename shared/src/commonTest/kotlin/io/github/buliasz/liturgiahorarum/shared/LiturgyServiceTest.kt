@@ -653,6 +653,49 @@ class LiturgyServiceTest {
     }
 
     @Test
+    fun testMemorialInLateAdventIsAddedToTheTextsOfTheDate() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        // Monday; the texts of 21 December are written under the date, the season has others.
+        val date = LocalDate(2026, 12, 21)
+        val season = calculateLiturgicalDayInfo(date, false)
+        val key = "'${season.liturgicalPeriodWeek}', '${season.psalmsWeek}', '${date.weekday()}'"
+        listOf(
+            "INSERT INTO FeastRule (feast_name, rule) VALUES ('21 December', 'replaces-feria')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_name, feast_type, hymn, prayer) VALUES ('12-21', '21 December', '', 'Hymn of the date', 'Prayer of the date')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn, opening_canticle_antiphon, prayer) " +
+                "VALUES ('12-21', '', 'Saint of Advent', 'obligatory-memorial', 'Hymn of the saint', 'Antiphon of the saint', 'Prayer of the saint')",
+            "INSERT INTO MorningPrayer_Periodical (liturgical_period_week, psalms_week, weekday, hymn, prayer) VALUES ($key, 'Hymn of the season', 'Prayer of the season')",
+            "INSERT INTO OfficeOfReadings_Feasts (date, feast_name, feast_type, big_reading_2__text, prayer) " +
+                "VALUES ('12-21', '21 December', '', 'Reading of the date', 'Prayer of the date')",
+            "INSERT INTO OfficeOfReadings_Feasts (date, feast_place, feast_name, feast_type, big_reading_2__text, prayer) " +
+                "VALUES ('12-21', '', 'Saint of Advent', 'obligatory-memorial', 'Reading of the saint', 'Prayer of the saint')",
+            "INSERT INTO Terce_Feasts (date, feast_name, feast_type, prayer) VALUES ('12-21', '21 December', '', 'Prayer of the date')",
+            "INSERT INTO Terce_Feasts (date, feast_place, feast_name, feast_type, prayer) VALUES ('12-21', '', 'Saint of Advent', 'obligatory-memorial', 'Prayer of the saint')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+
+        val options = service.getAvailableFeastsFromSuffixedTables("MorningPrayer", date)
+        assertEquals(listOf("21 December", "Saint of Advent"), options.map { it.feastName }, "The weekday is the default")
+        val saint = options.last()
+        assertEquals(RankKeys.ADDITIONAL_MEMORIAL, saint.rankKey)
+
+        val morning = (service.generateMorningPrayer(date, selectedFeast = saint) as LiturgyResult.Success).html
+        assertTrue(morning.contains("Hymn of the date") && !morning.contains("Hymn of the saint") && !morning.contains("of the season"))
+        assertTrue(morning.indexOf("Prayer of the date") in 0 until morning.indexOf("Antiphon of the saint"))
+        assertTrue(morning.indexOf("Antiphon of the saint") < morning.indexOf("Prayer of the saint"))
+
+        val readings = (service.generateOfficeOfReadings(date, selectedFeast = saint) as LiturgyResult.Success).html
+        assertTrue(readings.indexOf("Reading of the date") in 0 until readings.indexOf("Reading of the saint"))
+        assertTrue(readings.contains("Prayer of the saint") && !readings.contains("Prayer of the date"))
+
+        val terce = (service.generateMinorOffice(date, officeName = "Terce", selectedFeast = saint) as LiturgyResult.Success).html
+        assertTrue(terce.contains("Prayer of the date") && !terce.contains("Prayer of the saint"))
+    }
+
+    @Test
     fun testAntiphonsOfTheSaintsEndWithAlleluiaInEastertide() {
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())
