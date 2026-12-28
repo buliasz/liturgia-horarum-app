@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2019-2026 Bartlomiej Uliasz
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Builds a signed Android release: the AAB for Google Play and the APK for GitHub Releases.
+# Builds a signed Android release: the AAB for Google Play and an APK for tests.
+# The APK for GitHub Releases is the one signed by Google Play (see "Releases" in README.md).
 #
 # Usage:
 #   scripts/release-android.sh
@@ -72,4 +73,4 @@ mkdir -p build/release
 cp app/build/outputs/apk/play/release/app-play-release.apk "build/release/liturgia-horarum-$VERSION.apk"
 echo "==> Done:"
 echo "    app/build/outputs/bundle/playRelease/app-play-release.aab  (Google Play)"
-echo "    build/release/liturgia-horarum-$VERSION.apk                (GitHub Releases)"
+echo "    build/release/liturgia-horarum-$VERSION.apk                (tests only; GitHub gets the APK signed by Google Play)"

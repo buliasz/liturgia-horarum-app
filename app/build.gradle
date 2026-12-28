@@ -41,7 +41,7 @@ android {
             }
         }
     }
-    // play: Google Play and GitHub Releases (release signing with the upload key); fdroid: built and signed by F-Droid.
+    // play: Google Play and GitHub Releases (signed with the upload key, then by Google Play); fdroid: built and signed by F-Droid.
     flavorDimensions = ['store']
     productFlavors {
         play {

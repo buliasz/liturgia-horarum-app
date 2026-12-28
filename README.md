@@ -7,11 +7,15 @@ exports the hours to EPUB.
 
 ## Download
 
+<a href="https://play.google.com/store/apps/details?id=io.github.buliasz.liturgiahorarum"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="71" align="middle"></a>
+&nbsp;
 <a href="https://apps.apple.com/app/id6844380742"><img alt="Download on the App Store" src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" height="48" align="middle"></a>
 &nbsp;
 <a href="https://github.com/buliasz/liturgia-horarum-app/releases/latest"><img alt="Get it on GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="59" align="middle"></a>
 
-Google Play: in closed testing until Google's 14-day test is complete (see below). F-Droid: planned.
+The Google Play and GitHub versions have the same signature, so each can update the other. If you installed the app from
+GitHub before 28 December 2026, uninstall it once first: that APK had another signature.
+F-Droid: planned.
 
 ## Testing pre-release versions
 
@@ -149,7 +153,7 @@ and of the Breviarium Romanum 1962 (never a working checkout). When new open tex
 released first: `UNRELEASED_OPEN_TEXTS=<checkout>` bundles them under the version of their latest release, with the
 real commit in `PackInfo` (`package.source-revision`); release the texts when the app is in the stores.
 
-**Android** (Google Play and GitHub Releases, flavor `play`):
+**Android** (flavor `play`):
 
 ```bash
 scripts/release-android.sh
@@ -157,7 +161,11 @@ scripts/release-android.sh
 
 It runs the tests and builds
 `app/build/outputs/bundle/playRelease/app-play-release.aab` (upload to Google Play; Play App Signing)
-and `build/release/liturgia-horarum-<version>.apk`. The upload key stays outside the repository, by
+and `build/release/liturgia-horarum-<version>.apk` (for tests only: it is signed with the upload key).
+
+The APK for GitHub Releases is the one signed by Google Play, so that both versions can update each other: after the
+upload, download the "Signed, universal APK" in Play Console (App bundle explorer → the version → Downloads) and add
+it to the release as `liturgia-horarum-<version>.apk`. The upload key stays outside the repository, by
 default in `~/keys/liturgia-horarum-upload.jks` (alias `upload`) with its password in the macOS keychain:
 
 ```bash
