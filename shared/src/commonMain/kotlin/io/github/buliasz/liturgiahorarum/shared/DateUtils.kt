@@ -268,6 +268,7 @@ object RankKeys {
     const val OBLIGATORY_MEMORIAL = "obligatory-memorial"
     const val OPTIONAL_MEMORIAL = "optional-memorial"
     const val ADDITIONAL_MEMORIAL = "additional-memorial"
+    const val OPTIONAL_COMMEMORATION = "optional-commemoration"
 
     val memorials = setOf(OBLIGATORY_MEMORIAL, OPTIONAL_MEMORIAL, ADDITIONAL_MEMORIAL)
 }

@@ -653,6 +653,59 @@ class LiturgyServiceTest {
     }
 
     @Test
+    fun testEveryRankOfAMemorialIsOnlyCommemoratedInLent() {
+        // Wednesday of the fourth week of Lent 2027; a row for two places has a rank for each.
+        val date = LocalDate(2027, 3, 10)
+        val ranks = mapOf(
+            "optional-memorial|obligatory-memorial" to RankKeys.ADDITIONAL_MEMORIAL,
+            "additional-memorial" to RankKeys.ADDITIONAL_MEMORIAL,
+            "optional-commemoration" to RankKeys.OPTIONAL_COMMEMORATION,
+        )
+        for ((written, offered) in ranks) {
+            val (database, driver) = createTestDatabase()
+            val settings = SharedSettings(FakeSettings())
+            settings.diocese = PlaceGroupIds.ALL
+            settings.congregation = PlaceGroupIds.NONE
+            val places = if ('|' in written) "|Somewhere" else ""
+            listOf(
+                "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn, opening_canticle_antiphon, prayer) " +
+                    "VALUES ('03-10', '$places', 'Saint of Lent', '$written', 'Hymn of the saint', 'Antiphon of the saint', 'Prayer of the saint')",
+                "INSERT INTO EveningPrayer_Psalter (psalms_week, weekday, hymn, prayer) " +
+                    "VALUES ('${calculatePsalmsWeek(date)}', '${date.weekday()}', 'Hymn of the weekday', 'Prayer of the weekday')",
+            ).forEach { driver.execute(null, it, 0) }
+            val service = LiturgyService(database, settings)
+
+            val options = service.getAvailableFeastsFromSuffixedTables("EveningPrayer", date)
+            assertEquals(null, options.first().feastName, "$written: the weekday is the default")
+            val saints = options.filter { it.feastName == "Saint of Lent" }
+            assertTrue(saints.isNotEmpty() && saints.all { it.rankKey == offered }, "$written: ${saints.map { it.rankKey }}")
+
+            val html = (service.generateEveningPrayer(date, selectedFeast = saints.first()) as LiturgyResult.Success).html
+            assertTrue(html.contains("Hymn of the weekday") && !html.contains("Hymn of the saint"), written)
+            assertTrue(html.indexOf("Prayer of the weekday") in 0 until html.indexOf("Antiphon of the saint"), written)
+            assertTrue(html.indexOf("Antiphon of the saint") < html.indexOf("Prayer of the saint"), written)
+        }
+    }
+
+    @Test
+    fun testWeekdayElsewhereIsNotOfferedTwiceInLent() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        driver.execute(null, "INSERT INTO PlaceTag (kind, group_id, scope, position, tag) VALUES ('diocese', '${PlaceGroupIds.ALL}', 'specific', 0, 'Elsewhere')", 0)
+        for (date in listOf("03-10", "06-10")) {
+            driver.execute(null, "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('$date', '', 'Local saint', 'obligatory-memorial')", 0)
+            driver.execute(null, "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('$date', 'Local saint', 'adds-feria-option', 'Elsewhere')", 0)
+        }
+        val service = LiturgyService(database, settings)
+
+        // In Lent the weekday is always on the list; in Ordinary Time the rule adds it.
+        assertEquals(listOf(null, "Local saint"), service.getDaytimeFeasts(LocalDate(2027, 3, 10)).map { it.feastName })
+        assertEquals(listOf("Local saint", null), service.getDaytimeFeasts(LocalDate(2027, 6, 10)).map { it.feastName })
+    }
+
+    @Test
     fun testMemorialInLateAdventIsAddedToTheTextsOfTheDate() {
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())

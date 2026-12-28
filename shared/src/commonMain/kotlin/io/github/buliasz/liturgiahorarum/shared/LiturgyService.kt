@@ -247,7 +247,7 @@ class LiturgyService(
 
     /** The ranks stored for a celebration offered with the given rank (an additional memorial is stored as a memorial). */
     private fun dbFeastTypes(feastType: String?): List<String> = when (feastType) {
-        RankKeys.ADDITIONAL_MEMORIAL -> listOf(RankKeys.OPTIONAL_MEMORIAL, RankKeys.OBLIGATORY_MEMORIAL)
+        RankKeys.ADDITIONAL_MEMORIAL -> listOf(RankKeys.OPTIONAL_MEMORIAL, RankKeys.OBLIGATORY_MEMORIAL, RankKeys.ADDITIONAL_MEMORIAL)
         else -> listOf(resolveDbFeastType(feastType))
     }
 
@@ -1106,12 +1106,9 @@ class LiturgyService(
             }
 
             // 5. On the weekdays of Lent, 17-24 December and in the octave of Christmas a memorial is only commemorated
-            // (see isCommemoration)
-            val effectiveFeastType = if (
-                !isSundayOffice && (isLateAdventOrChristmasOctave || isLentWeekday) &&
-                (ft == RankKeys.OPTIONAL_MEMORIAL || ft == RankKeys.OBLIGATORY_MEMORIAL)
-            ) {
-                RankKeys.ADDITIONAL_MEMORIAL
+            // (see isCommemoration), also when the row gives a rank for each of several places
+            val effectiveFeastType = if (!isSundayOffice && (isLateAdventOrChristmasOctave || isLentWeekday)) {
+                row.feastType?.split("|")?.joinToString("|") { if (it in RankKeys.memorials) RankKeys.ADDITIONAL_MEMORIAL else it }
             } else {
                 row.feastType
             }
@@ -1127,8 +1124,10 @@ class LiturgyService(
             candidates.addAll(parsed)
         }
 
-        // A local obligatory memorial elsewhere celebrated as a feria: offer the feria for that place.
-        val feriaOptionPlace = if (isSundayOffice) null else fRows.firstNotNullOfOrNull { row ->
+        // A local obligatory memorial elsewhere celebrated as a feria: offer the feria for that place, unless the feria is
+        // offered anyway.
+        val feriaIsOffered = isOnlyCommemorated(date) || isPrivilegedDayImpedingSolemnity(date, isEvening)
+        val feriaOptionPlace = if (isSundayOffice || feriaIsOffered) null else fRows.firstNotNullOfOrNull { row ->
             if ((row.feastType ?: "").startsWith(RankKeys.OBLIGATORY_MEMORIAL))
                 findRule(FeastRules.ADDS_FERIA_OPTION, row.feastName, row.date, row.feastPlace)?.arg
             else null
@@ -1459,12 +1458,12 @@ class LiturgyService(
     }
 
     /**
-     * A memorial on a weekday of Lent, on 17-24 December and in the octave of Christmas is only commemorated: the office is
-     * that of the weekday, and the reading, the antiphon and the prayer of the saint may be added (General Instruction of the
-     * Liturgy of the Hours, 238-239).
+     * A memorial (or an optional commemoration, a rank of some orders) on a weekday of Lent, on 17-24 December and in the
+     * octave of Christmas is only commemorated: the office is that of the weekday, and the reading, the antiphon and the
+     * prayer of the saint may be added (General Instruction of the Liturgy of the Hours, 238-239).
      */
     private fun isCommemoration(feast: FeastInfo?, date: LocalDate): Boolean =
-        feast?.rankKey == RankKeys.ADDITIONAL_MEMORIAL && isOnlyCommemorated(date)
+        feast?.rankKey in setOf(RankKeys.ADDITIONAL_MEMORIAL, RankKeys.OPTIONAL_COMMEMORATION) && isOnlyCommemorated(date)
 
     /** The weekday of [date] whose texts are written as a celebration (rule `replaces-feria`), for example "17 December". */
     private fun namedFeria(officeName: String, date: LocalDate): String? =
