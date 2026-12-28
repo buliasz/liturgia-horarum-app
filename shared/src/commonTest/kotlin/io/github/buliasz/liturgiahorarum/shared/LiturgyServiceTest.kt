@@ -643,6 +643,31 @@ class LiturgyServiceTest {
     }
 
     @Test
+    fun testSaturdayMemorialIsOfferedOnlyInOrdinaryTime() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        val ordinary = listOf(LocalDate(2027, 1, 16), LocalDate(2027, 2, 6), LocalDate(2027, 5, 22), LocalDate(2027, 11, 27))
+        val otherSeasons = listOf(
+            LocalDate(2027, 2, 13), // after Ash Wednesday
+            LocalDate(2027, 3, 6), // Lent
+            LocalDate(2030, 5, 25), // Eastertide
+            LocalDate(2027, 5, 15), // the day before Pentecost
+            LocalDate(2027, 12, 4), // Advent
+            LocalDate(2027, 1, 2), // Christmas season
+        )
+        val friday = LocalDate(2027, 5, 21)
+        (ordinary + otherSeasons + friday).forEach {
+            driver.execute(null, "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('${it.mmDd()}', '', 'Our Lady', 'optional-memorial')", 0)
+        }
+        driver.execute(null, "INSERT INTO FeastRule (feast_name, rule) VALUES ('Our Lady', 'saturday-memorial')", 0)
+        val service = LiturgyService(database, settings)
+
+        assertEquals(ordinary, (ordinary + otherSeasons + friday).filter { date -> service.getDaytimeFeasts(date).any { it.feastName == "Our Lady" } })
+    }
+
+    @Test
     fun testMoveableCelebrationIsTheDefaultAmongEqualRanks() {
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())

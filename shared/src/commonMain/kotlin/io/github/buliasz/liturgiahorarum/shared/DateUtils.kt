@@ -257,6 +257,9 @@ object SeasonKeys {
     /** Easter Day, its octave and the weeks and Sundays of Easter (not Pentecost). */
     fun isEaster(key: String): Boolean = key.startsWith("easter-")
 
+    /** Ordinary Time, before Lent and after Pentecost. */
+    fun isOrdinary(key: String): Boolean = key.startsWith("ordinary-")
+
     /** "ordinary-week-5" -> "ordinary-sunday-5"; keys without a numbered week are returned unchanged. */
     fun sundayOfWeek(key: String): String = key.replace("-week-", "-sunday-")
 }
@@ -282,7 +285,7 @@ object FeastRules {
     const val LAST_SUNDAY_OF_OCTOBER = "last-sunday-of-october"
     /** Celebration active only when a date in arg ("MM-DD", comma-separated) falls on a Sunday. */
     const val ACTIVE_IF_SUNDAY = "active-if-sunday"
-    /** Optional memorial of Our Lady on Saturday: available only on Saturday daytime. */
+    /** Optional memorial of Our Lady on Saturday: available only on Saturday daytime in Ordinary Time. */
     const val SATURDAY_MEMORIAL = "saturday-memorial"
     /** Celebration that privileged days do not impede. */
     const val NOT_IMPEDED = "not-impeded"

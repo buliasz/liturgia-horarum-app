@@ -1110,9 +1110,9 @@ class LiturgyService(
                 if (!isLastSundayCelebration || date.monthNumber != 10) continue
             }
 
-            // 2. Saturday BVM on weekdays (only allowed on Saturday daytime)
+            // 2. Our Lady on Saturday: only in the daytime of Saturdays in Ordinary Time (GILH 240)
             if (hasRule(FeastRules.SATURDAY_MEMORIAL, fn) && ft.contains(RankKeys.OPTIONAL_MEMORIAL)) {
-                if (!isSaturday || isEvening) continue
+                if (!isSaturday || isEvening || !SeasonKeys.isOrdinary(liturgicalPeriodWeek)) continue
             }
 
             // 3. Sunday precedence: Sunday office suppresses any celebration lower than Solemnity

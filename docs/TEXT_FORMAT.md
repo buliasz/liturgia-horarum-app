@@ -316,7 +316,7 @@ the last Sunday of October is an ordinary Sunday (and not the anniversary of the
 | `active-if-sunday` | the celebration applies only when a date given falls on a Sunday | `MM-DD`, comma-separated |
 | `active-on-easter-offset` | the celebration applies on its date only when that is Easter Sunday plus the days given (for example a feast moved to the next day because of another one) | days, comma-separated |
 | `last-sunday-of-october` | a celebration kept on the last Sunday of October | — |
-| `saturday-memorial` | the optional memorial of Our Lady on Saturday (Saturday daytime only) | — |
+| `saturday-memorial` | the optional memorial of Our Lady on Saturday (only in the daytime of Saturdays in Ordinary Time) | — |
 | `compline-as-saturday` | Night Prayer takes the Saturday texts | — |
 | `minor-hours-sunday-psalms` | a solemnity whose minor hours take the Sunday psalmody | — |
 | `terce-psalm-3` | the third complementary psalm of Terce is replaced by the psalm given | psalm name |
