@@ -581,6 +581,68 @@ class LiturgyServiceTest {
     }
 
     @Test
+    fun testCelebrationKeptOnAWeekdayOfTheMonth() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        // The third Sunday of July. A celebration of the same name for everyone stays on its own date.
+        listOf(
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn) VALUES ('07-18', 'There', 'Holy Day', 'solemnity', 'Hymn of the day')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn) VALUES ('07-17', 'There', 'Holy Day', 'solemnity', 'Hymn of the eve')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn) VALUES ('07-16', '', 'Holy Day', 'solemnity', 'Hymn for everyone')",
+            "INSERT INTO PlaceTag (kind, group_id, scope, position, tag) VALUES ('diocese', 'all', 'specific', 0, 'There')",
+            "INSERT INTO FeastRule (date, feast_place, feast_name, rule, arg) VALUES ('07-18', 'There', 'Holy Day', 'first-weekday-from', '07-15 sunday')",
+            "INSERT INTO FeastRule (date, feast_place, feast_name, rule, arg) VALUES ('07-17', 'There', 'Holy Day', 'first-weekday-from', '07-14 saturday')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+        fun days(year: Int) = (14..22).filter { day -> service.getDaytimeFeasts(LocalDate(year, 7, day)).any { it.feastName == "Holy Day" } }
+
+        assertEquals(listOf(16, 18), days(2027))
+        assertEquals(listOf(16), days(2028))
+        assertEquals(listOf(15, 16), days(2029))
+        assertEquals(listOf(16, 21), days(2030))
+
+        // 16 July 2028 is a Sunday: both celebrations fall together, each with its own texts.
+        val sunday = LocalDate(2028, 7, 16)
+        val hymns = service.getDaytimeFeasts(sunday).filter { it.feastName == "Holy Day" }.associate { feast ->
+            feast.feastPlace.orEmpty() to (service.generateMorningPrayer(sunday, selectedFeast = feast) as LiturgyResult.Success).html
+        }
+        assertEquals(setOf("", "There"), hymns.keys)
+        assertTrue(hymns.getValue("").contains("Hymn for everyone"))
+        assertTrue(hymns.getValue("There").contains("Hymn of the day"))
+
+        val eve = LocalDate(2030, 7, 20)
+        val evening = service.generateEveningPrayer(eve, selectedFeast = service.getEveningExtraFeasts(eve).single { it.feastName == "Holy Day" })
+        assertTrue((evening as LiturgyResult.Success).html.contains("Hymn of the eve"))
+    }
+
+    @Test
+    fun testDatedCelebrationActiveOnlyInSomeYears() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        listOf(
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-28', '', 'After the Sacred Heart', 'solemnity')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('01-06', '', 'Weekday', 'optional-memorial')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('01-06', 'There', 'Weekday', 'optional-memorial')",
+            "INSERT INTO PlaceTag (kind, group_id, scope, position, tag) VALUES ('diocese', 'all', 'specific', 0, 'There')",
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('06-28', 'After the Sacred Heart', 'active-on-easter-offset', '69, 70')",
+            "INSERT INTO FeastRule (date, feast_place, feast_name, rule, arg) VALUES ('01-06', 'There', 'Weekday', 'active-if-sunday', '01-07,01-08')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+        fun places(year: Int) = service.getDaytimeFeasts(LocalDate(year, 1, 6)).filter { it.feastName == "Weekday" }.map { it.feastPlace.orEmpty() }
+
+        // 28 June is 69 days after Easter in 2025, 70 in 2014 and 92 in 2027.
+        assertEquals(listOf(true, false, true), listOf(2025, 2027, 2014).map { year ->
+            service.getDaytimeFeasts(LocalDate(year, 6, 28)).any { it.feastName == "After the Sacred Heart" }
+        })
+        // The rule is only for its place: 8 January 2023 and 7 January 2024 are Sundays, in 2025 neither day is.
+        assertEquals(listOf(listOf("", "There"), listOf("", "There"), listOf("")), listOf(2023, 2024, 2025).map(::places))
+    }
+
+    @Test
     fun testMoveableCelebrationIsTheDefaultAmongEqualRanks() {
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())

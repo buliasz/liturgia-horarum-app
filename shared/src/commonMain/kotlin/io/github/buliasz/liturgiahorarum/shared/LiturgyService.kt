@@ -72,13 +72,34 @@ class LiturgyService(
     private fun inRuleYears(rule: FeastRule?, year: Int): Boolean =
         rule != null && (rule.arg ?: "").split(',').any { it.trim() == year.toString() }
 
-    /** The day a rule `easter-offset` puts its celebration on in [year]; null for a malformed arg. */
-    private fun easterOffsetDate(rule: FeastRule, year: Int): LocalDate? =
-        rule.arg?.trim()?.toIntOrNull()?.let { getEasterDate(year).plusDays(it) }
+    /** The rules that put a celebration on another day each year; the date of the rule is only the key of its rows. */
+    private val moveableRules: List<FeastRule> by lazy {
+        feastRules[FeastRules.EASTER_OFFSET].orEmpty() + feastRules[FeastRules.FIRST_WEEKDAY_FROM].orEmpty()
+    }
 
-    /** Rules `easter-offset` whose celebration falls on [date]. */
-    private fun easterOffsetRulesOn(date: LocalDate): List<FeastRule> =
-        feastRules[FeastRules.EASTER_OFFSET].orEmpty().filter { it.date != null && easterOffsetDate(it, date.year) == date }
+    /** The day a moveable rule puts its celebration on in [year]; null for a malformed arg. */
+    private fun moveableDate(rule: FeastRule, year: Int): LocalDate? {
+        val arg = rule.arg?.trim() ?: return null
+        if (rule.rule == FeastRules.EASTER_OFFSET) return arg.toIntOrNull()?.let { getEasterDate(year).plusDays(it) }
+        val from = dateInYear(arg.substringBefore(' '), year) ?: return null
+        val weekday = DayOfWeek.entries.firstOrNull { it.name.equals(arg.substringAfter(' ').trim(), ignoreCase = true) } ?: return null
+        return from.plusDays((weekday.ordinal - from.dayOfWeek.ordinal + 7) % 7)
+    }
+
+    /** "MM-DD" in [year]; null when it is not a date of that year. */
+    private fun dateInYear(mmDd: String, year: Int): LocalDate? = runCatching { LocalDate.parse("$year-${mmDd.trim()}") }.getOrNull()
+
+    /** Moveable rules whose celebration falls on [date]. */
+    private fun moveableRulesOn(date: LocalDate): List<FeastRule> =
+        moveableRules.filter { it.date != null && moveableDate(it, date.year) == date }
+
+    /** False for a row whose celebration is kept on its date only in some years, when the year of [date] is not one of them. */
+    private fun isActiveInYear(row: FeastHeaderRow, date: LocalDate): Boolean {
+        val sundays = findRule(FeastRules.ACTIVE_IF_SUNDAY, row.feastName, row.date, row.feastPlace)
+        if (sundays != null && sundays.arg.orEmpty().split(',').none { dateInYear(it, date.year)?.dayOfWeek == DayOfWeek.SUNDAY }) return false
+        val offsets = findRule(FeastRules.ACTIVE_ON_EASTER_OFFSET, row.feastName, row.date, row.feastPlace) ?: return true
+        return offsets.arg.orEmpty().split(',').any { days -> days.trim().toIntOrNull()?.let { getEasterDate(date.year).plusDays(it) } == date }
+    }
 
     private val fixedTexts: Map<String, FixedText> by lazy {
         queries.getAllFixedTexts().executeAsList().associateBy { it.key }
@@ -258,10 +279,13 @@ class LiturgyService(
         }
     }
 
-    private fun resolveFeastDbDate(date: LocalDate, isEvening: Boolean, feastName: String?): String {
+    private fun resolveFeastDbDate(date: LocalDate, isEvening: Boolean, feastName: String?, feastPlace: String?): String {
         val mmDd = "${date.monthNumber.toString().padStart(2, '0')}-${date.dayOfMonth.toString().padStart(2, '0')}"
         if (feastName != null) {
-            easterOffsetRulesOn(date).firstOrNull { it.feast_name == feastName }?.date?.let { return it }
+            // Another celebration of the same name may be kept elsewhere: a rule with a place is only for that place.
+            moveableRulesOn(date).firstOrNull { rule ->
+                rule.feast_name == feastName && (rule.feast_place == null || feastPlace != null && matchPlace(rule.feast_place, feastPlace))
+            }?.date?.let { return it }
             if (hasRule(FeastRules.LAST_SUNDAY_OF_OCTOBER, feastName)) {
                 if (date.monthNumber == 10 && date.dayOfWeek == DayOfWeek.SATURDAY && isEvening && date.dayOfMonth in 24..30) return "10-24"
                 if (date.monthNumber == 10 && date.dayOfWeek == DayOfWeek.SUNDAY && date.dayOfMonth in 25..31) return "10-25"
@@ -285,7 +309,7 @@ class LiturgyService(
         val psalter = queries.getInvitatoryPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getInvitatoryPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val writtenRow = if (feastName != null) {
-            val feastDbDate = resolveFeastDbDate(date, false, feastName)
+            val feastDbDate = resolveFeastDbDate(date, false, feastName, activeFeast.feastPlace)
             val rows = dbFeastTypes(feastType).flatMap { queries.getInvitatoryFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
@@ -427,7 +451,7 @@ class LiturgyService(
         val psalter = queries.getOfficeOfReadingsPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getOfficeOfReadingsPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val writtenRow = if (feastName != null) {
-            val feastDbDate = resolveFeastDbDate(date, false, feastName)
+            val feastDbDate = resolveFeastDbDate(date, false, feastName, activeFeast.feastPlace)
             val rows = dbFeastTypes(feastType).flatMap { queries.getOfficeOfReadingsFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
@@ -555,7 +579,7 @@ class LiturgyService(
         val psalter = queries.getMorningPrayerPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getMorningPrayerPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val writtenRow = if (feastName != null) {
-            val feastDbDate = resolveFeastDbDate(date, false, feastName)
+            val feastDbDate = resolveFeastDbDate(date, false, feastName, activeFeast.feastPlace)
             val rows = dbFeastTypes(feastType).flatMap { queries.getMorningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
@@ -634,7 +658,7 @@ class LiturgyService(
         val psalter = queries.getEveningPrayerPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getEveningPrayerPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val writtenRow = if (feastName != null) {
-            val feastDbDate = resolveFeastDbDate(date, true, feastName)
+            val feastDbDate = resolveFeastDbDate(date, true, feastName, activeFeast.feastPlace)
             val rows = dbFeastTypes(feastType).flatMap { queries.getEveningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
@@ -714,7 +738,7 @@ class LiturgyService(
         val isSolemnity = feastType == RankKeys.SOLEMNITY
         val isEveOfSolemnity = if (isSolemnity && feastName != null) {
             val tomorrow = date.plusDays(1)
-            val tomorrowDbDate = resolveFeastDbDate(tomorrow, false, feastName)
+            val tomorrowDbDate = resolveFeastDbDate(tomorrow, false, feastName, activeFeast.feastPlace)
             queries.getMorningPrayerFeastsByDate(tomorrowDbDate).executeAsList().any {
                 it.feast_name == feastName && it.feast_type?.contains(RankKeys.SOLEMNITY) == true && matchPlace(it.feast_place, activeFeast.feastPlace)
             }
@@ -738,7 +762,7 @@ class LiturgyService(
         val feast = if (isCommemoration(activeFeast, date)) {
             namedFeria("NightPrayer", date)?.let { queries.getNightPrayerFeasts(date.mmDd(), it, "").executeAsList().firstOrNull() }
         } else if (feastName != null) {
-            val feastDbDate = resolveFeastDbDate(date, true, feastName)
+            val feastDbDate = resolveFeastDbDate(date, true, feastName, activeFeast.feastPlace)
             val rows = dbFeastTypes(feastType).flatMap { queries.getNightPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
@@ -839,7 +863,7 @@ class LiturgyService(
                 }
             }
         } else if (feastName != null) {
-            val feastDbDate = resolveFeastDbDate(date, false, feastName)
+            val feastDbDate = resolveFeastDbDate(date, false, feastName, activeFeast.feastPlace)
             when(officeName) {
                 "Terce" -> selectFeastRow(dbFeastTypes(feastType).flatMap { queries.getTerceFeasts(feastDbDate, feastName, it).executeAsList() }, activeFeast.feastPlace) { it.feast_place }
                 "Sext" -> selectFeastRow(dbFeastTypes(feastType).flatMap { queries.getSextFeasts(feastDbDate, feastName, it).executeAsList() }, activeFeast.feastPlace) { it.feast_place }
@@ -1007,15 +1031,19 @@ class LiturgyService(
             }
         }
 
-        // Moveable celebrations (`easter-offset`): offered on their day of the year, not on the date of their rows.
+        // Celebrations kept on this date only in some years, e.g. Immaculate Conception on Dec 9 only when Dec 8 is Sunday,
+        // Holy Family on Dec 30 only when Dec 25 is Sunday (no Sunday in Christmas Octave)
+        fRows.removeAll { row -> row.date == mmDd && !isActiveInYear(row, date) }
+
+        // Moveable celebrations: offered on their day of the year, not on the date of their rows.
         fRows.removeAll { row ->
-            feastRules[FeastRules.EASTER_OFFSET].orEmpty().any { r ->
+            moveableRules.any { r ->
                 r.date == row.date && r.feast_name == row.feastName &&
                     (r.feast_place == null || r.feast_place == (row.feastPlace ?: ""))
             }
         }
         // Kept by everyone here they come first, so that they are the default among celebrations of the same rank.
-        val (moveableHere, moveableElsewhere) = easterOffsetRulesOn(date).flatMap { rule ->
+        val (moveableHere, moveableElsewhere) = moveableRulesOn(date).flatMap { rule ->
             queryFeastHeaderRowsByDate(officeName, rule.date!!).filter { row ->
                 row.feastName == rule.feast_name && (rule.feast_place == null || rule.feast_place == (row.feastPlace ?: ""))
             }
@@ -1080,14 +1108,6 @@ class LiturgyService(
             // 1. Moveable solemnities tied to the last Sunday of October
             if (hasRule(FeastRules.LAST_SUNDAY_OF_OCTOBER, fn)) {
                 if (!isLastSundayCelebration || date.monthNumber != 10) continue
-            }
-
-            // 1b/1c. Transferred celebrations, e.g. Immaculate Conception on Dec 9 only when Dec 8 is Sunday,
-            // Holy Family on Dec 30 only when Dec 25 is Sunday (no Sunday in Christmas Octave)
-            val activeIfSunday = findRule(FeastRules.ACTIVE_IF_SUNDAY, fn, row.date)
-            if (activeIfSunday != null && row.date == mmDd) {
-                val (m, d) = activeIfSunday.arg!!.split('-').map { it.toInt() }
-                if (LocalDate(date.year, m, d).dayOfWeek != DayOfWeek.SUNDAY) continue
             }
 
             // 2. Saturday BVM on weekdays (only allowed on Saturday daytime)
@@ -1481,7 +1501,7 @@ class LiturgyService(
         val commons = commonsOf(officeName, date, feast) ?: return emptyList()
         val name = feast?.feastName ?: return emptyList()
         val isEvening = officeName == "EveningPrayer"
-        val dbDate = resolveFeastDbDate(date, isEvening, name)
+        val dbDate = resolveFeastDbDate(date, isEvening, name, feast.feastPlace)
         val ranks = dbFeastTypes(feast.rankKey)
 
         val easter = SeasonKeys.isEaster(calculateLiturgicalDayInfo(date, isEvening).liturgicalPeriodWeek)
@@ -1518,7 +1538,7 @@ class LiturgyService(
         val name = feast?.feastName ?: return null
         if (feast.rankKey !in RankKeys.memorials || isOnlyCommemorated(date)) return null
         val hour = ContentCompiler.hours.firstOrNull { it.second == officeName }?.first ?: return null
-        val dbDate = resolveFeastDbDate(date, officeName == "EveningPrayer", name)
+        val dbDate = resolveFeastDbDate(date, officeName == "EveningPrayer", name, feast.feastPlace)
         val ranks = dbFeastTypes(feast.rankKey)
         fun hasRank(rowRank: String?) = rowRank.orEmpty().split('|').any { it in ranks }
 

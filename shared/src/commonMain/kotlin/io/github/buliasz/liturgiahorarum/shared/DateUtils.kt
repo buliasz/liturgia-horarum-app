@@ -280,7 +280,7 @@ fun LocalDate.mmDd(): String = "${monthNumber.toString().padStart(2, '0')}-${day
 object FeastRules {
     /** Celebration kept on the last Sunday of October (its rows live under 10-24 / 10-25). */
     const val LAST_SUNDAY_OF_OCTOBER = "last-sunday-of-october"
-    /** Celebration active only when the date in arg ("MM-DD") falls on a Sunday. */
+    /** Celebration active only when a date in arg ("MM-DD", comma-separated) falls on a Sunday. */
     const val ACTIVE_IF_SUNDAY = "active-if-sunday"
     /** Optional memorial of Our Lady on Saturday: available only on Saturday daytime. */
     const val SATURDAY_MEMORIAL = "saturday-memorial"
@@ -306,4 +306,11 @@ object FeastRules {
      * only a key: the celebration is not offered on that date unless it falls there.
      */
     const val EASTER_OFFSET = "easter-offset"
+    /**
+     * Moveable celebration kept on the first given weekday from the date in arg on ("07-15 sunday": the third Sunday of
+     * July; its eve: "07-14 saturday"). The date of the rule is only a key, as with [EASTER_OFFSET].
+     */
+    const val FIRST_WEEKDAY_FROM = "first-weekday-from"
+    /** Celebration active on its date only when that is Easter Sunday plus one of the comma-separated numbers of days in arg. */
+    const val ACTIVE_ON_EASTER_OFFSET = "active-on-easter-offset"
 }

@@ -313,7 +313,8 @@ the last Sunday of October is an ordinary Sunday (and not the anniversary of the
 | `replaces-feria` | a named weekday (for example 17–24 December) replaces the plain weekday | — |
 | `adds-feria-option` | an obligatory memorial that also offers the weekday in the place given | place |
 | `not-impeded` | a celebration that privileged days do not impede | — |
-| `active-if-sunday` | the celebration applies only when the date given falls on a Sunday | `MM-DD` |
+| `active-if-sunday` | the celebration applies only when a date given falls on a Sunday | `MM-DD`, comma-separated |
+| `active-on-easter-offset` | the celebration applies on its date only when that is Easter Sunday plus the days given (for example a feast moved to the next day because of another one) | days, comma-separated |
 | `last-sunday-of-october` | a celebration kept on the last Sunday of October | — |
 | `saturday-memorial` | the optional memorial of Our Lady on Saturday (Saturday daytime only) | — |
 | `compline-as-saturday` | Night Prayer takes the Saturday texts | — |
@@ -322,6 +323,7 @@ the last Sunday of October is an ordinary Sunday (and not the anniversary of the
 | `skip-in-years` | the celebration is not offered in the years given | years, comma-separated |
 | `replaces-default-option-in-years` | in the years given the celebration is the default instead of the weekday | years |
 | `easter-offset` | a moveable celebration kept on Easter Sunday plus the days given; the `date` of its file and of the rule is only a key | days (may be negative) |
+| `first-weekday-from` | a moveable celebration kept on the first weekday given from a date on (`07-15 sunday`: the third Sunday of July); the `date` is only a key | `MM-DD weekday` |
 
 A moveable celebration (for example Trinity Sunday, 56 days after Easter) is a file under any date that
 serves as its key, with a rule `easter-offset` for that date and name. Its first Evening Prayer, kept the
@@ -339,6 +341,11 @@ A celebration kept on a Sunday of Advent, Lent or Easter (the Ascension on Sunda
   rule: easter-offset
   arg: "55"
 ```
+
+A celebration kept on a weekday of a month uses `first-weekday-from` in the same way; its eve has the day before
+(`07-14 saturday`). When a celebration of the same name has another date or place, name the `place` in the rule.
+The app 1.1 and older do not know `first-weekday-from` and `active-on-easter-offset`: they offer such a celebration on
+the date of its file every year. They also ignore `active-if-sunday` with a `place`.
 
 ## Sources of the texts
 
