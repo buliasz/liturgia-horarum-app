@@ -1327,7 +1327,7 @@ class LiturgyService(
         }.orEmpty()
         val filteredCandidates = kept + others
         if (!isEvening) {
-            return filterHighestRank(filteredCandidates)
+            return withDefaultFirst(filterHighestRank(filteredCandidates))
         }
 
         // First Vespers of a solemnity kept by everyone here outrank those of any lower celebration of today. Next to a solemnity
@@ -1346,7 +1346,13 @@ class LiturgyService(
         val allowedIds = filterHighestRank(offered).mapTo(mutableSetOf()) { it.id }
         offered.filter { isOfToday(it) }.mapTo(allowedIds) { it.id }
 
-        return offered.filter { it.id in allowedIds }
+        return withDefaultFirst(offered.filter { it.id in allowedIds })
+    }
+
+    /** The first celebration of a list is the default one: the first that is kept everywhere here, not only in a town or an order. */
+    private fun withDefaultFirst(feasts: List<FeastInfo>): List<FeastInfo> {
+        val default = feasts.indexOfFirst { it.isGeneral }
+        return if (default <= 0) feasts else listOf(feasts[default]) + feasts.filterIndexed { i, _ -> i != default }
     }
 
     fun getDaytimeFeasts(date: LocalDate): List<FeastInfo> {

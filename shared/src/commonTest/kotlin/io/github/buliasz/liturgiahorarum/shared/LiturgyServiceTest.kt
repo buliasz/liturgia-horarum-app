@@ -129,6 +129,31 @@ class LiturgyServiceTest {
     }
 
     @Test
+    fun testTheDefaultCelebrationIsOneKeptEverywhereHere() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = "archidiecezja-krakowska"
+        settings.congregation = PlaceGroupIds.ALL
+        for (table in listOf("MorningPrayer", "EveningPrayer")) {
+            for ((place, name, rank) in listOf(
+                Triple("In a town", "Local", RankKeys.SOLEMNITY), Triple("W zakonach franciszkańskich", "Of the order", RankKeys.OPTIONAL_MEMORIAL),
+                Triple("W Polsce", "National", RankKeys.OBLIGATORY_MEMORIAL),
+            )) driver.execute(null, "INSERT INTO ${table}_Feasts (date, feast_place, feast_name, feast_type) VALUES ('05-19', '$place', '$name', '$rank')", 0)
+        }
+        driver.execute(null, "INSERT INTO PlaceTag VALUES ('diocese', 'archidiecezja-krakowska', 'specific', 0, 'In a town')", 0)
+
+        val service = LiturgyService(database, settings)
+        val date = LocalDate(2025, 5, 19)
+        assertEquals(listOf("National", "Local", "Of the order"), service.getDaytimeFeasts(date).map { it.feastName })
+        for (office in listOf("MorningPrayer", "EveningPrayer")) {
+            assertEquals("National", (service.resolveOfficeFeast(office, date) as FeastResolution.Direct).feast?.feastName, office)
+        }
+        // A celebration chosen by the user stays chosen.
+        settings.setSelectedFeastId(date, service.getDaytimeFeasts(date).first { it.feastName == "Local" }.id)
+        assertEquals("Local", (service.resolveOfficeFeast("EveningPrayer", date) as FeastResolution.Direct).feast?.feastName)
+    }
+
+    @Test
     fun testSpecificDioceseHidesCommonTextsForItsRegionalFeast() {
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())
