@@ -935,6 +935,40 @@ class LiturgyServiceTest {
     }
 
     @Test
+    fun testCelebrationOfACountryIsNotOfferedAbroadAndNothingIsOfferedTwice() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.congregation = PlaceGroupIds.NONE
+        fun row(office: String, date: String, place: String, name: String, rank: String) =
+            "INSERT INTO ${office}_Feasts (date, feast_place, feast_name, feast_type) VALUES ('$date', '$place', '$name', '$rank')"
+        listOf(
+            "INSERT INTO PlaceGroup VALUES ('diocese', 'abroad', 'Abroad', 3)",
+            "INSERT INTO PlaceTag VALUES ('diocese', 'abroad', 'general', 0, 'Abroad')",
+            // The weekday is kept abroad instead
+            row("MorningPrayer", "10-13", "W Polsce", "Honoratus", "obligatory-memorial"),
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('10-13', 'Honoratus', 'adds-feria-option', 'Abroad')",
+            // A second row abroad, and one that only the evening has
+            row("MorningPrayer", "06-09", "", "Ephrem", "optional-memorial"),
+            row("MorningPrayer", "06-09", "Abroad", "Ephrem", "optional-memorial"),
+            row("MorningPrayer", "06-16", "", "Joseph", "optional-memorial"),
+            row("EveningPrayer", "06-16", "Abroad", "Joseph", "optional-memorial"),
+            row("EveningPrayer", "06-16", "", "Joseph", "optional-memorial"),
+            // Two places of one row
+            row("MorningPrayer", "06-23", "|Abroad", "Hedwig", "optional-memorial|optional-memorial"),
+        ).forEach { driver.execute(null, it, 0) }
+        fun offered(diocese: String, office: String, date: LocalDate): List<Pair<String?, String?>> {
+            settings.diocese = diocese
+            return LiturgyService(database, settings).getAvailableFeastsFromSuffixedTables(office, date).map { it.feastName to it.feastPlace }
+        }
+
+        assertEquals(listOf<Pair<String?, String?>>(null to null), offered("abroad", "MorningPrayer", LocalDate(2026, 10, 13)))
+        assertEquals(listOf("Honoratus" to "W Polsce", null to "Abroad"), offered(PlaceGroupIds.ALL, "MorningPrayer", LocalDate(2026, 10, 13)))
+        assertEquals(listOf(null to null, "Ephrem" to "Abroad"), offered("abroad", "MorningPrayer", LocalDate(2026, 6, 9)))
+        assertEquals(listOf(null to null, "Joseph" to ""), offered("abroad", "EveningPrayer", LocalDate(2026, 6, 16)))
+        assertEquals(listOf(null to null, "Hedwig" to "", "Hedwig" to "Abroad"), offered("abroad", "MorningPrayer", LocalDate(2026, 6, 23)))
+    }
+
+    @Test
     fun testMemorialInLateAdventIsAddedToTheTextsOfTheDate() {
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())

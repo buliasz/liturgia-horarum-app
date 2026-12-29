@@ -1315,7 +1315,7 @@ class LiturgyService(
         val todayFeasts = if (isEvening) getAvailableFeastsFromSuffixedTables("MorningPrayer", date) else emptyList()
         fun isOfToday(candidate: FeastInfo) = candidate.feastName != null && todayFeasts.any { it.matches(candidate) }
 
-        val kept = candidates.mapNotNull { filterFeast(it) }
+        val kept = withoutRepeated(candidates.mapNotNull { filterFeast(it) }, ::isOfToday)
         // Where a celebration of this list is not kept on this day, the office is what it would be without it.
         val elsewhere = fRows.firstNotNullOfOrNull { row ->
             findRule(FeastRules.WEEKDAY_ELSEWHERE, row.feastName, row.date, row.feastPlace)?.arg?.let { row.feastName to it }
@@ -1538,6 +1538,19 @@ class LiturgyService(
             ))
         }
         return res
+    }
+
+    /**
+     * A package may have rows for everyone and for the chosen place of the same celebration, or offer the weekday for that place. One
+     * is enough: the row that is also on the list of the day ([isOfToday]), then the one for the place; the weekday without a place.
+     * The places of one row all stay.
+     */
+    private fun withoutRepeated(feasts: List<FeastInfo>, isOfToday: (FeastInfo) -> Boolean): List<FeastInfo> {
+        val rows = feasts.filter { it.isGeneral }.groupBy { it.feastName to it.rankKey }.mapValues { (key, same) ->
+            val candidates = same.filter(isOfToday).ifEmpty { same }
+            (candidates.firstOrNull { it.feastPlace.isNullOrEmpty() == (key.first == null) } ?: candidates.first()).cursorPosition
+        }
+        return feasts.filter { !it.isGeneral || it.cursorPosition == rows[it.feastName to it.rankKey] }
     }
 
     private fun filterHighestRank(feasts: List<FeastInfo>): List<FeastInfo> {
