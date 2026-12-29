@@ -1208,17 +1208,17 @@ class LiturgyService(
 
         val todayFeasts = getAvailableFeastsFromSuffixedTables("MorningPrayer", date)
         fun isOfToday(candidate: FeastInfo) = candidate.feastName != null && todayFeasts.any { it.matches(candidate) }
-        val allowedIds = filterHighestRank(filteredCandidates).mapTo(mutableSetOf()) { it.id }
-        // A celebration of today stays on the list next to First Vespers of tomorrow, but not one that is only commemorated:
-        // the Vespers of the weekday, to which it would be added, give way to those of a solemnity kept by everyone here.
+        // First Vespers of a solemnity kept by everyone here outrank those of any lower celebration of today. Next to a solemnity
+        // kept only in some places, a celebration of today stays on the list. A weekday (no rank) stays too: it is offered for
+        // places that keep the solemnity on another day.
         val isEveOfSolemnity = filteredCandidates.any { it.isGeneral && it.rankKey == RankKeys.SOLEMNITY && !isOfToday(it) }
-        allowedIds.addAll(
-            filteredCandidates
-                .filter { isOfToday(it) && !(isEveOfSolemnity && isCommemoration(it, date)) }
-                .map { it.id }
-        )
+        val offered = filteredCandidates.filterNot {
+            isEveOfSolemnity && !it.rankKey.isNullOrEmpty() && it.rankKey != RankKeys.SOLEMNITY && isOfToday(it)
+        }
+        val allowedIds = filterHighestRank(offered).mapTo(mutableSetOf()) { it.id }
+        offered.filter { isOfToday(it) }.mapTo(allowedIds) { it.id }
 
-        return filteredCandidates.filter { it.id in allowedIds }
+        return offered.filter { it.id in allowedIds }
     }
 
     fun getDaytimeFeasts(date: LocalDate): List<FeastInfo> {

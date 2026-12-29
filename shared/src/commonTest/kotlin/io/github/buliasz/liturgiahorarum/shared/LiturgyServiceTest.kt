@@ -291,52 +291,40 @@ class LiturgyServiceTest {
     }
 
     @Test
-    fun testEveningSolemnityDoesNotSuppressCurrentDayMemorial() {
+    fun testOnlyASolemnityKeptByEveryoneSuppressesCurrentDayMemorialInTheEvening() {
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())
         settings.diocese = PlaceGroupIds.ALL
         settings.congregation = PlaceGroupIds.NONE
+        listOf(
+            "INSERT INTO PlaceTag (kind, group_id, scope, position, tag) VALUES ('diocese', '${PlaceGroupIds.ALL}', 'specific', 0, 'Elsewhere')",
+            // The eve of a solemnity kept only in some places
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('11-18', '', 'Saint', 'obligatory-memorial')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('11-18', '', 'Saint', 'obligatory-memorial')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('11-18', 'Elsewhere', 'Local solemnity', 'solemnity')",
+            // The eve of a solemnity kept by everyone
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('08-14', '', 'Saint', 'obligatory-memorial')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('08-14', '', 'Saint', 'obligatory-memorial')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('08-14', 'Elsewhere', 'Local saint', 'feast')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('08-14', 'Elsewhere', 'Local saint', 'feast')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('08-14', '', 'Solemnity', 'solemnity')",
+            // The weekday for places that keep the solemnity on another day
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('01-05', 'Elsewhere', '5 January', '')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('01-05', 'Elsewhere', '5 January', '')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('01-05', '', 'Epiphany', 'solemnity')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+        val vespers = { date: LocalDate -> service.getAvailableFeastsFromSuffixedTables("EveningPrayer", date).map { it.feastName } }
 
-        driver.execute(
-            null,
-            """
-            INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type)
-            VALUES ('11-18', 'W Polsce', 'BŁ. KAROLINY KÓZKÓWNY, DZIEWICY I MĘCZENNICY', 'obligatory-memorial')
-            """.trimIndent(),
-            0
-        )
-        driver.execute(
-            null,
-            """
-            INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type)
-            VALUES ('11-18', 'W Polsce', 'BŁ. KAROLINY KÓZKÓWNY, DZIEWICY I MĘCZENNICY', 'obligatory-memorial')
-            """.trimIndent(),
-            0
-        )
-        driver.execute(
-            null,
-            """
-            INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type)
-            VALUES ('11-18', 'W Polsce', 'BŁ. SALOMEI, ZAKONNICY', 'obligatory-memorial')
-            """.trimIndent(),
-            0
-        )
-        driver.execute(
-            null,
-            """
-            INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type)
-            VALUES ('11-18', 'W Polsce', 'Uroczystość lokalna', 'solemnity')
-            """.trimIndent(),
-            0
-        )
+        assertEquals(listOf<String?>("Saint", "Local solemnity"), vespers(LocalDate(2026, 11, 18)))
+        assertEquals(setOf<String?>("5 January", "Epiphany"), vespers(LocalDate(2028, 1, 5)).toSet())
 
-        val options = LiturgyService(database, settings)
-            .getAvailableFeastsFromSuffixedTables("EveningPrayer", LocalDate(2026, 11, 18))
-            .mapNotNull { it.feastName }
-
-        assertTrue("BŁ. KAROLINY KÓZKÓWNY, DZIEWICY I MĘCZENNICY" in options)
-        assertTrue("Uroczystość lokalna" in options)
-        assertTrue("BŁ. SALOMEI, ZAKONNICY" !in options)
+        // Also when the saint was chosen for the day
+        val date = LocalDate(2026, 8, 14)
+        settings.setSelectedFeastId(date, service.getDaytimeFeasts(date).single { it.feastName == "Saint" }.id)
+        assertEquals("Saint", (service.resolveOfficeFeast("MorningPrayer", date) as FeastResolution.Direct).feast?.feastName)
+        assertEquals(listOf<String?>("Solemnity"), vespers(date))
+        assertEquals("Solemnity", (service.resolveOfficeFeast("EveningPrayer", date) as FeastResolution.Direct).feast?.feastName)
     }
 
     @Test
