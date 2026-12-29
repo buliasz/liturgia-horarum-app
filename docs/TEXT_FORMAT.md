@@ -89,8 +89,11 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
   `additional-memorial`), and when it is chosen the office is that of the weekday, with the second reading
   of the Office of Readings and its responsory, the antiphon of the Canticle of Zechariah or of Mary and the
   prayer of the celebration added (the label `rubric.commemoration` heads them). In Eastertide `alleluia`
-  (the label `rubric.alleluia` without its full stop) is added to an antiphon of a celebration that does
-  not have it.
+  (the label `rubric.alleluia` without its full stop) is added to the texts of a celebration that do not have it: at the
+  end of an antiphon, after both parts of a versicle (`verset`), after the repeated part of the responsory of a reading, and as
+  the response of a short responsory ("The Word was made flesh and dwelt among us. {*} Alleluia, alleluia."). There the two halves of
+  the verse become one sentence: the optional label `rubric.capital-words` (`Lord, God, Mary`) lists the words that keep their
+  capital letter at the beginning of the second half; without it every word keeps it. Write these texts as they are outside Eastertide.
 - **`# hour`**: `invitatory`, `office-of-readings`, `morning-prayer`, `terce`, `sext`, `none`,
   `evening-prayer`, `night-prayer`. An hour without fields still says that the celebration has this hour.
 - **`## field`**: the name of a database field, for example `hymn`, `prayer`, `psalm_1.opening_antiphon`,

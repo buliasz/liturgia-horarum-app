@@ -978,7 +978,8 @@ class LiturgyServiceTest {
     }
 
     @Test
-    fun testAntiphonsOfTheSaintsEndWithAlleluiaInEastertide() {
+    fun testTextsOfTheSaintsHaveAlleluiaInEastertide() {
+        val voice = "<span class=\"red\">V.</span>"
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())
         settings.diocese = PlaceGroupIds.ALL
@@ -995,5 +996,16 @@ class LiturgyServiceTest {
         val html = (service.generateMorningPrayer(LocalDate(2027, 5, 5), selectedFeast = easter) as LiturgyResult.Success).html
         assertTrue(html.contains("Blessed are the pure in heart, alleluia."))
         assertTrue(html.contains("Rejoice in the Lord, alleluia.") && !html.contains("alleluia, alleluia"))
+
+        listOf(
+            "INSERT INTO OfficeOfReadings_Feasts (date, feast_place, feast_name, feast_type, verset, big_reading_2__text, big_reading_2__responsory) " +
+                "VALUES ('05-05', '', 'Saint of May', 'obligatory-memorial', '$voice Sing.', 'Reading', '$voice He lives.')",
+            "INSERT INTO Terce_Feasts (date, feast_place, feast_name, feast_type, psalm_1__opening_antiphon, verset) " +
+                "VALUES ('05-05', '', 'Saint of May', 'obligatory-memorial', 'Come to me.', '$voice Be glad.')",
+        ).forEach { driver.execute(null, it, 0) }
+        val readings = (service.generateOfficeOfReadings(LocalDate(2027, 5, 5), selectedFeast = easter) as LiturgyResult.Success).html
+        assertTrue(readings.contains("Sing. Alleluia.") && readings.contains("He lives. <span class=\"red\">/</span> Alleluia."))
+        val terce = (service.generateMinorOffice(LocalDate(2027, 5, 5), officeName = "Terce", selectedFeast = easter) as LiturgyResult.Success).html
+        assertTrue(terce.contains("Come to me, alleluia.") && terce.contains("Be glad. Alleluia."))
     }
 }

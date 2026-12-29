@@ -86,7 +86,7 @@ internal class CommonTexts(private val queries: AppDatabaseQueries) {
         commonIds: List<String>,
         easter: Boolean,
         ownText: (field: String) -> String?,
-        withAlleluia: (String) -> String,
+        inEastertide: (field: String, text: String) -> String,
         fillName: (String) -> String,
     ): List<CommonChoice> = elementsOf(hour).mapNotNull { element ->
         val main = element.fields.first()
@@ -96,7 +96,7 @@ internal class CommonTexts(private val queries: AppDatabaseQueries) {
             val found = element.fields.mapNotNull { field ->
                 textFor(id, hour, field, easter)?.takeIf { it.isNotBlank() }?.let { text ->
                     val named = fillName(text)
-                    field to if (easter && field.endsWith("antiphon")) withAlleluia(named) else named
+                    field to if (easter) inEastertide(field, named) else named
                 }
             }.toMap()
             if (main in found) CommonOption(id, names[id] ?: id, found) else null
