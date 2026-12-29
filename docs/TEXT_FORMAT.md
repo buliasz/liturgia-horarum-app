@@ -115,6 +115,18 @@ Let us celebrate the Immaculate Conception of the Virgin Mary; {/} let us worshi
   and `rubric.night-prayer-holy-saturday` (optional) are rubrics on who prays that hour, shown in red under its title. The
   name is `rubric.<hour>-<day>` for the hours `evening-prayer` and `night-prayer` of these three days, so
   `rubric.night-prayer-holy-thursday` and `rubric.night-prayer-good-friday` work too. Nothing is shown without the label.
+- The days whose texts go partly by the date and partly by the weekday:
+  - 17–24 December: the named weekdays (`sanctorale`, with the rule `replaces-feria`) hold only the texts of the date; without
+    psalms in them, the psalms are those of the psalter and the weekday. The season `late-advent` (`psalter-week: ""`, `weekday` 1–6)
+    gives the antiphons of the psalms of `morning-prayer` and `evening-prayer`, which are proper to the weekday; the antiphons in the
+    file of 24 December come before them. A Sunday of these days takes from the named weekday the hymn, the invitatory antiphon, the verset and the
+    long readings, and the antiphon of the Canticle of Mary (also on the evening before); on 17, 21 and 23 December also the antiphon of the Canticle of
+    Zechariah, on the 17th the intercessions, on the 24th everything but the psalms;
+  - the weekdays from the Epiphany (6 January) to the Baptism of the Lord: the season `after-epiphany` (`psalter-week: ""`) gives the texts by
+    the day after the Epiphany, written as `weekday` 1 (7 January) to 6 (12 January). They take precedence over `christmas-season`, which
+    gives the psalms and their antiphons by the weekday.
+
+  Both seasons are optional.
 - Several variants of a hymn or of the invitatory antiphon are separated by a line with `|`; the user chooses one,
   and the choice is kept for that day.
 - The Marian anthems after Night Prayer are the fixed texts `marian-anthem.1`, `marian-anthem.2`…, with a `title`

@@ -318,6 +318,8 @@ class LiturgyService(
         val feast = if (commemoration) namedFeria("Invitatory", date)?.let { queries.getInvitatoryFeasts(date.mmDd(), it, "").executeAsList().firstOrNull() } else feastRow
         val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
 
+        val ofDate = lateAdventSunday("Invitatory", date, activeFeast) { queries.getInvitatoryFeasts(date.mmDd(), it, "").executeAsList() }
+
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
@@ -358,7 +360,8 @@ class LiturgyService(
         appendChoiceList(combinedText, psalmChoice, label("rubric.invitatory-psalm"))
 
         val texts = HourTexts(
-            own = mapOf("antiphon" to feast?.antiphon), day = mapOf("antiphon" to (periodical?.antiphon ?: psalter?.antiphon)), paschal = paschal,
+            own = mapOf("antiphon" to feast?.antiphon), day = mapOf("antiphon" to (periodical?.antiphon ?: psalter?.antiphon))
+                .withTextsOfDate("Invitatory", date, ofDate?.let { mapOf("antiphon" to it.antiphon) }), paschal = paschal,
             written = mapOf("antiphon" to writtenRow?.antiphon),
         )
         val choice = textChoices("Invitatory", date, activeFeast, texts)[CommonElement.INVITATORY_ANTIPHON]
@@ -450,6 +453,7 @@ class LiturgyService(
 
         val psalter = queries.getOfficeOfReadingsPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getOfficeOfReadingsPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
+            ?.with(daysAfterEpiphany(date, liturgicalPeriodWeek)?.let { queries.getOfficeOfReadingsPeriodical(SeasonKeys.AFTER_EPIPHANY, "", it.toString()).executeAsList().firstOrNull() })
         val writtenRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName, activeFeast.feastPlace)
             val rows = dbFeastTypes(feastType).flatMap { queries.getOfficeOfReadingsFeasts(feastDbDate, feastName, it).executeAsList() }
@@ -459,6 +463,8 @@ class LiturgyService(
         val commemoration = isCommemoration(activeFeast, date)
         val feast = if (commemoration) namedFeria("OfficeOfReadings", date)?.let { queries.getOfficeOfReadingsFeasts(date.mmDd(), it, "").executeAsList().firstOrNull() } else feastRow
         val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
+
+        val ofDate = lateAdventSunday("OfficeOfReadings", date, activeFeast) { queries.getOfficeOfReadingsFeasts(date.mmDd(), it, "").executeAsList() }
 
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
@@ -479,7 +485,8 @@ class LiturgyService(
 
         appendOGodCome(combinedText, date, isEvening = false)
         val texts = HourTexts(
-            own = mapOf("hymn" to feast?.hymn), day = mapOf("hymn" to (periodical?.hymn ?: psalter?.hymn)), paschal = paschal,
+            own = mapOf("hymn" to feast?.hymn), day = mapOf("hymn" to (periodical?.hymn ?: psalter?.hymn))
+                .withTextsOfDate("OfficeOfReadings", date, ofDate?.let { mapOf("hymn" to it.hymn) }), paschal = paschal,
             written = mapOf("hymn" to writtenRow?.hymn),
         )
         val choices = textChoices("OfficeOfReadings", date, activeFeast, texts)
@@ -495,10 +502,10 @@ class LiturgyService(
             ))
         }
 
-        combinedText.append("<div>${(contentOf({ it.verset }, { it.verset }, { it.verset }) ?: missingText).split("|")[0]}</div><br/>")
+        combinedText.append("<div>${(ofDate?.verset ?: contentOf({ it.verset }, { it.verset }, { it.verset }) ?: missingText).split("|")[0]}</div><br/>")
 
         fun readingText(i: Int, column: String): String? = TextInheritance.find("big_reading_${i}__$column", listOf(
-            { field -> feast?.let { getBigReadingColFeast(it, i, field.substringAfter("__")) } },
+            { field -> (feast ?: ofDate)?.let { getBigReadingColFeast(it, i, field.substringAfter("__")) } },
             { field -> periodical?.let { getBigReadingColPeriod(it, i, field.substringAfter("__")) } },
         ))
 
@@ -555,7 +562,8 @@ class LiturgyService(
             appendTeDeum(combinedText)
         }
 
-        val prayer = (if (saintReading != null) feastRow?.prayer else null) ?: contentOf({ it.prayer }, { it.prayer })
+        val prayer = (if (saintReading != null) feastRow?.prayer else null)
+            ?: ofDate?.prayer?.takeIf { isOfDateOnLateAdventSunday("OfficeOfReadings", "prayer", date) } ?: contentOf({ it.prayer }, { it.prayer })
         combinedText.append("<div class=\"centered\"><span class=\"red\">${label("rubric.prayer")}</span><br/><br/></div>\n")
         combinedText.append("<div class=\"aka\">${prayer ?: missingText}<br/><br/></div>\n")
         combinedText.append(fixedText("dismissal"))
@@ -578,6 +586,7 @@ class LiturgyService(
 
         val psalter = queries.getMorningPrayerPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getMorningPrayerPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
+            ?.with(daysAfterEpiphany(date, liturgicalPeriodWeek)?.let { queries.getMorningPrayerPeriodical(SeasonKeys.AFTER_EPIPHANY, "", it.toString()).executeAsList().firstOrNull() })
         val writtenRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName, activeFeast.feastPlace)
             val rows = dbFeastTypes(feastType).flatMap { queries.getMorningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
@@ -587,6 +596,11 @@ class LiturgyService(
         val commemoration = isCommemoration(activeFeast, date)
         val feast = if (commemoration) namedFeria("MorningPrayer", date)?.let { queries.getMorningPrayerFeasts(date.mmDd(), it, "").executeAsList().firstOrNull() } else feastRow
         val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
+
+        val lateAdvent = if (isLateAdvent(date, isEvening = false)) {
+            queries.getMorningPrayerPeriodical(SeasonKeys.LATE_ADVENT, "", date.weekday().toString()).executeAsList().firstOrNull()
+        } else null
+        val ofDate = lateAdventSunday("MorningPrayer", date, activeFeast) { queries.getMorningPrayerFeasts(date.mmDd(), it, "").executeAsList() }
 
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
@@ -604,7 +618,7 @@ class LiturgyService(
         appendOGodCome(combinedText, date, isEvening = false)
         
         val texts = HourTexts(
-            own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal,
+            own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter).withTextsOfDate("MorningPrayer", date, ofDate?.let(::partsOf)), paschal = paschal,
             written = writtenRow?.let(::partsOf).orEmpty(),
         )
         val choices = textChoices("MorningPrayer", date, activeFeast, texts)
@@ -615,6 +629,8 @@ class LiturgyService(
             TextInheritance.find(text, listOf(
                 { field -> psalmField(field) { n, col -> feast?.let { getPsalmColMFeast(it, n, col) } }
                     ?.let { if (paschal && field.endsWith("antiphon")) withAlleluia(it) else it } },
+                { field -> if (isOfDateOnLateAdventSunday("MorningPrayer", field, date)) psalmField(field) { n, col -> ofDate?.let { getPsalmColMFeast(it, n, col) } } else null },
+                { field -> psalmField(field) { n, col -> lateAdvent?.let { getPsalmColMPeriod(it, n, col) } } },
                 { field -> psalmField(field) { n, col -> periodical?.let { getPsalmColMPeriod(it, n, col) } } },
                 { field -> psalmField(field) { n, col -> psalter?.let { getPsalmColMPsalter(it, n, col) } } },
             ))
@@ -627,8 +643,9 @@ class LiturgyService(
 
         combinedText.append(fixedText("our-father"))
 
+        val prayer = ofDate?.prayer?.takeIf { isOfDateOnLateAdventSunday("MorningPrayer", "prayer", date) } ?: contentOf({ it.prayer }, { it.prayer }, { it.prayer })
         combinedText.append("<div class=\"centered\"><span class=\"red\">${label("rubric.prayer")}</span><br/><br/></div>\n")
-        combinedText.append("<div class=\"aka\">${contentOf({ it.prayer }, { it.prayer }, { it.prayer }) ?: missingText}<br/><br/></div>\n")
+        combinedText.append("<div class=\"aka\">${prayer ?: missingText}<br/><br/></div>\n")
 
         // A commemoration: the antiphon and the prayer of the saint, after the prayer of the weekday.
         if (commemoration && feastRow != null && activeFeast != null) {
@@ -657,6 +674,7 @@ class LiturgyService(
 
         val psalter = queries.getEveningPrayerPsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
         val periodical = queries.getEveningPrayerPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
+            ?.with(daysAfterEpiphany(date, liturgicalPeriodWeek)?.let { queries.getEveningPrayerPeriodical(SeasonKeys.AFTER_EPIPHANY, "", it.toString()).executeAsList().firstOrNull() })
         val writtenRow = if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, true, feastName, activeFeast.feastPlace)
             val rows = dbFeastTypes(feastType).flatMap { queries.getEveningPrayerFeasts(feastDbDate, feastName, it).executeAsList() }
@@ -666,6 +684,11 @@ class LiturgyService(
         val commemoration = isCommemoration(activeFeast, date)
         val feast = if (commemoration) namedFeria("EveningPrayer", date)?.let { queries.getEveningPrayerFeasts(date.mmDd(), it, "").executeAsList().firstOrNull() } else feastRow
         val paschal = SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)
+
+        val lateAdvent = if (isLateAdvent(date, isEvening = true)) {
+            queries.getEveningPrayerPeriodical(SeasonKeys.LATE_ADVENT, "", date.weekday().toString()).executeAsList().firstOrNull()
+        } else null
+        val ofDate = lateAdventSunday("EveningPrayer", date, activeFeast) { queries.getEveningPrayerFeasts(date.mmDd(), it, "").executeAsList() }
 
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
@@ -684,7 +707,7 @@ class LiturgyService(
         appendOGodCome(combinedText, date, isEvening = true)
         
         val texts = HourTexts(
-            own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter), paschal = paschal,
+            own = feast?.let(::partsOf).orEmpty(), day = partsOf(periodical, psalter).withTextsOfDate("EveningPrayer", date, ofDate?.let(::partsOf)), paschal = paschal,
             written = writtenRow?.let(::partsOf).orEmpty(),
         )
         val choices = textChoices("EveningPrayer", date, activeFeast, texts)
@@ -695,6 +718,7 @@ class LiturgyService(
             TextInheritance.find(text, listOf(
                 { field -> psalmField(field) { n, col -> feast?.let { getPsalmColEFeast(it, n, col) } }
                     ?.let { if (paschal && field.endsWith("antiphon")) withAlleluia(it) else it } },
+                { field -> psalmField(field) { n, col -> lateAdvent?.let { getPsalmColEPeriod(it, n, col) } } },
                 { field -> psalmField(field) { n, col -> periodical?.let { getPsalmColEPeriod(it, n, col) } } },
                 { field -> psalmField(field) { n, col -> psalter?.let { getPsalmColEPsalter(it, n, col) } } },
             ))
@@ -767,6 +791,8 @@ class LiturgyService(
             selectFeastRow(rows, activeFeast.feastPlace) { it.feast_place }
         } else null
 
+        val ofDate = lateAdventSunday("NightPrayer", date, activeFeast) { queries.getNightPrayerFeasts(date.mmDd(), it, "").executeAsList() }
+
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
         }
@@ -784,7 +810,10 @@ class LiturgyService(
         appendOGodCome(combinedText, date, isEvening = true)
         
         val choices = mutableListOf<TextChoice>()
-        val hymn = HourTexts(own = mapOf("hymn" to feast?.hymn), day = mapOf("hymn" to (periodical?.hymn ?: psalter?.hymn)))
+        val hymn = HourTexts(
+            own = mapOf("hymn" to feast?.hymn),
+            day = mapOf("hymn" to (periodical?.hymn ?: psalter?.hymn)).withTextsOfDate("NightPrayer", date, ofDate?.let { mapOf("hymn" to it.hymn) }),
+        )
         appendHymn(combinedText, hymn["hymn"], variantChoice("night-prayer", CommonElement.HYMN, date, activeFeast, hymn)?.also { choices += it })
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
@@ -848,20 +877,21 @@ class LiturgyService(
             "None" -> queries.getNonePsalter(psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
             else -> null
         }
-        val periodical = when(officeName) {
-            "Terce" -> queries.getTercePeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-            "Sext" -> queries.getSextPeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
-            "None" -> queries.getNonePeriodical(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString()).executeAsList().firstOrNull()
+        fun ofSeason(season: String, week: String, weekday: String): Any? = when (officeName) {
+            "Terce" -> queries.getTercePeriodical(season, week, weekday).executeAsList().firstOrNull()
+            "Sext" -> queries.getSextPeriodical(season, week, weekday).executeAsList().firstOrNull()
+            "None" -> queries.getNonePeriodical(season, week, weekday).executeAsList().firstOrNull()
             else -> null
         }
+        val periodical = ofSeason(liturgicalPeriodWeek, psalmsWeek, date.weekday().toString())
+        val afterEpiphany = daysAfterEpiphany(date, liturgicalPeriodWeek)?.let { ofSeason(SeasonKeys.AFTER_EPIPHANY, "", it.toString()) }
+        fun writtenUnderDate(name: String): List<Any> = when (officeName) {
+            "Terce" -> queries.getTerceFeasts(date.mmDd(), name, "").executeAsList()
+            "Sext" -> queries.getSextFeasts(date.mmDd(), name, "").executeAsList()
+            else -> queries.getNoneFeasts(date.mmDd(), name, "").executeAsList()
+        }
         val feast = if (isCommemoration(activeFeast, date)) {
-            namedFeria(officeName, date)?.let {
-                when (officeName) {
-                    "Terce" -> queries.getTerceFeasts(date.mmDd(), it, "").executeAsList().firstOrNull()
-                    "Sext" -> queries.getSextFeasts(date.mmDd(), it, "").executeAsList().firstOrNull()
-                    else -> queries.getNoneFeasts(date.mmDd(), it, "").executeAsList().firstOrNull()
-                }
-            }
+            namedFeria(officeName, date)?.let(::writtenUnderDate)?.firstOrNull()
         } else if (feastName != null) {
             val feastDbDate = resolveFeastDbDate(date, false, feastName, activeFeast.feastPlace)
             when(officeName) {
@@ -872,12 +902,10 @@ class LiturgyService(
             }
         } else null
 
+        val ofDate = lateAdventSunday(officeName, date, activeFeast, ::writtenUnderDate)
+
         if (psalter == null && periodical == null && feast == null) {
             return LiturgyResult.Error(SharedText.noDataForDate(date.formatDisplay()))
-        }
-
-        fun contentOf(feastSel: (Any) -> String?, periodSel: (Any) -> String?, psalterSel: ((Any) -> String?)? = null): String? {
-            return feast?.let { feastSel(it) } ?: periodical?.let { periodSel(it) } ?: psalter?.let { psalterSel?.invoke(it) }
         }
 
         val isSolemnity = feastType == RankKeys.SOLEMNITY
@@ -920,8 +948,14 @@ class LiturgyService(
         }
 
         val ofFeast: TextSource = { field -> feast?.let { getMinorFeastCol(it, field) } }
-        // The daytime psalms of the four-week psalter (open texts); the Polish texts keep them in the seasons.
-        val ofDay = listOf<TextSource>({ field -> periodical?.let { getMinorPeriodCol(it, field) } }, { field -> psalter?.let { getMinorPsalterCol(it, field) } })
+        // The daytime psalms may stand in the seasons or only in the four-week psalter.
+        val ofDay = listOf<TextSource>(
+            { field -> ofDate?.takeIf { isOfDateOnLateAdventSunday(officeName, field, date) }?.let { getMinorFeastCol(it, field) } },
+            { field -> afterEpiphany?.let { getMinorPeriodCol(it, field) } },
+            { field -> periodical?.let { getMinorPeriodCol(it, field) } },
+            { field -> psalter?.let { getMinorPsalterCol(it, field) } },
+        )
+        fun textOf(field: String): String? = TextInheritance.find(field, listOf(ofFeast) + ofDay)
 
         fun psalmText(field: String): String? {
             val complementary = field.substringAfter("psalm_").substringBefore("__").toIntOrNull()?.let(::getComplementaryPsalmInfo)
@@ -950,7 +984,7 @@ class LiturgyService(
         
         val hymn = HourTexts(
             own = mapOf("hymn" to feast?.let { getMinorFeastCol(it, "hymn") }),
-            day = mapOf("hymn" to (periodical?.let { getMinorPeriodCol(it, "hymn") } ?: psalter?.let { getMinorPsalterCol(it, "hymn") })),
+            day = mapOf("hymn" to TextInheritance.find("hymn", ofDay)),
         )
         val hymnChoice = variantChoice(officeName.lowercase(), CommonElement.HYMN, date, activeFeast, hymn)
         appendHymn(combinedText, hymn["hymn"], hymnChoice)
@@ -960,17 +994,17 @@ class LiturgyService(
 
         combinedText.append("<table style=\"width:100%\"><tr>\n<td><span class=\"red\">${label("rubric.short-reading")}</span></td>\n")
         if (settings.isMoreDetailed) {
-            TextInheritance.find("reading_address", listOf(ofFeast) + ofDay)?.let {
+            textOf("reading_address")?.let {
                 combinedText.append("<td align=\"right\"><font color=\"red\">$it</font></td>\n")
             }
         }
         combinedText.append("</tr></table><br/>\n")
-        combinedText.append("<div class=\"aka\">${contentOf({ getMinorFeastCol(it, "reading") }, { getMinorPeriodCol(it, "reading") }, { getMinorPsalterCol(it, "reading") }) ?: missingText}<br/><br/></div>\n")
+        combinedText.append("<div class=\"aka\">${textOf("reading") ?: missingText}<br/><br/></div>\n")
 
-        combinedText.append("<div>${(contentOf({ getMinorFeastCol(it, "verset") }, { getMinorPeriodCol(it, "verset") }, { getMinorPsalterCol(it, "verset") }) ?: missingText).split("|")[0]}</div><br/>")
+        combinedText.append("<div>${(textOf("verset") ?: missingText).split("|")[0]}</div><br/>")
 
         combinedText.append("<div class=\"centered\"><span class=\"red\">${label("rubric.prayer")}</span><br/><br/></div>\n")
-        combinedText.append("<div class=\"aka\">${contentOf({ getMinorFeastCol(it, "prayer") }, { getMinorPeriodCol(it, "prayer") }, { getMinorPsalterCol(it, "prayer") }) ?: missingText}<br/><br/></div>\n")
+        combinedText.append("<div class=\"aka\">${textOf("prayer") ?: missingText}<br/><br/></div>\n")
         combinedText.append(fixedText("dismissal"))
         appendChoiceScript(combinedText, listOfNotNull(hymnChoice))
 
@@ -1489,6 +1523,18 @@ class LiturgyService(
     private fun namedFeria(officeName: String, date: LocalDate): String? =
         queryFeastHeaderRowsByDate(officeName, date.mmDd()).firstOrNull { hasRule(FeastRules.REPLACES_FERIA, it.feastName) }?.feastName
 
+    /** The texts of the date for a Sunday of 17-24 December (see [isOfDateOnLateAdventSunday]); null on other days and without them. */
+    private fun <T> lateAdventSunday(officeName: String, date: LocalDate, feast: FeastInfo?, rows: (String) -> List<T>): T? {
+        val isEvening = officeName == "EveningPrayer" || officeName == "NightPrayer"
+        val isSundayOffice = date.dayOfWeek == DayOfWeek.SUNDAY || isEvening && date.dayOfWeek == DayOfWeek.SATURDAY
+        if (feast?.feastName != null || !isSundayOffice || !isLateAdvent(date, isEvening)) return null
+        return namedFeria(officeName, date)?.let(rows)?.firstOrNull()
+    }
+
+    /** [this], the texts of the Sunday, with those that go by the date in their place. */
+    private fun Map<String, String?>.withTextsOfDate(officeName: String, date: LocalDate, ofDate: Map<String, String?>?): Map<String, String?> =
+        this + ofDate.orEmpty().filter { (field, text) -> text != null && isOfDateOnLateAdventSunday(officeName, field, date) }
+
     private val commonTexts by lazy { CommonTexts(queries) }
 
     /**
@@ -1577,6 +1623,40 @@ class LiturgyService(
         fun alleluia(field: String, text: String?): String? =
             if (text != null && paschal && field.endsWith("antiphon")) withAlleluia(text) else text
     }
+
+    /** The texts of the weekday with those of the day after the Epiphany in their place; the psalms stay those of the weekday. */
+    private fun MorningPrayer_Periodical.with(day: MorningPrayer_Periodical?): MorningPrayer_Periodical = if (day == null) this else copy(
+        hymn = day.hymn ?: hymn, reading = day.reading ?: reading, reading_address = if (day.reading != null) day.reading_address else reading_address,
+        responsory = day.responsory ?: responsory,
+        opening_canticle_antiphon = day.opening_canticle_antiphon ?: opening_canticle_antiphon,
+        closing_canticle_antiphon = day.closing_canticle_antiphon ?: closing_canticle_antiphon,
+        intercessions = day.intercessions ?: intercessions, prayer = day.prayer ?: prayer,
+    )
+
+    /** The texts of the weekday with those of the day after the Epiphany in their place; the psalms stay those of the weekday. */
+    private fun EveningPrayer_Periodical.with(day: EveningPrayer_Periodical?): EveningPrayer_Periodical = if (day == null) this else copy(
+        hymn = day.hymn ?: hymn, reading = day.reading ?: reading, reading_address = if (day.reading != null) day.reading_address else reading_address,
+        responsory = day.responsory ?: responsory,
+        opening_canticle_antiphon = day.opening_canticle_antiphon ?: opening_canticle_antiphon,
+        closing_canticle_antiphon = day.closing_canticle_antiphon ?: closing_canticle_antiphon,
+        intercessions = day.intercessions ?: intercessions, prayer = day.prayer ?: prayer,
+    )
+
+    private fun OfficeOfReadings_Periodical.with(day: OfficeOfReadings_Periodical?): OfficeOfReadings_Periodical = if (day == null) this else copy(
+        hymn = day.hymn ?: hymn, verset = day.verset ?: verset, prayer = day.prayer ?: prayer,
+        big_reading_1__title = if (day.big_reading_1__text != null) day.big_reading_1__title else big_reading_1__title,
+        big_reading_1__address = if (day.big_reading_1__text != null) day.big_reading_1__address else big_reading_1__address,
+        big_reading_1__summary = if (day.big_reading_1__text != null) day.big_reading_1__summary else big_reading_1__summary,
+        big_reading_1__text = if (day.big_reading_1__text != null) day.big_reading_1__text else big_reading_1__text,
+        big_reading_1__responsory_address = if (day.big_reading_1__text != null) day.big_reading_1__responsory_address else big_reading_1__responsory_address,
+        big_reading_1__responsory = if (day.big_reading_1__text != null) day.big_reading_1__responsory else big_reading_1__responsory,
+        big_reading_2__title = if (day.big_reading_2__text != null) day.big_reading_2__title else big_reading_2__title,
+        big_reading_2__address = if (day.big_reading_2__text != null) day.big_reading_2__address else big_reading_2__address,
+        big_reading_2__summary = if (day.big_reading_2__text != null) day.big_reading_2__summary else big_reading_2__summary,
+        big_reading_2__text = if (day.big_reading_2__text != null) day.big_reading_2__text else big_reading_2__text,
+        big_reading_2__responsory_address = if (day.big_reading_2__text != null) day.big_reading_2__responsory_address else big_reading_2__responsory_address,
+        big_reading_2__responsory = if (day.big_reading_2__text != null) day.big_reading_2__responsory else big_reading_2__responsory,
+    )
 
     private fun partsOf(row: MorningPrayer_Feasts): Map<String, String?> = mapOf(
         "hymn" to row.hymn, "reading" to row.reading, "reading_address" to row.reading_address, "responsory" to row.responsory,

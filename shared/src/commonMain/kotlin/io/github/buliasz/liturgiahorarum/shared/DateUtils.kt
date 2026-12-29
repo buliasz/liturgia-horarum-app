@@ -26,6 +26,33 @@ internal fun triduumDayKey(date: LocalDate): String? = when (date) {
 internal fun isOpeningWithoutAlleluia(date: LocalDate, isEvening: Boolean): Boolean =
     triduumDayKey(date) != null || SeasonKeys.isLent(calculateLiturgicalPeriodWeek(date, isEvening))
 
+/** 17-24 December, when the texts of Advent go by the date. The evening of the 24th belongs to Christmas. */
+internal fun isLateAdvent(date: LocalDate, isEvening: Boolean): Boolean =
+    date.monthNumber == 12 && date.dayOfMonth in 17..(if (isEvening) 23 else 24)
+
+/** The number of days after the Epiphany (1 on 7 January) in Christmas time, when the texts go by it; null on other days. */
+internal fun daysAfterEpiphany(date: LocalDate, liturgicalPeriodWeek: String): Int? =
+    if (liturgicalPeriodWeek == SeasonKeys.CHRISTMAS && date.monthNumber == 1 && date.dayOfMonth in 7..12) date.dayOfMonth - 6 else null
+
+/**
+ * Whether the office of a Sunday on [date] (17-24 December; also its evening before) takes [field] from the texts written
+ * under the date ("17 December") instead of its own ones.
+ */
+internal fun isOfDateOnLateAdventSunday(officeName: String, field: String, date: LocalDate): Boolean {
+    val day = date.dayOfMonth
+    val isSunday = date.dayOfWeek == DayOfWeek.SUNDAY
+    return when {
+        // The psalms are those of the Sunday; only the antiphons of Morning Prayer of the 24th are proper to the date.
+        field.startsWith("psalm") -> day == 24 && officeName == "MorningPrayer" && field.endsWith("antiphon")
+        day == 24 || field == "hymn" || field == "antiphon" -> true
+        officeName == "OfficeOfReadings" -> field == "verset" || field.startsWith("big_reading_")
+        field.endsWith("canticle_antiphon") -> officeName == "EveningPrayer" || day in setOf(17, 21, 23)
+        // The Third Sunday; the Fourth has its own ones.
+        field == "intercessions" -> isSunday && day == 17
+        else -> false
+    }
+}
+
 fun getEasterDate(year: Int): LocalDate {
     val a = year % 19
     val b = year / 100
@@ -117,7 +144,7 @@ fun calculateLiturgicalDayInfo(date: LocalDate, isEvening: Boolean = false): Lit
             } else if (dayToCountWeek.dayOfWeek == DayOfWeek.SUNDAY) {
                 "christmas-sunday-2"
             } else {
-                "christmas-season"
+                SeasonKeys.CHRISTMAS
             }
         }
         dayToCountWeek == baptismSunday -> {
@@ -248,6 +275,11 @@ object SeasonKeys {
     const val PASCHAL_TRIDUUM = "paschal-triduum"
     const val EASTER_DAY = "easter-day"
     const val PENTECOST = "pentecost"
+    /** The antiphons of the psalms proper to the weekdays of 17-24 December, by weekday and without a psalter week. */
+    const val LATE_ADVENT = "late-advent"
+    const val CHRISTMAS = "christmas-season"
+    /** The texts of the weekdays between the Epiphany and the Baptism of the Lord, by the day after the Epiphany (1-6) in place of the weekday. */
+    const val AFTER_EPIPHANY = "after-epiphany"
 
     fun isAdvent(key: String): Boolean = key.startsWith("advent-")
 
