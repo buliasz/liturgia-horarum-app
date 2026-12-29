@@ -713,6 +713,65 @@ class LiturgyServiceTest {
     }
 
     @Test
+    fun testChristmasEveOnASundayHasFirstVespersOfTheNativity() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        listOf(
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn) VALUES ('12-24', '', 'Nativity', 'solemnity', 'Hymn of the eve')",
+            "INSERT INTO NightPrayer_Feasts (date, feast_place, feast_name, feast_type, hymn) VALUES ('12-24', '', 'Nativity', 'solemnity', 'Hymn of the night')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('12-24', '', 'Local solemnity', 'solemnity')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('12-25', '', 'Nativity', 'solemnity')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('12-17', '', 'Solemnity in Advent', 'solemnity')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+
+        // A Sunday in 2028, a Saturday in 2033, a Friday in 2027.
+        for (year in listOf(2027, 2028, 2033)) {
+            val date = LocalDate(year, 12, 24)
+            for (office in listOf("EveningPrayer", "NightPrayer")) {
+                assertEquals("Nativity", (service.resolveOfficeFeast(office, date) as FeastResolution.Direct).feast?.feastName, "$office $year")
+            }
+            assertTrue((service.generateEveningPrayer(date) as LiturgyResult.Success).html.contains("Hymn of the eve"), "$year")
+            assertTrue((service.generateNightPrayer(date) as LiturgyResult.Success).html.contains("Hymn of the night"), "$year")
+        }
+        // The Sunday of Advent still impedes solemnities: during the day, and on another Sunday also in the evening.
+        assertEquals(listOf<String?>(null), service.getDaytimeFeasts(LocalDate(2028, 12, 24)).map { it.feastName })
+        assertEquals(listOf<String?>(null), service.getAvailableFeastsFromSuffixedTables("EveningPrayer", LocalDate(2028, 12, 17)).map { it.feastName })
+    }
+
+    @Test
+    fun testFirstVespersOfASolemnityReplaceVespersOfACommemoratedSaint() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        listOf(
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('12-31', '', '31 December', '')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('12-31', '', 'Saint', 'optional-memorial')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('12-31', '', 'Saint', 'optional-memorial')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('12-31', '', 'Mother of God', 'solemnity')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('01-01', '', 'Mother of God', 'solemnity')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-23', '', 'Patron', 'solemnity')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-23', '', 'Patron', 'solemnity')",
+            "INSERT INTO EveningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-23', '', 'Tomorrow', 'solemnity')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-24', '', 'Tomorrow', 'solemnity')",
+            "INSERT INTO FeastRule (feast_name, rule) VALUES ('31 December', 'replaces-feria')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+        val vespers = { date: LocalDate -> service.getAvailableFeastsFromSuffixedTables("EveningPrayer", date).map { it.feastName } }
+
+        val date = LocalDate(2027, 12, 31)
+        settings.setSelectedFeastId(date, service.getDaytimeFeasts(date).single { it.feastName == "Saint" }.id)
+        assertEquals("Saint", (service.resolveOfficeFeast("MorningPrayer", date) as FeastResolution.Direct).feast?.feastName)
+        assertEquals("Mother of God", (service.resolveOfficeFeast("EveningPrayer", date) as FeastResolution.Direct).feast?.feastName)
+        assertEquals(listOf<String?>("Mother of God"), vespers(date))
+        // Of two solemnities on consecutive days both stay on the list.
+        assertEquals(listOf<String?>("Patron", "Tomorrow"), vespers(LocalDate(2027, 6, 23)))
+    }
+
+    @Test
     fun testMemorialInLentIsOnlyCommemorated() {
         val (database, driver) = createTestDatabase()
         val settings = SharedSettings(FakeSettings())

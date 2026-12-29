@@ -241,8 +241,8 @@ class LiturgyService(
         return rows.firstOrNull { matchPlace(getPlace(it), activePlace) } ?: rows.firstOrNull()
     }
 
-    private fun isAdventLentOrEaster(date: LocalDate): Boolean {
-        val lp = calculateLiturgicalPeriodWeek(date, false)
+    private fun isAdventLentOrEaster(date: LocalDate, isEvening: Boolean = false): Boolean {
+        val lp = calculateLiturgicalPeriodWeek(date, isEvening)
         return SeasonKeys.isAdvent(lp) ||
                SeasonKeys.isLent(lp) ||
                SeasonKeys.isEaster(lp) ||
@@ -257,7 +257,8 @@ class LiturgyService(
         if (date >= palmSunday && date <= divineMercySunday) return true
         if (date == ashWednesday) return true
         if (date.monthNumber == 11 && date.dayOfMonth == 2) return true
-        if (date.dayOfWeek == DayOfWeek.SUNDAY && isAdventLentOrEaster(date)) return true
+        // The evening of 24 December no longer belongs to the Sunday of Advent.
+        if (date.dayOfWeek == DayOfWeek.SUNDAY && isAdventLentOrEaster(date, isEvening)) return true
         if (isEvening && date.dayOfWeek == DayOfWeek.SATURDAY) {
             val sundayDate = date.plusDays(1)
             if (sundayDate >= palmSunday && sundayDate <= divineMercySunday) return true
@@ -1206,12 +1207,14 @@ class LiturgyService(
         }
 
         val todayFeasts = getAvailableFeastsFromSuffixedTables("MorningPrayer", date)
+        fun isOfToday(candidate: FeastInfo) = candidate.feastName != null && todayFeasts.any { it.matches(candidate) }
         val allowedIds = filterHighestRank(filteredCandidates).mapTo(mutableSetOf()) { it.id }
+        // A celebration of today stays on the list next to First Vespers of tomorrow, but not one that is only commemorated:
+        // the Vespers of the weekday, to which it would be added, give way to those of a solemnity kept by everyone here.
+        val isEveOfSolemnity = filteredCandidates.any { it.isGeneral && it.rankKey == RankKeys.SOLEMNITY && !isOfToday(it) }
         allowedIds.addAll(
             filteredCandidates
-                .filter { candidate ->
-                    candidate.feastName != null && todayFeasts.any { it.matches(candidate) }
-                }
+                .filter { isOfToday(it) && !(isEveOfSolemnity && isCommemoration(it, date)) }
                 .map { it.id }
         )
 
