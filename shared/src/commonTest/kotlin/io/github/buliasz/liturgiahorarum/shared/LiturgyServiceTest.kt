@@ -1008,4 +1008,33 @@ class LiturgyServiceTest {
         val terce = (service.generateMinorOffice(LocalDate(2027, 5, 5), officeName = "Terce", selectedFeast = easter) as LiturgyResult.Success).html
         assertTrue(terce.contains("Come to me, alleluia.") && terce.contains("Be glad. Alleluia."))
     }
+
+    @Test
+    fun testNightPrayerOfACelebrationInEastertideHasOneAlleluiaForAllPsalms() {
+        val (database, driver) = createTestDatabase()
+        val settings = SharedSettings(FakeSettings())
+        settings.diocese = PlaceGroupIds.ALL
+        settings.congregation = PlaceGroupIds.NONE
+        listOf(
+            "INSERT INTO NightPrayer_Feasts (date, feast_place, feast_name, feast_type, psalm_1__opening_antiphon, psalm_1__psalm_name, psalm_1__psalm_text, " +
+                "psalm_1__closing_antiphon, psalm_2__opening_antiphon, psalm_2__psalm_name, psalm_2__psalm_text, psalm_2__closing_antiphon) " +
+                "VALUES ('05-19', '', 'Solemnity of May', 'solemnity', 'Have mercy.', 'Psalm 4', 'First psalm', 'Have mercy.', 'By night.', 'Psalm 134', 'Second psalm', 'By night.')",
+            "INSERT INTO NightPrayer_Periodical (liturgical_period_week, psalms_week, weekday, psalm_1__opening_antiphon, psalm_1__closing_antiphon) " +
+                "VALUES ('easter-week-5', '1', '0', 'Alleluia, alleluia, alleluia.', 'Alleluia, alleluia, alleluia.')",
+        ).forEach { driver.execute(null, it, 0) }
+        val service = LiturgyService(database, settings)
+        fun night(year: Int): String {
+            val date = LocalDate(year, 5, 19)
+            val feast = service.getAvailableFeastsFromSuffixedTables("NightPrayer", date).first { it.feastName == "Solemnity of May" }
+            return (service.generateNightPrayer(date, selectedFeast = feast) as LiturgyResult.Success).html.substringAfter("rubric.psalmody")
+        }
+
+        // Easter 2028 is 16 April, Easter 2027 is 28 March: 19 May is before Pentecost, then after it.
+        val afterPentecost = night(2027)
+        assertEquals(listOf(2, 2), listOf("Have mercy.", "By night.").map { afterPentecost.split(it).size - 1 })
+        val eastertide = night(2028)
+        assertTrue("Have mercy." !in eastertide && "By night." !in eastertide)
+        assertTrue("Alleluia" !in eastertide.substringAfter("First psalm").substringBefore("Second psalm"))
+        assertTrue("Alleluia, alleluia" in eastertide.substringBefore("First psalm") && "Alleluia, alleluia" in eastertide.substringAfter("Second psalm"))
+    }
 }

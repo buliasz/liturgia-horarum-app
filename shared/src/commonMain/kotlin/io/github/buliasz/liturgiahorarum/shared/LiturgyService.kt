@@ -919,12 +919,11 @@ class LiturgyService(
 
         combinedText.append("<div><span class=\"red\">${label("rubric.psalmody")}</span><br/><br/></div>\n")
         val ofSeason: TextSource = { field -> psalmField(field) { n, col -> periodical?.let { getPsalmColNPeriod(it, n, col) } } }
-        /** In Eastertide the antiphon of the season, which is an alleluia, comes before one without it. */
-        fun givesWayToSeason(field: String, text: String): Boolean = field.endsWith("antiphon") && SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek) &&
-            !eastertideTexts.hasAlleluia(text) && ofSeason(field)?.let(eastertideTexts::hasAlleluia) == true
+        val ofFeast: TextSource = { field -> psalmField(field) { n, col -> feast?.let { getPsalmColNFeast(it, n, col) } } }
+        val ofFeastInSeason = if (SeasonKeys.isEaster(dayInfo.liturgicalPeriodWeek)) withAlleluiaOfSeason(ofFeast, ofSeason) else ofFeast
         appendPsalms(combinedText) { text ->
             TextInheritance.find(text, listOf(
-                { field -> psalmField(field) { n, col -> feast?.let { getPsalmColNFeast(it, n, col) } }?.takeUnless { givesWayToSeason(field, it) } },
+                ofFeastInSeason,
                 ofSeason,
                 { field -> psalmField(field) { n, col -> psalter?.let { getPsalmColNPsalter(it, n, col) } } },
             ))
@@ -2142,6 +2141,29 @@ class LiturgyService(
             }
             of("psalm_text")?.let { sb.append(it) }
             of("closing_antiphon")?.let { sb.append("<div class=\"aka\"><span class=\"red\">${label("rubric.ant")} </span>$it<br/><br/></div>") }
+        }
+    }
+
+    /**
+     * Night Prayer of a celebration in Eastertide: the threefold alleluia of the season is said once before all the psalms of
+     * [ofFeast] and once after them, in place of its antiphons, when these have no alleluia.
+     */
+    private fun withAlleluiaOfSeason(ofFeast: TextSource, ofSeason: TextSource): TextSource {
+        val numbers = 1..3
+        val antiphons = numbers.flatMap { listOf(ofFeast("psalm_${it}__opening_antiphon"), ofFeast("psalm_${it}__closing_antiphon")) }.filterNotNull()
+        val opening = ofSeason("psalm_1__opening_antiphon")
+        val closing = numbers.firstNotNullOfOrNull { ofSeason("psalm_${it}__closing_antiphon") }
+        val hasAlleluia = opening != null && closing != null && eastertideTexts.hasAlleluia(opening) && eastertideTexts.hasAlleluia(closing)
+        if (!hasAlleluia || antiphons.isEmpty() || antiphons.any(eastertideTexts::hasAlleluia)) return ofFeast
+        val last = numbers.lastOrNull { ofFeast("psalm_${it}__psalm_name") != null }
+        return { field ->
+            when {
+                !field.endsWith("antiphon") -> ofFeast(field)
+                last == null -> null
+                field == "psalm_1__opening_antiphon" -> opening
+                field == "psalm_${last}__closing_antiphon" -> closing
+                else -> null
+            }
         }
     }
 
