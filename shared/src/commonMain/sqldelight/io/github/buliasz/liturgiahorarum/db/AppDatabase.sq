@@ -244,6 +244,7 @@ getInvitatoryPsalter: SELECT * FROM Invitatory_Psalter WHERE psalms_week = ? AND
 getInvitatoryPeriodical: SELECT * FROM Invitatory_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
 
 getMorningPrayerFeasts: SELECT * FROM MorningPrayer_Feasts WHERE date = :date AND feast_name = :feast_name AND (feast_type = :feast_type OR feast_type LIKE ('%' || :feast_type || '%'));
+getMorningPrayerSolemnities: SELECT date, feast_place, feast_name, feast_name_suffix, feast_type FROM MorningPrayer_Feasts WHERE feast_type LIKE '%solemnity%';
 getMorningPrayerPsalter: SELECT * FROM MorningPrayer_Psalter WHERE psalms_week = ? AND weekday = ?;
 getMorningPrayerPeriodical: SELECT * FROM MorningPrayer_Periodical WHERE liturgical_period_week = ? AND psalms_week = ? AND weekday = ?;
 

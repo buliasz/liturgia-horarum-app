@@ -325,6 +325,8 @@ object FeastRules {
     const val REPLACES_FERIA = "replaces-feria"
     /** Obligatory memorial that adds a feria option for the place given in arg. */
     const val ADDS_FERIA_OPTION = "adds-feria-option"
+    /** Celebration that the place in arg keeps on another day or not at all: there the day is what it would be without it. */
+    const val WEEKDAY_ELSEWHERE = "weekday-elsewhere"
     /** Compline uses the Saturday texts. */
     const val COMPLINE_AS_SATURDAY = "compline-as-saturday"
     /** Solemnity whose minor hours take the Sunday psalmody. */

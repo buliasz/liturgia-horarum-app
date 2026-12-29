@@ -325,6 +325,7 @@ the last Sunday of October is an ordinary Sunday (and not the anniversary of the
 | `replaces-feria` | a named weekday (for example 17–24 December) replaces the plain weekday | — |
 | `adds-feria-option` | an obligatory memorial that also offers the weekday in the place given | place |
 | `not-impeded` | a celebration that privileged days do not impede | — |
+| `weekday-elsewhere` | in the place given the celebration is not kept on this day: the weekday, or the memorial of the day, is offered there next to it | place |
 | `active-if-sunday` | the celebration applies only when a date given falls on a Sunday | `MM-DD`, comma-separated |
 | `active-on-easter-offset` | the celebration applies on its date only when that is Easter Sunday plus the days given (for example a feast moved to the next day because of another one) | days, comma-separated |
 | `last-sunday-of-october` | a celebration kept on the last Sunday of October | — |
@@ -354,9 +355,15 @@ A celebration kept on a Sunday of Advent, Lent or Easter (the Ascension on Sunda
   arg: "55"
 ```
 
+A solemnity that falls on a day of higher rank (a Sunday of Advent, Lent or Easter, Ash Wednesday, Holy Week, the octave of
+Easter, or a moveable solemnity kept by everyone) needs no rule: the app offers it, with its first Evening Prayer, on the
+closest following day that is not a Sunday, a solemnity or a feast, and Saint Joseph in Holy Week on the Saturday before Palm
+Sunday. Where another day is kept, give that day its own file with `active-if-sunday` or `active-on-easter-offset`: in the
+years of that rule the app moves nothing.
+
 A celebration kept on a weekday of a month uses `first-weekday-from` in the same way; its eve has the day before
 (`07-14 saturday`). When a celebration of the same name has another date or place, name the `place` in the rule.
-The app 1.1 and older do not know `first-weekday-from` and `active-on-easter-offset`: they offer such a celebration on
+The app 1.1 and older transfer no solemnities and do not know `weekday-elsewhere`, `first-weekday-from` and `active-on-easter-offset`: they offer such a celebration on
 the date of its file every year. They also ignore `active-if-sunday` with a `place`.
 
 ## Sources of the texts
