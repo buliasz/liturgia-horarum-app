@@ -128,8 +128,17 @@ as a QR code (see [docs/TEXT_REPOSITORY.md](docs/TEXT_REPOSITORY.md)).
 
 Branches: `develop` takes everything (features, pull requests), `beta` holds the current beta and takes only bug
 fixes, `main` holds the last public version and takes only critical fixes. A fix goes into the oldest affected
-branch and is merged upward: `main` → `beta` → `develop`. A new beta cycle fast-forwards `beta` to `develop`, a
-public release fast-forwards `main` to `beta`.
+branch and is merged upward: `main` → `beta` → `develop`. When the beta becomes the public version, all branches
+move one step on, with one command:
+
+```bash
+scripts/promote.sh           # checks everything and shows what would happen
+scripts/promote.sh --push    # does it
+```
+
+`main` is fast-forwarded to `beta`, `beta` to `develop` (a new beta cycle starts), `develop` gets the next version
+(1.3 → 1.4; another one with `--next 2.0`), and the GitHub release of the beta becomes the latest one. The script
+refuses when a fix was not merged upward or when the last commit of `beta` is not a released beta.
 
 Version: one version and one build number for Android and iOS, set together:
 
