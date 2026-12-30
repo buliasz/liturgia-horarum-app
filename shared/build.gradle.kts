@@ -11,7 +11,7 @@ kotlin {
 	android {
 		namespace = "io.github.buliasz.liturgiahorarum.shared"
 		compileSdk = 37
-		minSdk = 24
+		minSdk = 26
 		withHostTest {
 		}
 		compilerOptions {
