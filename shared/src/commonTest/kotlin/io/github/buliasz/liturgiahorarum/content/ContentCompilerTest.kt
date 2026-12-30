@@ -169,6 +169,25 @@ class ContentCompilerTest {
     }
 
     @Test
+    fun testNewerCalendarRulesNeedSchema3() {
+        fun rules(schema: Int, rules: String) = files + mapOf(
+            "manifest.yaml" to "package.id: test\npackage.name: Test pack\nschema.version: $schema\n", "rules.yaml" to rules)
+        val newer = listOf(
+            "- date: \"07-15\"\n  rule: first-weekday-from\n  arg: 07-15 sunday\n",
+            "- date: \"06-24\"\n  rule: active-on-easter-offset\n  arg: \"68\"\n",
+            "- date: \"06-24\"\n  rule: weekday-elsewhere\n  arg: In the north\n",
+            "- date: \"06-24\"\n  place: north-town\n  rule: active-if-sunday\n  arg: 06-23\n",
+            "- date: \"06-24\"\n  rule: active-if-sunday\n  arg: 06-23,06-24\n",
+        )
+        for (rule in newer) {
+            val messages = problemsOf(rules(2, rule))
+            assertTrue(messages.single().let { it.startsWith("rules.yaml:1: the rule ") && "schema.version: 3" in it }, messages.toString())
+            compiled(rules(3, rule))
+        }
+        compiled(rules(2, "- date: \"06-24\"\n  rule: active-if-sunday\n  arg: 06-23\n"))
+    }
+
+    @Test
     fun testManifestPlaceKeysAreAreaIds() {
         val manifest = files.getValue("manifest.yaml")
         val q = compiled(files + ("manifest.yaml" to "${manifest}last-sunday-of-october.feria-place: north-town\n"))

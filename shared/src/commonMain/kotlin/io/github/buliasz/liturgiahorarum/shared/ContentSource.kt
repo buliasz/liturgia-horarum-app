@@ -4,10 +4,13 @@
 package io.github.buliasz.liturgiahorarum.shared
 
 /** Newest version of the content package schema (AppDatabase.sq) this build of the app understands. */
-const val CONTENT_SCHEMA_VERSION = 2
+const val CONTENT_SCHEMA_VERSION = 3
 
 /** The schema since which the texts of a celebration may be references to the Commons (`@common <id> <number>`). */
 const val COMMON_REFERENCES_SCHEMA_VERSION = 2
+
+/** The schema since which the calendar rules may be those of [FeastRules.needsCalendarRulesSchema]. */
+const val CALENDAR_RULES_SCHEMA_VERSION = 3
 
 /** Whether this build reads packages of schema [version] (null: the package does not say). */
 fun isSupportedSchema(version: Int?): Boolean = version == null || version in 1..CONTENT_SCHEMA_VERSION

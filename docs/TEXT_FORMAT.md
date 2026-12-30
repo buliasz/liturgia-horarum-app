@@ -33,7 +33,7 @@ about is said by its header (front matter). Other files (for example `README.md`
 package.id: my-texts                 # short, unique id of the package
 package.name: Liturgy of the Hours — my texts
 package.language: en                 # language of the texts (ISO 639-1)
-schema.version: "2"                  # version of this format the package is written for (1, or 2 with `@common`)
+schema.version: "2"                  # version of this format the package is written for (1; 2 with `@common`; 3 with the newer calendar rules)
 package.require-sources: "true"      # optional: every text file must name its source
 package.repository: owner/name       # optional: the GitHub repository whose releases update the package
 last-sunday-of-october.feria-place: <area id>   # optional, see "Places of celebrations"
@@ -366,8 +366,9 @@ years of that rule the app moves nothing.
 
 A celebration kept on a weekday of a month uses `first-weekday-from` in the same way; its eve has the day before
 (`07-14 saturday`). When a celebration of the same name has another date or place, name the `place` in the rule.
-The app 1.1 and older transfer no solemnities and do not know `weekday-elsewhere`, `first-weekday-from` and `active-on-easter-offset`: they offer such a celebration on
-the date of its file every year. They also ignore `active-if-sunday` with a `place`.
+A package with `weekday-elsewhere`, `first-weekday-from`, `active-on-easter-offset`, or `active-if-sunday` with a `place` or with several dates needs
+`schema.version: "3"`. The app 1.1 and older do not know these rules and would show such celebrations on wrong days; they do not
+open a package of version 3 and keep the texts they have. They also transfer no solemnities, whatever the version of the package.
 
 ## Sources of the texts
 

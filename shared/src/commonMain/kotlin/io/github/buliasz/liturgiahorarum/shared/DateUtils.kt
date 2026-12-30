@@ -350,4 +350,11 @@ object FeastRules {
     const val FIRST_WEEKDAY_FROM = "first-weekday-from"
     /** Celebration active on its date only when that is Easter Sunday plus one of the comma-separated numbers of days in arg. */
     const val ACTIVE_ON_EASTER_OFFSET = "active-on-easter-offset"
+
+    /** Whether a package with this rule must declare [CALENDAR_RULES_SCHEMA_VERSION]: apps that read only older schemas misread it. */
+    fun needsCalendarRulesSchema(rule: String, hasPlace: Boolean, arg: String?): Boolean = when (rule) {
+        WEEKDAY_ELSEWHERE, FIRST_WEEKDAY_FROM, ACTIVE_ON_EASTER_OFFSET -> true
+        ACTIVE_IF_SUNDAY -> hasPlace || arg?.contains(',') == true
+        else -> false
+    }
 }

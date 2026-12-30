@@ -6,6 +6,7 @@ package io.github.buliasz.liturgiahorarum.content
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import io.github.buliasz.liturgiahorarum.db.AppDatabase
+import io.github.buliasz.liturgiahorarum.shared.CALENDAR_RULES_SCHEMA_VERSION
 import io.github.buliasz.liturgiahorarum.shared.COMMON_REFERENCES_SCHEMA_VERSION
 import io.github.buliasz.liturgiahorarum.shared.COMMON_SEASON_EASTER
 import io.github.buliasz.liturgiahorarum.shared.CommonReference
@@ -287,11 +288,19 @@ object ContentCompiler {
             for (item in list.items) {
                 val map = asMap(path, item) ?: continue
                 checkKeys(path, map, keys.map { it.first })
-                if (scalar(path, map.value("rule")) == null) {
+                val rule = scalar(path, map.value("rule"))
+                if (rule == null) {
                     problem(path, item, "a rule needs a 'rule' value")
                     continue
                 }
-                if (scalar(path, map.value("rule")) == FeastRules.EASTER_OFFSET) {
+                val hasPlace = !scalar(path, map.value("place")).isNullOrBlank()
+                if ((schemaVersion ?: 0) < CALENDAR_RULES_SCHEMA_VERSION &&
+                    FeastRules.needsCalendarRulesSchema(rule, hasPlace, scalar(path, map.value("arg")))) {
+                    val form = if (rule == FeastRules.ACTIVE_IF_SUNDAY) " with a 'place' or several dates" else ""
+                    problem(path, item, "the rule '$rule'$form needs " +
+                        "'${PackInfoKeys.SCHEMA_VERSION}: $CALENDAR_RULES_SCHEMA_VERSION' in manifest.yaml")
+                }
+                if (rule == FeastRules.EASTER_OFFSET) {
                     easterOffsets[scalar(path, map.value("date")) to scalar(path, map.value("name"))] =
                         scalar(path, map.value("arg"))?.trim()?.toIntOrNull()
                 }

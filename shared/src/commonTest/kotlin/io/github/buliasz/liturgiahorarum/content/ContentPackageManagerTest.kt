@@ -6,6 +6,7 @@ package io.github.buliasz.liturgiahorarum.content
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.github.buliasz.liturgiahorarum.db.AppDatabase
+import io.github.buliasz.liturgiahorarum.shared.CONTENT_SCHEMA_VERSION
 import io.github.buliasz.liturgiahorarum.shared.ContentSource
 import io.github.buliasz.liturgiahorarum.shared.FakeSettings
 import io.github.buliasz.liturgiahorarum.shared.SharedSettings
@@ -114,13 +115,13 @@ class ContentPackageManagerTest {
     @Test
     fun testImportCompiledPackageVerifiesChecksumAndSchema() = runBlocking {
         val m = manager()
-        val ok = assertIs<SourceResult.Installed>(m.importZip(writeTemp(compiledZip()))).entry
+        val ok = assertIs<SourceResult.Installed>(m.importZip(writeTemp(compiledZip(schema = CONTENT_SCHEMA_VERSION)))).entry
         assertEquals("Compiled pack", ok.name)
         assertEquals("2.0", ok.version)
 
         val badSha = assertIs<SourceResult.Failed>(m.importZip(writeTemp(compiledZip(sha = "00"))))
         assertEquals(PackageErrorKind.CHECKSUM_MISMATCH, badSha.kind)
-        val newer = assertIs<SourceResult.Failed>(m.importZip(writeTemp(compiledZip(schema = 99))))
+        val newer = assertIs<SourceResult.Failed>(m.importZip(writeTemp(compiledZip(schema = CONTENT_SCHEMA_VERSION + 1))))
         assertEquals(PackageErrorKind.UNSUPPORTED_SCHEMA, newer.kind)
         val junk = assertIs<SourceResult.Failed>(m.importZip(writeTemp(zip(mapOf("readme.txt" to "x".encodeToByteArray())))))
         assertEquals(PackageErrorKind.NOT_A_PACKAGE, junk.kind)

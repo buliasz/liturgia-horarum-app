@@ -11,7 +11,7 @@ reguł kalendarza): [TEXT_FORMAT.md](TEXT_FORMAT.md); jak założyć własne rep
 ```
 manifest.yaml                      informacje o pakiecie (id, nazwa, język, wersja schematu)
 labels.yaml                        etykiety: nazwy okresów, rang, godzin, rubryki
-rules.yaml                         reguły kalendarza (np. „zastępuje dzień powszedni”)
+rules.yaml                         reguły kalendarza (np. „zastępuje dzień powszedni”); niektóre wymagają `schema.version: "3"` (lista: TEXT_FORMAT.md)
 places/dioceses.yaml               diecezje do wyboru w ustawieniach (id, nazwa)
 places/congregations.yaml          zgromadzenia zakonne do wyboru w ustawieniach (id, nazwa)
 places/areas.yaml                  miejsca obchodów (kraj, diecezja, miejscowość, kościół, zakon) i ich diecezje/zgromadzenia
