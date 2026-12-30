@@ -1,0 +1,8 @@
+- Wymagany Android 8 lub nowszy: na Androidzie 7 aplikacja się nie otwierała.
+- 17-24 i 29-31 grudnia oraz Wielki Post: świętych tylko się wspomina.
+- Uroczystości przechodzą na właściwy dzień, gdy tego dnia wypada ważniejszy obchód.
+- I Nieszpory Narodzenia Pańskiego także wtedy, gdy 24 grudnia jest niedzielą.
+- Okres Wielkanocny: „Alleluja” w tekstach obchodów.
+- Wspomnienie NMP w sobotę tylko w Okresie Zwykłym.
+
+Część zmian zależy od wybranego źródła tekstów.
