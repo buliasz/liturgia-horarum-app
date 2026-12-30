@@ -782,20 +782,68 @@ class LiturgyServiceTest {
         settings.diocese = PlaceGroupIds.ALL
         settings.congregation = PlaceGroupIds.NONE
         listOf(
-            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-05', '', 'Fixed', 'obligatory-memorial')",
-            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-13', '', 'Moveable', 'obligatory-memorial')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('05-31', '', 'Fixed', 'feast')",
+            "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('06-08', '', 'Moveable', 'feast')",
             "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('05-09', '', 'Sunday solemnity', 'solemnity')",
             "INSERT INTO MorningPrayer_Feasts (date, feast_place, feast_name, feast_type) VALUES ('05-17', '', 'Moveable Sunday', 'solemnity')",
-            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('06-13', 'Moveable', 'easter-offset', '69')",
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('06-08', 'Moveable', 'easter-offset', '64')",
             "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('05-17', 'Moveable Sunday', 'easter-offset', '42')",
             "INSERT INTO FeastRule (feast_name, rule) VALUES ('Moveable Sunday', 'not-impeded')",
         ).forEach { driver.execute(null, it, 0) }
         val service = LiturgyService(database, settings)
 
-        // Easter 2027 is 28 March. Both memorials stay on the list.
-        assertEquals(listOf("Moveable", "Fixed"), service.getDaytimeFeasts(LocalDate(2027, 6, 5)).map { it.feastName })
+        // Easter 2027 is 28 March. Both feasts stay on the list.
+        assertEquals(listOf("Moveable", "Fixed"), service.getDaytimeFeasts(LocalDate(2027, 5, 31)).map { it.feastName })
         // A Sunday of Easter impedes solemnities without the rule `not-impeded`.
         assertEquals(listOf<String?>("Moveable Sunday"), service.getDaytimeFeasts(LocalDate(2027, 5, 9)).map { it.feastName })
+    }
+
+    @Test
+    fun testImmaculateHeartOnAnotherObligatoryMemorialMakesBothOptional() {
+        val (database, driver) = createTestDatabase()
+        fun row(date: String, place: String, name: String, rank: String) = listOf("Invitatory", "MorningPrayer", "Terce").forEach { hour ->
+            val (column, text) = if (hour == "Invitatory") "antiphon" to "Antiphon of $name" else "reading" to "Reading of $name"
+            driver.execute(null, "INSERT INTO ${hour}_Feasts (date, feast_place, feast_name, feast_type, $column) " +
+                "VALUES ('$date', '$place', '$name', '$rank', '$text')", 0)
+        }
+        row("06-13", "", "Immaculate Heart", "obligatory-memorial")
+        row("06-05", "", "Boniface", "obligatory-memorial")
+        row("06-05", "", "Our Lady", "optional-memorial")
+        row("06-12", "In the diocese", "Local martyrs", "obligatory-memorial")
+        row("06-24", "", "Baptist", "solemnity")
+        listOf(
+            "INSERT INTO FeastRule (date, feast_name, rule, arg) VALUES ('06-13', 'Immaculate Heart', 'easter-offset', '69')",
+            "INSERT INTO PlaceGroup VALUES ('diocese', 'here', 'Here', 3), ('diocese', 'there', 'There', 4)",
+            "INSERT INTO PlaceTag VALUES ('diocese', 'here', 'general', 0, 'In the diocese')",
+        ).forEach { driver.execute(null, it, 0) }
+        fun service(diocese: String) = LiturgyService(database, SharedSettings(FakeSettings()).also {
+            it.diocese = diocese
+            it.congregation = PlaceGroupIds.NONE
+        })
+        fun offered(service: LiturgyService, date: LocalDate) = service.getDaytimeFeasts(date).map { it.feastName to it.rankKey }
+        val heart = "Immaculate Heart" to RankKeys.OPTIONAL_MEMORIAL
+        val onlyHeart = "Immaculate Heart" to RankKeys.OBLIGATORY_MEMORIAL
+        val weekday = null to null
+
+        // Easter 2027 is 28 March: the Immaculate Heart is on 5 June. The first of the list is the default.
+        val service = service(PlaceGroupIds.ALL)
+        val boniface = LocalDate(2027, 6, 5)
+        assertEquals(listOf(heart, weekday, "Boniface" to RankKeys.OPTIONAL_MEMORIAL, "Our Lady" to RankKeys.OPTIONAL_MEMORIAL), offered(service, boniface))
+        for (feast in service.getDaytimeFeasts(boniface).filter { it.feastName in setOf("Immaculate Heart", "Boniface") }) {
+            assertTrue((service.generateInvitatory(boniface, selectedFeast = feast) as LiturgyResult.Success).html.contains("Antiphon of ${feast.feastName}"))
+            assertTrue((service.generateMorningPrayer(boniface, selectedFeast = feast) as LiturgyResult.Success).html.contains("Reading of ${feast.feastName}"))
+        }
+        // In other years both stay obligatory: the Immaculate Heart on 9 June 2029, Boniface on 5 June 2029.
+        assertEquals(listOf(onlyHeart), offered(service, LocalDate(2029, 6, 9)))
+        assertEquals(listOf<Pair<String?, String?>>("Boniface" to RankKeys.OBLIGATORY_MEMORIAL), offered(service, LocalDate(2029, 6, 5)))
+        // A solemnity replaces the Immaculate Heart: 24 June 2028.
+        assertEquals(listOf<Pair<String?, String?>>("Baptist" to RankKeys.SOLEMNITY), offered(service, LocalDate(2028, 6, 24)))
+
+        // 12 June 2021: the other memorial is obligatory only in one diocese.
+        val martyrs = LocalDate(2021, 6, 12)
+        assertEquals(listOf(heart, weekday, "Local martyrs" to RankKeys.OPTIONAL_MEMORIAL), offered(service("here"), martyrs))
+        assertEquals(listOf(onlyHeart), offered(service("there"), martyrs))
+        assertEquals(listOf(onlyHeart, "Local martyrs" to RankKeys.OPTIONAL_MEMORIAL), offered(service, martyrs))
     }
 
     @Test

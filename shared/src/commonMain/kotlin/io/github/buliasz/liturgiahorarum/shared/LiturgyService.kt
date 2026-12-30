@@ -8,6 +8,8 @@ import io.github.buliasz.liturgiahorarum.db.*
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DayOfWeek
 
+/** The Immaculate Heart of Mary: the Saturday after the Sacred Heart, in days after Easter Sunday. */
+private const val IMMACULATE_HEART_EASTER_OFFSET = 69
 
 class LiturgyService(
     private val database: AppDatabase,
@@ -366,9 +368,13 @@ class LiturgyService(
         return false
     }
 
-    /** The ranks stored for a celebration offered with the given rank (an additional memorial is stored as a memorial). */
+    /**
+     * The ranks stored for a celebration offered with the given rank: an additional memorial is stored as a memorial, and an
+     * obligatory memorial may be offered as optional (see [withOptionalImmaculateHeart]).
+     */
     private fun dbFeastTypes(feastType: String?): List<String> = when (feastType) {
         RankKeys.ADDITIONAL_MEMORIAL -> listOf(RankKeys.OPTIONAL_MEMORIAL, RankKeys.OBLIGATORY_MEMORIAL, RankKeys.ADDITIONAL_MEMORIAL)
+        RankKeys.OPTIONAL_MEMORIAL -> listOf(RankKeys.OPTIONAL_MEMORIAL, RankKeys.OBLIGATORY_MEMORIAL)
         else -> listOf(resolveDbFeastType(feastType))
     }
 
@@ -1325,7 +1331,7 @@ class LiturgyService(
                 .filter { other -> !isOfToday(other) && kept.none { it.feastPlace == place && it.feastName == other.feastName } }
                 .mapNotNull { filterFeast(it.copy(feastPlace = place))?.copy(isGeneral = false) }
         }.orEmpty()
-        val filteredCandidates = kept + others
+        val filteredCandidates = withOptionalImmaculateHeart(kept + others, date)
         if (!isEvening) {
             return withDefaultFirst(filterHighestRank(filteredCandidates))
         }
@@ -1347,6 +1353,32 @@ class LiturgyService(
         offered.filter { isOfToday(it) }.mapTo(allowedIds) { it.id }
 
         return withDefaultFirst(offered.filter { it.id in allowedIds })
+    }
+
+    /**
+     * When the Immaculate Heart of Mary falls on the day of another obligatory memorial, both are optional that year (Notification of
+     * the Congregation for Divine Worship, 1998). The Immaculate Heart comes first, before the weekday, so that it is the
+     * default. A memorial that is obligatory only in some places does not change the Immaculate Heart for the others.
+     */
+    private fun withOptionalImmaculateHeart(feasts: List<FeastInfo>, date: LocalDate): List<FeastInfo> {
+        val names = moveableRulesOn(date)
+            .filter { it.rule == FeastRules.EASTER_OFFSET && it.arg?.trim()?.toIntOrNull() == IMMACULATE_HEART_EASTER_OFFSET }
+            .map { it.feast_name }
+        val (hearts, others) = feasts.filter { it.rankKey == RankKeys.OBLIGATORY_MEMORIAL }.partition { it.feastName in names }
+        if (hearts.none { it.isGeneral } || others.isEmpty()) return feasts
+
+        val isOptionalHere = others.any { it.isGeneral }
+        val changed = feasts.map {
+            if (it !in others && !(isOptionalHere && it in hearts)) it
+            else it.copy(rankKey = RankKeys.OPTIONAL_MEMORIAL, feastType = label(RankKeys.OPTIONAL_MEMORIAL))
+        }
+        // Where the other memorial is optional anyway, it is already on the list with that rank.
+        val once = changed.filterIndexed { i, feast ->
+            !feast.isGeneral || others.none { it.feastName == feast.feastName } ||
+                changed.take(i).none { it.isGeneral && it.feastName == feast.feastName && it.rankKey == feast.rankKey }
+        }
+        val (first, rest) = once.partition { it.isGeneral && it.feastName in names && it.rankKey == RankKeys.OPTIONAL_MEMORIAL }
+        return first + rest
     }
 
     /** The first celebration of a list is the default one: the first that is kept everywhere here, not only in a town or an order. */
